@@ -1,0 +1,341 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "name": "a más+ 7.2 · Azteca",
+      "url": "https://www.tvazteca.com/amastv/especiales-a/envivo",
+      "category": "Entretenimiento",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "ADN Noticias (ADN40)",
+      "url": "https://www.adn40.mx/tv-en-vivo/",
+      "category": "Noticias",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "Azteca 7",
+      "url": "https://envivo.tvazteca.com/channel/azteca-7",
+      "category": "General",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "Azteca 7 · Partidos",
+      "url": "https://www.tvazteca.com/azteca7/azteca-7-especiales/envivo/",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Azteca Deportes Network",
+      "url": "https://www.tvazteca.com/aztecadeportes/azteca-deportes-network-en-vivo/",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Azteca Internacional",
+      "url": "https://envivo.tvazteca.com/channel/azteca-internacional",
+      "category": "General",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "Azteca Noticias · Hechos",
+      "url": "https://www.tvazteca.com/aztecanoticias/videos/envivo/",
+      "category": "Noticias",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "Azteca UNO",
+      "url": "https://www.tvazteca.com/aztecauno/novelas/en-vivo",
+      "category": "Entretenimiento",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "Canal 22 · MXPlus",
+      "url": "https://mxplus.tv/television/canal-22",
+      "category": "Cultura",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Canal 22.1 · Fuente oficial",
+      "url": "https://www.canal22.org.mx/streaming-22-1.html",
+      "category": "Cultura",
+      "kind": "web",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "Canal 44 Guadalajara",
+      "url": "https://udgtv.com/canal44",
+      "category": "Cultura",
+      "kind": "web",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "Canal 5 · Emisiones oficiales",
+      "url": "https://www.televisa.com/canal5/en-vivo",
+      "category": "Entretenimiento",
+      "kind": "web",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "Canal Catorce · MXPlus",
+      "url": "https://mxplus.tv/television/canal-14",
+      "category": "General",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Canal Once · Fuente oficial",
+      "url": "https://canalonce.mx/en-vivo",
+      "category": "Cultura",
+      "kind": "web",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "Canal Once · MXPlus",
+      "url": "https://mxplus.tv/television/canal-11",
+      "category": "Cultura",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Capital 21 · MXPlus",
+      "url": "https://mxplus.tv/television/canal-21",
+      "category": "General",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Claro Sports",
+      "url": "https://www.clarosports.com/en-vivo-home/",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Claro Sports 2",
+      "url": "https://www.clarosports.com/en-vivo/claro-sports-2-mexico-en-vivo/",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Claro Sports 3",
+      "url": "https://www.clarosports.com/en-vivo/claro-sports-3-mexico-en-vivo/",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Claro Sports 4",
+      "url": "https://www.clarosports.com/en-vivo/claro-sports-4-mexico-en-vivo/",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Concacaf · Eventos públicos",
+      "url": "https://www.youtube.com/channel/UCqn7r-so0mBLaJTtTms9dAQ",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "DeporTV · Azteca",
+      "url": "https://www.tvazteca.com/aztecadeportes/deportv/envivo",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "ESPN México · Programas públicos",
+      "url": "https://www.youtube.com/channel/UC4vmPjKs8tJM0HMd9JmgZ-g",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "FOX Deportes · Tubi (eventos)",
+      "url": "https://tubitv.com/es-mx/live",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "FOX One MX · Programas públicos",
+      "url": "https://www.youtube.com/channel/UCpJN_3WCOtfICbsKKxZcBsg",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Las Estrellas · Emisiones públicas seleccionadas",
+      "url": "https://www.lasestrellas.tv/",
+      "category": "Entretenimiento",
+      "kind": "platform",
+      "description": "Portal oficial: solo emisiones gratuitas; el canal continuo puede exigir cuenta izzi.",
+      "authorized": true
+    },
+    {
+      "name": "MasterChef · Emisiones especiales",
+      "url": "https://www.tvazteca.com/aztecauno/masterchef/transmision-en-vivo-24-7/",
+      "category": "Entretenimiento",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "Mexiquense TV · MXPlus",
+      "url": "https://mxplus.tv/television/television-mexiquense",
+      "category": "General",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Milenio TV",
+      "url": "https://www.milenioplay.com/",
+      "category": "Noticias",
+      "kind": "web",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "Multimedios Canal 6",
+      "url": "https://www.multimediostv.com/",
+      "category": "General",
+      "kind": "web",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "N+ Foro TV",
+      "url": "https://www.nmas.com.mx/foro-tv/",
+      "category": "Noticias",
+      "kind": "web",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "Pluto TV · Deportes gratuitos",
+      "url": "https://pluto.tv/latam/home/",
+      "category": "Deportes",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Regional News México · En vivo",
+      "url": "https://www.tvazteca.com/regional-news/envivo/",
+      "category": "Noticias",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "SMRTV · MXPlus",
+      "url": "https://mxplus.tv/television/smrtv",
+      "category": "General",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "Sony One · Guía Samsung TV Plus (equipos compatibles)",
+      "url": "https://www.samsung.com/mx/tvs/smart-tv/samsung-tv-plus/",
+      "category": "Entretenimiento",
+      "kind": "platform",
+      "description": "Guía oficial; reproducción depende de dispositivo Samsung compatible.",
+      "authorized": true
+    },
+    {
+      "name": "The Roku Channel · Sony y TV gratis",
+      "url": "https://therokuchannel.roku.com/",
+      "category": "Entretenimiento",
+      "kind": "platform",
+      "description": "Fuente oficial, disponibilidad variable.",
+      "authorized": true
+    },
+    {
+      "name": "TV Azteca · Noticias regionales (programas)",
+      "url": "https://envivo.tvazteca.com/category/regional-news-mexico",
+      "category": "Noticias",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "TV Azteca En Vivo · Guía y canales temáticos",
+      "url": "https://envivo.tvazteca.com/",
+      "category": "General",
+      "kind": "web",
+      "description": "Fuente web oficial; disponibilidad según programación.",
+      "authorized": true
+    },
+    {
+      "name": "TV Migrante · MXPlus",
+      "url": "https://mxplus.tv/television/tv-migrante",
+      "category": "General",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "TV Puebla · MXPlus",
+      "url": "https://mxplus.tv/television/tv-puebla",
+      "category": "General",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "TV UNAM · MXPlus",
+      "url": "https://mxplus.tv/television/tv-unam",
+      "category": "Cultura",
+      "kind": "web",
+      "description": "",
+      "authorized": true
+    },
+    {
+      "name": "ViX Gratis · Contenido con anuncios",
+      "url": "https://vix.com/",
+      "category": "Deportes",
+      "kind": "platform",
+      "description": "",
+      "authorized": true
+    }
+  ]
+}
