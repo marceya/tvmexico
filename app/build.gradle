@@ -6,8 +6,8 @@ android {
   applicationId 'mx.mexicotv.player'
   minSdk 23
   targetSdk 35
-  versionCode 22
-  versionName '2.6.3'
+  versionCode 23
+  versionName '2.7'
  }
  // Keep the existing signing configuration to preserve the upgrade path where the key matches.
  buildTypes {
