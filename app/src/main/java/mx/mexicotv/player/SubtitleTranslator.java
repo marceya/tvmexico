@@ -82,7 +82,7 @@ final class SubtitleTranslator {
  }
  void cuesChanged(CueGroup group){
   if(!active()){clear();return;}
-  if(mode==2)return;
+  if(mode==2){if(video.getSubtitleView()!=null)video.getSubtitleView().setVisibility(View.INVISIBLE);return;}
   StringBuilder b=new StringBuilder();for(Cue c:group.cues)if(c.text!=null){if(b.length()>0)b.append("\n");b.append(c.text);}
   String input=b.toString().trim();if(input.equals(lastText))return;
   clear();lastText=input;if(input.isEmpty())return;
@@ -120,6 +120,6 @@ final class SubtitleTranslator {
  }
  private interface Choice{void apply(int n);}
  private void choice(String title,String[] items,int current,Choice cb){new AlertDialog.Builder(activity).setTitle(title).setSingleChoiceItems(items,current,(d,n)->{cb.apply(n);d.dismiss();}).setNegativeButton("Cancelar",null).show();}
- void deleteTranslationModels(){clear();releaseModel();com.google.mlkit.common.model.RemoteModelManager mgr=com.google.mlkit.common.model.RemoteModelManager.getInstance();mgr.getDownloadedModels(com.google.mlkit.nl.translate.TranslateRemoteModel.class).addOnSuccessListener(models->{for(com.google.mlkit.nl.translate.TranslateRemoteModel m:models)mgr.deleteDownloadedModel(m);Toast.makeText(activity,"Se solicitó eliminar los modelos de traducción",Toast.LENGTH_SHORT).show();});}
+ void deleteTranslationModels(){enabled=false;prefs.edit().putBoolean("cc_translate",false).apply();activity.updateSpeech();activity.styleButton(activity.ccButton,false);clear();releaseModel();com.google.mlkit.common.model.RemoteModelManager mgr=com.google.mlkit.common.model.RemoteModelManager.getInstance();mgr.getDownloadedModels(com.google.mlkit.nl.translate.TranslateRemoteModel.class).addOnSuccessListener(models->{for(com.google.mlkit.nl.translate.TranslateRemoteModel m:models)mgr.deleteDownloadedModel(m);Toast.makeText(activity,"Se solicitó eliminar los modelos de traducción",Toast.LENGTH_SHORT).show();});}
  void close(){closed=true;clear();releaseModel();if(identifier!=null){identifier.close();identifier=null;}}
 }
