@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
   player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage("es").setPreferredTextLanguage("es").build());
   player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
   player.addListener(new Player.Listener(){
-   @Override public void onPlaybackStateChanged(int state){if(selected==null)return;if(state==Player.STATE_BUFFERING)status.setText("Conectando: "+selected.name);else if(state==Player.STATE_READY)status.setText(selected.name);else if(state==Player.STATE_ENDED)status.setText("Transmisión finalizada: "+selected.name);refreshPip();}
+   @Override public void onPlaybackStateChanged(int state){if(selected==null)return;if(state==Player.STATE_BUFFERING)status.setText("Conectando: "+selected.name);else if(state==Player.STATE_READY)status.setText(selected.kind.equals("live")?selected.name:selected.name+" · "+selected.description);else if(state==Player.STATE_ENDED)status.setText("Transmisión finalizada: "+selected.name);refreshPip();}
    @Override public void onPlayerError(PlaybackException error){if(selected!=null)status.setText("Señal no disponible: "+selected.name);Toast.makeText(MainActivity.this,"No se pudo reproducir esta señal",Toast.LENGTH_SHORT).show();refreshPip();}
    @Override public void onIsPlayingChanged(boolean playing){refreshPip();}
   });
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
   String lower=c.url.toLowerCase(Locale.ROOT);
   if(lower.contains(".m3u8"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
   else if(lower.contains(".mpd"))item.setMimeType(MimeTypes.APPLICATION_MPD);
-  if(!c.subtitle.isEmpty()&&safeUrl(c.subtitle))item.setSubtitleConfigurations(Collections.singletonList(new MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(c.subtitle)).setMimeType(c.subtitle.toLowerCase(Locale.ROOT).endsWith(".srt")?MimeTypes.APPLICATION_SUBRIP:MimeTypes.TEXT_VTT).setLanguage("es").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()));
+  if(!c.subtitle.isEmpty()&&safeUrl(c.subtitle))item.setSubtitleConfigurations(Collections.singletonList(new MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(c.subtitle)).setMimeType((c.subtitle.toLowerCase(Locale.ROOT).endsWith(".srt")||c.subtitle.contains("trackformat=srt"))?MimeTypes.APPLICATION_SUBRIP:MimeTypes.TEXT_VTT).setLanguage("es").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()));
   player.setMediaItem(item.build());player.prepare();player.play();refreshPip();
   new Handler(Looper.getMainLooper()).postDelayed(()->{if(token==generation&&player!=null&&player.getPlaybackState()==Player.STATE_BUFFERING){status.setText("La señal tarda en responder: "+c.name);}},25000);
  }
