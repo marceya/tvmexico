@@ -2,15 +2,12 @@ plugins { id 'com.android.application' }
 android {
  namespace 'mx.mexicotv.player'
  compileSdk 35
- ndkVersion '27.2.12479018'
- externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
  defaultConfig {
   applicationId 'mx.mexicotv.player'
   minSdk 23
   targetSdk 35
-  versionCode 18
-  versionName '2.5'
-  externalNativeBuild { cmake { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'; arguments '-DANDROID_STL=c++_static' } }
+  versionCode 19
+  versionName '2.6'
  }
  // Keep the existing signing configuration to preserve the upgrade path where the key matches.
  buildTypes {
@@ -19,25 +16,12 @@ android {
    minifyEnabled true
    shrinkResources true
    debuggable false
-   jniDebuggable false
    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
   }
  }
- splits {
-  abi {
-   enable true
-   reset()
-   include 'arm64-v8a', 'armeabi-v7a', 'x86_64'
-   universalApk true
-  }
- }
- packaging {
-  jniLibs { useLegacyPackaging = true }
- }
+
 }
 dependencies {
- implementation 'com.google.mlkit:translate:17.0.3'
- implementation 'com.google.mlkit:language-id:17.0.6'
  implementation 'androidx.media3:media3-exoplayer:1.5.1'
  implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
  implementation 'androidx.media3:media3-exoplayer-dash:1.5.1'

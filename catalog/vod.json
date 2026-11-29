@@ -32,14 +32,5 @@
       "subtitle": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AHubblecast%2067.webm&lang=es&trackformat=srt"
     }
   ],
-  "platforms": [
-    {
-      "name": "ViX",
-      "url": "https://vix.com/"
-    },
-    {
-      "name": "Pluto TV",
-      "url": "https://pluto.tv/"
-    }
-  ]
+  "platforms": []
 }

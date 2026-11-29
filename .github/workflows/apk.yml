@@ -13,13 +13,13 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Compilar APK optimizados
+      - name: Compilar APK Lite
         run: gradle :app:assembleRelease --no-daemon
-      - name: Verificar firmas, arquitectura y peso
+      - name: Verificar firma, version y peso
         shell: bash
         run: |
           set -euo pipefail
@@ -27,59 +27,26 @@ jobs:
           python3 - <<'PY'
           import pathlib, shutil, zipfile, json, os, subprocess
           src = pathlib.Path("app/build/outputs/apk/release")
-          report = ["# México TV 2.5 — tamaños reales de APK", "", "| Variante | APK (MiB) | Bibliotecas nativas (MiB, comprimidas) | DEX (MiB, comprimidos) |", "|---|---:|---:|---:|"]
           metadata = json.loads((src / "output-metadata.json").read_text())
           assert metadata["applicationId"] == "mx.mexicotv.player"
-          seen = set()
-          for item in metadata["elements"]:
-              filters = item.get("filters", [])
-              abi = next((x["value"] for x in filters if x["filterType"] == "ABI"), "universal")
-              path = src / item["outputFile"]
-              assert item["versionCode"] == 18 and item["versionName"] == "2.5"
-              subprocess.run([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--verbose", str(path)], check=True)
-              with zipfile.ZipFile(path) as z:
-                  libs = [x for x in z.infolist() if x.filename.startswith("lib/") and x.filename.endswith(".so")]
-                  abis = {x.filename.split("/")[1] for x in libs}
-                  required = {"arm64-v8a", "armeabi-v7a", "x86_64"} if abi == "universal" else {abi}
-                  speech_abis = {x.filename.split("/")[1] for x in libs if x.filename.endswith("/libmexicotv_speech.so")}
-                  assert speech_abis == required, (abi, speech_abis)
-                  assert required.issubset(abis), (abi, abis)
-                  if abi != "universal":
-                      assert abis == required, (abi, abis)
-                  for arch in required:
-                      assert "lib/" + arch + "/libmexicotv_speech.so" in z.namelist(), arch
-                  assert not any(x.filename.endswith(("ggml-tiny-q5_1.bin", "whisper-tiny.part")) for x in z.infolist())
-                  native = sum(x.compress_size for x in libs)
-                  dex = sum(x.compress_size for x in z.infolist() if x.filename.endswith(".dex"))
-              shutil.copy2(path, "dist/MexicoTV-2.5-" + abi + ".apk")
-              seen.add(abi)
-              report.append(f"| {abi} | {path.stat().st_size/1048576:.2f} | {native/1048576:.2f} | {dex/1048576:.2f} |")
-          assert seen == {"universal", "arm64-v8a", "armeabi-v7a", "x86_64"}, seen
-          report.append("\nLa firma se verifica, pero esto no reemplaza una prueba en Android.")
-          content = "\n".join(report) + "\n"
-          pathlib.Path("dist/tamanos.md").write_text(content)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(content)
-          print(content)
+          assert len(metadata["elements"]) == 1
+          item = metadata["elements"][0]
+          assert item["versionCode"] == 19 and item["versionName"] == "2.6"
+          path = src / item["outputFile"]
+          subprocess.run([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", str(path)], check=True)
+          with zipfile.ZipFile(path) as z:
+              assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
+              assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
+          shutil.copy2(path, "dist/MexicoTV-2.6-Lite.apk")
+          report = f"Mexico TV 2.6 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          pathlib.Path("dist/tamanos.md").write_text(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
+          print(report)
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: MexicoTV-APK
-          path: dist/MexicoTV-2.5-universal.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MexicoTV-ARM64
-          path: dist/MexicoTV-2.5-arm64-v8a.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MexicoTV-ARM32
-          path: dist/MexicoTV-2.5-armeabi-v7a.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MexicoTV-x86_64
-          path: dist/MexicoTV-2.5-x86_64.apk
+          path: dist/MexicoTV-2.6-Lite.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
