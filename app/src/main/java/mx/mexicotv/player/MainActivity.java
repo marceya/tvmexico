@@ -51,12 +51,12 @@ public class MainActivity extends Activity {
   }catch(IOException e){Toast.makeText(this,"No se pudo leer la lista",Toast.LENGTH_LONG).show();}
   baseChannels.addAll(channels);
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff0b1424);
+  shell=new LinearLayout(this);shell.setBackgroundColor(0xff0b1424);shell.setOrientation(tvMode()?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);setContentView(shell);shell.addView(root,new LinearLayout.LayoutParams(tvMode()?0:-1,tvMode()?-1:0,1));
   if(Build.VERSION.SDK_INT>=35)shell.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());boolean compact=fullscreen||inPip();v.setPadding(compact?0:x.left+dp(8),compact?0:x.top+dp(8),compact?0:x.right+dp(8),compact?0:x.bottom+dp(8));return i;});
   else root.setPadding(dp(8),dp(8),dp(8),dp(8));
-  shell=new LinearLayout(this);shell.setBackgroundColor(0xff0b1424);shell.setOrientation(tvMode()?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);setContentView(shell);shell.addView(root,new LinearLayout.LayoutParams(tvMode()?0:-1,tvMode()?-1:0,1));
   header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);root.addView(header);
   status=text("México TV · "+channels.size()+" señales",18);header.addView(status,new LinearLayout.LayoutParams(0,-2,1));
-  Button about=button("Acerca de");header.addView(about);exit=button("Salir");header.addView(exit);exit.setOnClickListener(v->closeApp());about.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("México TV").setMessage("Versión 2.0\nTelevisión y entretenimiento en español\n\nHecho por MARCELLA Software\n2026").setPositiveButton("Cerrar",null).show());
+  Button about=button("Acerca de");header.addView(about);exit=button("Salir");header.addView(exit);exit.setOnClickListener(v->closeApp());about.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("México TV").setMessage("Versión 2.0.1\nTelevisión y entretenimiento en español\n\nHecho por MARCELLA Software\n2026").setPositiveButton("Cerrar",null).show());
   stage=new FrameLayout(this);stage.setVisibility(View.GONE);stage.setBackgroundColor(Color.BLACK);root.addView(stage,new LinearLayout.LayoutParams(-1,dp(videoHeight())));
   video=new PlayerView(this);video.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);video.setUseController(true);video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);video.setKeepContentOnPlayerReset(false);
   stage.addView(video,new FrameLayout.LayoutParams(-1,-1));
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
  static class Entry {String id,name,url,group;Entry(String i,String n,String u,String g){id=i;name=n;url=u;group=g;}}
  ArrayList<Entry> readPlaylist(String source)throws Exception{
   ArrayList<Entry> result=new ArrayList<>();java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeConnection=c;
-  try{if(closing)throw new IOException("Cerrado");c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","MexicoTV/2.0");c.setUseCaches(false);
+  try{if(closing)throw new IOException("Cerrado");c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","MexicoTV/2.0.1");c.setUseCaches(false);
    try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,name="",id="",group="";while(!closing&&(line=r.readLine())!=null&&result.size()<12000){line=line.trim();if(line.startsWith("#EXTINF:")){int comma=line.indexOf(',');name=comma>=0?line.substring(comma+1).trim():"";id=attribute(line,"tvg-id");group=attribute(line,"group-title");}else if(!name.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){String g=group.toLowerCase(Locale.ROOT);if(!g.contains("adult")&&!g.contains("xxx"))result.add(new Entry(id,name,line,group));name="";}}}
   }finally{c.disconnect();activeConnection=null;}return result;
  }
