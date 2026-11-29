@@ -21,11 +21,7 @@ final class Xtream {
   Profile(String id,String name,String server,String user,String password,String format){this.id=id;this.name=name;this.server=server;this.user=user;this.password=password;this.format=format;}
   JSONObject json() throws JSONException{return new JSONObject().put("id",id).put("name",name).put("server",server).put("user",user).put("password",password).put("format",format);}
  }
- static String normalizeServer(String raw)throws Exception{
-  URI u=new URI(raw.trim());String scheme=u.getScheme();if(!("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme))||u.getHost()==null||u.getRawUserInfo()!=null||u.getRawQuery()!=null||u.getRawFragment()!=null)throw new IOException("Servidor inválido");
-  String path=u.getRawPath();if(path==null)path="";while(path.endsWith("/"))path=path.substring(0,path.length()-1);if(path.endsWith("/player_api.php"))path=path.substring(0,path.length()-15);if(path.contains(".."))throw new IOException("Ruta inválida");
-  return scheme.toLowerCase(Locale.ROOT)+"://"+u.getRawAuthority()+path;
- }
+ static String normalizeServer(String raw)throws Exception{return PrivateHttp.server(raw);}
  static javax.crypto.SecretKey key()throws Exception{
   KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);if(!ks.containsAlias(ALIAS)){KeyGenerator kg=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");kg.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build());return kg.generateKey();}
   return (javax.crypto.SecretKey)ks.getKey(ALIAS,null);
@@ -47,14 +43,10 @@ final class Xtream {
   String file=parts.get(1);if(parts.get(0).equals("live")&&(format.equals("ts")||format.equals("m3u8")))file=file.substring(0,file.lastIndexOf('.'))+"."+format;return p.server+"/"+parts.get(0)+"/"+Uri.encode(p.user)+"/"+Uri.encode(p.password)+"/"+file;
  }
  static Object request(Profile p,String action,String extra)throws Exception{
-  if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();String url=p.server+"/player_api.php?username="+Uri.encode(p.user)+"&password="+Uri.encode(p.password)+(action.isEmpty()?"":"&action="+action)+extra;
-  HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
-  try{conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(10000);conn.setReadTimeout(15000);conn.setUseCaches(false);conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","MexicoTV/2.8");if(conn.getResponseCode()!=200)throw new IOException("Servidor no disponible o acceso rechazado");
-   ByteArrayOutputStream buf=new ByteArrayOutputStream();try(InputStream in=conn.getInputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(Thread.currentThread().isInterrupted()||buf.size()+n>MAX_BYTES)throw new IOException("Consulta interrumpida o demasiado grande");buf.write(b,0,n);}}
-   return new JSONTokener(buf.toString("UTF-8")).nextValue();
-  }finally{conn.disconnect();}
+  String url=p.server+"/player_api.php?username="+PrivateHttp.encode(p.user)+"&password="+PrivateHttp.encode(p.password)+(action.isEmpty()?"":"&action="+action)+extra;
+  PrivateHttp.Response response=PrivateHttp.get(url,MAX_BYTES,"application/json");try{return new JSONTokener(new String(response.bytes,"UTF-8").replaceFirst("^\\uFEFF","").trim()).nextValue();}catch(JSONException e){throw new PrivateHttp.Failure("La API no devolvió JSON válido");}
  }
- static JSONObject auth(Profile p)throws Exception{Object raw=request(p,"","");if(!(raw instanceof JSONObject))throw new IOException("Respuesta inválida");JSONObject info=((JSONObject)raw).optJSONObject("user_info");if(info==null||!("1".equals(info.optString("auth"))||"true".equalsIgnoreCase(info.optString("auth")))||(!info.optString("status","Active").equalsIgnoreCase("Active")))throw new IOException("Cuenta no autorizada");return info;}
+ static JSONObject auth(Profile p)throws Exception{Object raw=request(p,"","");if(!(raw instanceof JSONObject))throw new PrivateHttp.Failure("Respuesta de autenticación incompatible");JSONObject info=((JSONObject)raw).optJSONObject("user_info");if(info==null)throw new PrivateHttp.Failure("El servidor no devolvió información de la cuenta");if(!("1".equals(info.optString("auth"))||"true".equalsIgnoreCase(info.optString("auth"))))throw new PrivateHttp.Failure("Usuario o contraseña rechazados");String status=info.optString("status","Active").trim();if(!status.isEmpty()&&!status.equalsIgnoreCase("Active")){if(status.equalsIgnoreCase("Expired"))throw new PrivateHttp.Failure("Cuenta vencida");if(status.equalsIgnoreCase("Disabled")||status.equalsIgnoreCase("Banned"))throw new PrivateHttp.Failure("Cuenta deshabilitada");throw new PrivateHttp.Failure("Cuenta no activa");}return info;}
  static final class Result{final ArrayList<MainActivity.Channel> live=new ArrayList<>(),vod=new ArrayList<>();int failed=0;boolean liveOk,movieOk,seriesOk;boolean allowHls=true,allowTs=true;final HashMap<String,String> media=new HashMap<>();}
  static HashMap<String,String> categories(Profile p,String type){HashMap<String,String> map=new HashMap<>();try{Object obj=request(p,"get_"+type+"_categories","");if(obj instanceof JSONArray){JSONArray a=(JSONArray)obj;for(int i=0;i<a.length()&&i<5000;i++){JSONObject o=a.optJSONObject(i);if(o!=null)map.put(o.optString("category_id"),o.optString("category_name","General"));}}}catch(Exception ignored){}return map;}
  static void collect(Profile p,String type,String action,String field,String kind,ArrayList<MainActivity.Channel> out,String liveFormat)throws Exception{
@@ -67,7 +59,7 @@ final class Xtream {
  }
  static Result load(Profile p)throws Exception{
   JSONObject info=auth(p);boolean allowHls=true,allowTs=true;String format=p.format.equals("ts")?"ts":"m3u8";JSONArray allowed=info.optJSONArray("allowed_output_formats");if(allowed!=null&&allowed.length()>0){boolean ts=false,hls=false;for(int i=0;i<allowed.length();i++){ts|=allowed.optString(i).equals("ts");hls|=allowed.optString(i).equals("m3u8");}allowHls=hls;allowTs=ts;if(format.equals("m3u8")&&!hls&&ts)format="ts";if(format.equals("ts")&&!ts&&hls)format="m3u8";}
-  Result r=new Result();r.allowHls=allowHls;r.allowTs=allowTs;try{collect(p,"live","get_live_streams","stream_id","live",r.live,format);r.liveOk=true;}catch(Exception e){r.failed++;}try{collect(p,"vod","get_vod_streams","stream_id","movie",r.vod,format);r.movieOk=true;}catch(Exception e){r.failed++;}try{collect(p,"series","get_series","series_id","series",r.vod,format);r.seriesOk=true;}catch(Exception e){r.failed++;}if(r.failed==3)throw new IOException("Catálogo no disponible");return r;
+  Result r=new Result();r.allowHls=allowHls;r.allowTs=allowTs;try{collect(p,"live","get_live_streams","stream_id","live",r.live,format);r.liveOk=true;}catch(Exception e){r.failed++;}try{collect(p,"vod","get_vod_streams","stream_id","movie",r.vod,format);r.movieOk=true;}catch(Exception e){r.failed++;}try{collect(p,"series","get_series","series_id","series",r.vod,format);r.seriesOk=true;}catch(Exception e){r.failed++;}if(r.failed==3)throw new PrivateHttp.Failure("Cuenta aceptada, pero ninguna consulta de catálogo respondió correctamente");return r;
  }
  static ArrayList<MainActivity.Channel> episodes(Profile p,MainActivity.Channel show)throws Exception{
   Uri u=Uri.parse(show.url);List<String> path=u.getPathSegments();if(!p.id.equals(u.getHost())||path.size()!=2||!path.get(0).equals("show")||!path.get(1).matches("[0-9]+\\.list"))throw new IOException("Serie inválida");String id=path.get(1).split("\\.")[0];Object result=request(p,"get_series_info","&series_id="+id);if(!(result instanceof JSONObject))throw new IOException("Serie no disponible");
