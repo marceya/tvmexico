@@ -8,8 +8,8 @@ android {
   applicationId 'mx.mexicotv.player'
   minSdk 23
   targetSdk 35
-  versionCode 17
-  versionName '2.4.4'
+  versionCode 18
+  versionName '2.5'
   externalNativeBuild { cmake { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'; arguments '-DANDROID_STL=c++_static' } }
  }
  // Keep the existing signing configuration to preserve the upgrade path where the key matches.
