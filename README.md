@@ -1,0 +1,3 @@
+# México TV 1.0
+Proyecto Android nativo. Android 6 o superior. Importar esta carpeta en Android Studio con JDK 17, SDK 35 y Gradle 8.9. Build > Build APK(s). También se incluye un workflow de GitHub Actions: subir los archivos (incluida .github) a un repositorio, abrir Actions > Compilar APK > Run workflow y descargar el artefacto MexicoTV-APK. Extraer app-debug.apk e instalarlo en el teléfono. APK de pruebas, no de distribución comercial.
+La lista proviene del TXT aportado. No se han comprobado señales ni permisos de retransmisión. Utilizar únicamente transmisiones autorizadas. El reproductor nativo soporta HLS según el dispositivo; no incluye DRM ni evasión de restricciones. El código no se ha compilado ni probado en este entorno.
