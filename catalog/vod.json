@@ -1,36 +1,5 @@
 {
   "schema": 1,
-  "items": [
-    {
-      "title": "Buscando lugar (2010)",
-      "kind": "movie",
-      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Buscando%20lugar.webm",
-      "language": "es",
-      "authorized": true,
-      "genre": "Documental",
-      "description": "Cortometraje documental mexicano. Ehécatl Cabrera. CC BY-SA 4.0. https://commons.wikimedia.org/wiki/File:Buscando_lugar.webm — https://creativecommons.org/licenses/by-sa/4.0/ — sin modificaciones.",
-      "subtitle": ""
-    },
-    {
-      "title": "Hubblecast · Episodio 66 — La nebulosa del Anillo",
-      "kind": "series",
-      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Hubblecast%2066.webm",
-      "language": "sub-es",
-      "authorized": true,
-      "genre": "Documental científico",
-      "description": "ESA/Hubble. CC BY 4.0. https://creativecommons.org/licenses/by/4.0/ — fuente y créditos completos: https://commons.wikimedia.org/wiki/File:Hubblecast_66.webm — sin modificaciones.",
-      "subtitle": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AHubblecast%2066.webm&lang=es&trackformat=srt"
-    },
-    {
-      "title": "Hubblecast · Episodio 67 — Galaxias y pingüinos",
-      "kind": "series",
-      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Hubblecast%2067.webm",
-      "language": "sub-es",
-      "authorized": true,
-      "genre": "Documental científico",
-      "description": "ESA/Hubble. CC BY 4.0. https://creativecommons.org/licenses/by/4.0/ — fuente y créditos completos: https://commons.wikimedia.org/wiki/File:Hubblecast_67.webm — sin modificaciones.",
-      "subtitle": "https://commons.wikimedia.org/w/api.php?action=timedtext&title=File%3AHubblecast%2067.webm&lang=es&trackformat=srt"
-    }
-  ],
+  "items": [],
   "platforms": []
 }
