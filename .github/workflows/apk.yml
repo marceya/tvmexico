@@ -22,6 +22,26 @@ jobs:
           mkdir -p build/private-http-test
           javac --add-modules jdk.httpserver -encoding UTF-8 -d build/private-http-test app/src/main/java/mx/mexicotv/player/PrivateHttp.java tests/PrivateHttpTest.java
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.PrivateHttpTest
+      - name: Preparar firma privada de publicación
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
+          KEY_PASSWORD: ${{ secrets.MEXICOTV_KEYSTORE_PASSWORD }}
+          CERT_SHA256: ${{ secrets.MEXICOTV_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEY_B64" && -z "$KEY_PASSWORD" && -z "$CERT_SHA256" ]]; then
+            echo "::warning::Firma permanente sin configurar; solo se generará un APK de prueba."
+            exit 0
+          fi
+          if [[ -z "$KEY_B64" || -z "$KEY_PASSWORD" || -z "$CERT_SHA256" ]]; then
+            echo "::error::Configuración de firma incompleta."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/mexicotv-release.p12"
+          printf 'MEXICOTV_KEYSTORE_PATH=%s\nMEXICOTV_KEYSTORE_PASSWORD=%s\nMEXICOTV_CERT_SHA256=%s\n' "$RUNNER_TEMP/mexicotv-release.p12" "$KEY_PASSWORD" "$CERT_SHA256" >> "$GITHUB_ENV"
       - name: Compilar APK Lite
         run: gradle :app:assembleRelease --no-daemon
       - name: Verificar firma, version y peso
@@ -36,25 +56,37 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 26 and item["versionName"] == "2.8.1"
+          assert item["versionCode"] == 27 and item["versionName"] == "2.8.2"
           path = src / item["outputFile"]
-          subprocess.run([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", str(path)], check=True)
+          signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
+          import re
+          fingerprints = re.findall(r"certificate SHA-256 digest:\s*([0-9a-fA-F]+)", signed)
+          assert len(fingerprints) == 1, "Firma inesperada"
+          expected = os.environ.get("MEXICOTV_CERT_SHA256", "")
+          if expected:
+              assert fingerprints[0].lower() == expected.replace(":", "").lower(), "La firma no coincide con la clave permanente"
+          print("SHA-256 certificado:", fingerprints[0])
+          print("Firma permanente verificada" if expected else "Firma de prueba; puede ser incompatible con otras versiones")
           with zipfile.ZipFile(path) as z:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoTV-2.8.1-Lite.apk")
-          report = f"Mexico TV 2.8.1 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          shutil.copy2(path, "dist/MexicoTV-2.8.2-Lite.apk")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-APK" if expected else "MexicoTV-APK-TEST") + "\n")
+          report = f"Mexico TV 2.8.2 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MexicoTV-APK
-          path: dist/MexicoTV-2.8.1-Lite.apk
+          name: ${{ env.APK_ARTIFACT }}
+          path: dist/MexicoTV-2.8.2-Lite.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: MexicoTV-Tamanos
           path: dist/tamanos.md
           if-no-files-found: error
+      - name: Eliminar clave temporal
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"

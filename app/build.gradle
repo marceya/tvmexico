@@ -6,13 +6,26 @@ android {
   applicationId 'mx.mexicotv.player'
   minSdk 23
   targetSdk 35
-  versionCode 26
-  versionName '2.8.1'
+  versionCode 27
+  versionName '2.8.2'
  }
- // Keep the existing signing configuration to preserve the upgrade path where the key matches.
+ // Stable publication key is supplied privately by the build environment.
+ def releaseKeystore = System.getenv("MEXICOTV_KEYSTORE_PATH")
+ def releasePassword = System.getenv("MEXICOTV_KEYSTORE_PASSWORD")
+ signingConfigs {
+  if (releaseKeystore && releasePassword) {
+   stableRelease {
+    storeFile file(releaseKeystore)
+    storePassword releasePassword
+    keyAlias 'mexicotv'
+    keyPassword releasePassword
+    storeType 'PKCS12'
+   }
+  }
+ }
  buildTypes {
   release {
-   signingConfig signingConfigs.debug
+   signingConfig (releaseKeystore && releasePassword ? signingConfigs.stableRelease : signingConfigs.debug)
    minifyEnabled true
    shrinkResources true
    debuggable false
