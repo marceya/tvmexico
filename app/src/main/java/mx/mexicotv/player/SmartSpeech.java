@@ -67,11 +67,11 @@ final class SmartSpeech implements TeeAudioProcessor.AudioBufferSink {
  }
  private void recognize(float[] chunk,int token){
   long start=SystemClock.elapsedRealtime();
-  try{if(!capture||closed||token!=epoch)return;if(handle==0)handle=nativeOpen(model.getAbsolutePath());if(handle==0)return;byte[] result=nativeRecognize(handle,chunk,Math.max(1,Math.min(2,Runtime.getRuntime().availableProcessors()/2)));
+  try{if(!capture||closed||token!=epoch)return;if(handle==0)handle=nativeOpen(model.getAbsolutePath());if(handle==0){a.runOnUiThread(()->{if(!closed){enable(false);Toast.makeText(a,"No se pudo iniciar el modelo de voz",Toast.LENGTH_SHORT).show();}});return;}byte[] result=nativeRecognize(handle,chunk,Math.max(1,Math.min(2,Runtime.getRuntime().availableProcessors()/2)));
    if(result!=null){String value=new String(result,java.nio.charset.StandardCharsets.UTF_8);int sep=value.indexOf('\n');if(sep>0){String language=value.substring(0,sep),words=value.substring(sep+1).trim();if(!words.isEmpty())a.runOnUiThread(()->{if(!closed&&capture&&token==epoch&&a.translator!=null)a.translator.generated(language,words);});}}
   }catch(RuntimeException|LinkageError ignored){}finally{synchronized(this){nextChunk=SystemClock.elapsedRealtime()+Math.max(1500,Math.min(12000,SystemClock.elapsedRealtime()-start));busy.set(false);}}
  }
  private void free(){if(handle!=0){nativeClose(handle);handle=0;}}
  void delete(){enable(false);downloading=false;HttpURLConnection c=connection;if(c!=null)c.disconnect();if(!closed)worker.execute(()->{free();model.delete();partial.delete();a.runOnUiThread(()->{if(!closed)Toast.makeText(a,"Modelo de voz eliminado",Toast.LENGTH_SHORT).show();});});}
- void close(){enable(false);closed=true;downloading=false;HttpURLConnection c=connection;if(c!=null)c.disconnect();worker.execute(()->{free();partial.delete();});worker.shutdown();}
+ void close(){if(closed)return;enable(false);closed=true;downloading=false;HttpURLConnection c=connection;if(c!=null)c.disconnect();worker.execute(()->{free();partial.delete();});worker.shutdown();}
 }
