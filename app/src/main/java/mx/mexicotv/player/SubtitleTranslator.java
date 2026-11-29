@@ -35,15 +35,15 @@ final class SubtitleTranslator {
  private Translator model;
  private String modelLanguage="",failedLanguage="",lastText="",trackLanguage="";
  private boolean enabled,eligible,closed,downloading,ready,selecting,hasText,spanishAudio;
- private int font,opacity,position,serial,modelSerial;
+ private int font,opacity,position,serial,modelSerial,mode; private boolean suspended;
  private boolean translating;
  SubtitleTranslator(MainActivity a,FrameLayout stage,PlayerView v,ExoPlayer p){
   activity=a;video=v;player=p;prefs=a.getPreferences(0);
-  enabled=prefs.getBoolean("cc_translate",false);font=prefs.getInt("cc_size",1);opacity=prefs.getInt("cc_opacity",1);position=prefs.getInt("cc_position",0);
+  mode=prefs.getInt("cc_mode",0);enabled=prefs.getBoolean("cc_translate",false);font=prefs.getInt("cc_size",1);opacity=prefs.getInt("cc_opacity",1);position=prefs.getInt("cc_position",0);
   overlay=new TextView(a);overlay.setTextColor(Color.WHITE);overlay.setTypeface(null,Typeface.BOLD);overlay.setGravity(Gravity.CENTER);overlay.setMaxLines(2);overlay.setEllipsize(android.text.TextUtils.TruncateAt.END);overlay.setPadding(a.dp(8),a.dp(4),a.dp(8),a.dp(4));overlay.setVisibility(View.GONE);stage.addView(overlay,new FrameLayout.LayoutParams(-2,-2));a.bar.bringToFront();appearance();
  }
  boolean isEnabled(){return enabled;}
- private boolean active(){return !closed&&enabled&&eligible&&!spanishAudio;}
+ private boolean active(){return !closed&&enabled&&eligible&&!spanishAudio&&!suspended;}
  private void appearance(){
   FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL|(position==0?Gravity.BOTTOM:Gravity.TOP));
   lp.setMargins(activity.dp(12),activity.dp(position==1?48:4),activity.dp(12),activity.dp(12));overlay.setLayoutParams(lp);
@@ -52,6 +52,9 @@ final class SubtitleTranslator {
  private void clear(){serial++;lastText="";overlay.setText("");overlay.setVisibility(View.GONE);if(video.getSubtitleView()!=null)video.getSubtitleView().setVisibility(View.VISIBLE);}
  private void display(String s){overlay.setText(s);overlay.setVisibility(s.isEmpty()?View.GONE:View.VISIBLE);if(video.getSubtitleView()!=null)video.getSubtitleView().setVisibility(s.isEmpty()?View.VISIBLE:View.INVISIBLE);}
  private String language(String tag){if(tag==null||tag.isEmpty()||tag.equals("und"))return null;String code=tag.toLowerCase(java.util.Locale.ROOT).split("[-_]",2)[0];if(code.equals("spa"))code="es";else if(code.equals("eng"))code="en";else if(code.equals("fra")||code.equals("fre"))code="fr";else if(code.equals("deu")||code.equals("ger"))code="de";else if(code.equals("ita"))code="it";else if(code.equals("por"))code="pt";else if(code.equals("rus"))code="ru";return TranslateLanguage.fromLanguageTag(code);}
+ boolean wantsSpeech(){return active()&&mode!=1&&(mode==2||!hasText);}
+ void suspend(boolean value){if(suspended==value)return;suspended=value;if(value){clear();releaseModel();}else if(!closed){tracksChanged(player.getCurrentTracks());cuesChanged(player.getCurrentCues());}}
+ void generated(String source,String words){if(!wantsSpeech())return;String code=language(source);if(code==null)return;clear();lastText=words;final int token=serial;if("es".equals(code))display(words);else translate(words,code,token);activity.catalogHandler.postDelayed(()->{if(valid(token))clear();},10000);}
  void setChannel(boolean international){
   eligible=international;spanishAudio=false;hasText=false;trackLanguage="";failedLanguage="";clear();releaseModel();
   if(!closed)player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT,false).setPreferredTextLanguage("es").setSelectUndeterminedTextLanguage(false).build());
@@ -69,7 +72,7 @@ final class SubtitleTranslator {
     if(rank>priority){best=g;bestIndex=i;priority=rank;}
    }
   }
-  spanishAudio=esAudio;String next=selectedText==null?"":selectedText;
+  spanishAudio=esAudio;activity.updateSpeech();String next=selectedText==null?"":selectedText;
   if(!next.equals(trackLanguage)){trackLanguage=next;clear();}
   if(!active()){clear();return;}
   if(best!=null&&(!foundSelected||("es".equals(language(best.getTrackFormat(bestIndex).language))&&!"es".equals(selectedText)))){
@@ -79,6 +82,7 @@ final class SubtitleTranslator {
  }
  void cuesChanged(CueGroup group){
   if(!active()){clear();return;}
+  if(mode==2){if(video.getSubtitleView()!=null)video.getSubtitleView().setVisibility(View.INVISIBLE);return;}
   StringBuilder b=new StringBuilder();for(Cue c:group.cues)if(c.text!=null){if(b.length()>0)b.append("\n");b.append(c.text);}
   String input=b.toString().trim();if(input.equals(lastText))return;
   clear();lastText=input;if(input.isEmpty())return;
@@ -102,16 +106,20 @@ final class SubtitleTranslator {
  }
  private void releaseModel(){modelSerial++;if(model!=null){model.close();model=null;}modelLanguage="";downloading=false;ready=false;translating=false;}
  void settings(Runnable onChange){
-  String[] options={enabled?"Desactivar traducción":"Activar traducción","Tamaño del texto","Fondo de subtítulos","Posición","Estado de la señal"};
+  String[] options={enabled?"Desactivar traducción":"Activar traducción","Tamaño del texto","Fondo de subtítulos","Posición","Estado de la señal","Modo de subtítulos","Descargar modelo de voz","Eliminar modelos"};
   new AlertDialog.Builder(activity).setTitle("Subtítulos inteligentes").setItems(options,(d,i)->{
-   if(i==0){enabled=!enabled;prefs.edit().putBoolean("cc_translate",enabled).apply();failedLanguage="";clear();if(!enabled){releaseModel();player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setPreferredTextLanguage("es").build());}else {tracksChanged(player.getCurrentTracks());cuesChanged(player.getCurrentCues());}onChange.run();}
+   if(i==0){enabled=!enabled;prefs.edit().putBoolean("cc_translate",enabled).apply();failedLanguage="";clear();if(!enabled){releaseModel();player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setPreferredTextLanguage("es").build());}else {tracksChanged(player.getCurrentTracks());cuesChanged(player.getCurrentCues());}activity.updateSpeech();onChange.run();}
    else if(i==1)choice("Tamaño",new String[]{"Pequeño","Mediano","Grande"},font,n->{font=n;prefs.edit().putInt("cc_size",n).apply();appearance();});
    else if(i==2)choice("Fondo",new String[]{"Suave","Medio","Oscuro"},opacity,n->{opacity=n;prefs.edit().putInt("cc_opacity",n).apply();appearance();});
    else if(i==3)choice("Posición",new String[]{"Inferior","Superior"},position,n->{position=n;prefs.edit().putInt("cc_position",n).apply();appearance();});
-   else new AlertDialog.Builder(activity).setTitle("Estado de subtítulos").setMessage(!eligible?"Disponible solo en canales internacionales.":spanishAudio?"La pista de audio seleccionada está en español.":!hasText?"Este canal no ofrece pistas de subtítulos compatibles. Esta edición no genera texto desde el audio.":"Hay pistas de subtítulos. Se traducen las pistas de texto compatibles al español. Los modelos se descargan cuando se necesitan.").setPositiveButton("Cerrar",null).show();
+   else if(i==5)choice("Modo de subtítulos",new String[]{"Automático (pistas o voz)","Ligero (solo pistas)","Inteligente (voz)"},mode,n->{mode=n;prefs.edit().putInt("cc_mode",n).apply();clear();activity.updateSpeech();});
+   else if(i==6)activity.downloadSpeechModel();
+   else if(i==7)activity.storageDialog();
+   else new AlertDialog.Builder(activity).setTitle("Estado de subtítulos").setMessage(!eligible?"Disponible solo en canales internacionales.":spanishAudio?"La pista de audio seleccionada está en español.":!hasText?"Sin pistas de subtítulos. Voz experimental: "+activity.speech.status():"Hay pistas de subtítulos. Se traducen las pistas de texto compatibles al español. Voz: "+activity.speech.status()).setPositiveButton("Cerrar",null).show();
   }).setNegativeButton("Cerrar",null).show();
  }
  private interface Choice{void apply(int n);}
  private void choice(String title,String[] items,int current,Choice cb){new AlertDialog.Builder(activity).setTitle(title).setSingleChoiceItems(items,current,(d,n)->{cb.apply(n);d.dismiss();}).setNegativeButton("Cancelar",null).show();}
+ void deleteTranslationModels(){enabled=false;prefs.edit().putBoolean("cc_translate",false).apply();activity.updateSpeech();activity.styleButton(activity.ccButton,false);clear();releaseModel();com.google.mlkit.common.model.RemoteModelManager mgr=com.google.mlkit.common.model.RemoteModelManager.getInstance();mgr.getDownloadedModels(com.google.mlkit.nl.translate.TranslateRemoteModel.class).addOnSuccessListener(models->{for(com.google.mlkit.nl.translate.TranslateRemoteModel m:models)mgr.deleteDownloadedModel(m);Toast.makeText(activity,"Se solicitó eliminar los modelos de traducción",Toast.LENGTH_SHORT).show();});}
  void close(){closed=true;clear();releaseModel();if(identifier!=null){identifier.close();identifier=null;}}
 }
