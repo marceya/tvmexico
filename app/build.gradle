@@ -2,9 +2,11 @@ plugins { id 'com.android.application' }
 android {
  namespace 'mx.mexicotv.player'
  compileSdk 35
- defaultConfig { applicationId 'mx.mexicotv.player'; minSdk 23; targetSdk 35; versionCode 10; versionName '2.1.1' }
+ defaultConfig { applicationId 'mx.mexicotv.player'; minSdk 23; targetSdk 35; versionCode 11; versionName '2.2' }
 }
 dependencies {
+ implementation 'com.google.mlkit:translate:17.0.3'
+ implementation 'com.google.mlkit:language-id:17.0.6'
  implementation 'androidx.media3:media3-exoplayer:1.5.1'
  implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
  implementation 'androidx.media3:media3-exoplayer-dash:1.5.1'
