@@ -27,7 +27,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, shutil, zipfile, json, os, subprocess
           src = pathlib.Path("app/build/outputs/apk/release")
-          report = ["# México TV 2.4.3 — tamaños reales de APK", "", "| Variante | APK (MiB) | Bibliotecas nativas (MiB, comprimidas) | DEX (MiB, comprimidos) |", "|---|---:|---:|---:|"]
+          report = ["# México TV 2.4.4 — tamaños reales de APK", "", "| Variante | APK (MiB) | Bibliotecas nativas (MiB, comprimidas) | DEX (MiB, comprimidos) |", "|---|---:|---:|---:|"]
           metadata = json.loads((src / "output-metadata.json").read_text())
           assert metadata["applicationId"] == "mx.mexicotv.player"
           seen = set()
@@ -35,7 +35,7 @@ jobs:
               filters = item.get("filters", [])
               abi = next((x["value"] for x in filters if x["filterType"] == "ABI"), "universal")
               path = src / item["outputFile"]
-              assert item["versionCode"] == 16 and item["versionName"] == "2.4.3"
+              assert item["versionCode"] == 17 and item["versionName"] == "2.4.4"
               subprocess.run([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--verbose", str(path)], check=True)
               with zipfile.ZipFile(path) as z:
                   libs = [x for x in z.infolist() if x.filename.startswith("lib/") and x.filename.endswith(".so")]
@@ -51,7 +51,7 @@ jobs:
                   assert not any(x.filename.endswith(("ggml-tiny-q5_1.bin", "whisper-tiny.part")) for x in z.infolist())
                   native = sum(x.compress_size for x in libs)
                   dex = sum(x.compress_size for x in z.infolist() if x.filename.endswith(".dex"))
-              shutil.copy2(path, "dist/MexicoTV-2.4.3-" + abi + ".apk")
+              shutil.copy2(path, "dist/MexicoTV-2.4.4-" + abi + ".apk")
               seen.add(abi)
               report.append(f"| {abi} | {path.stat().st_size/1048576:.2f} | {native/1048576:.2f} | {dex/1048576:.2f} |")
           assert seen == {"universal", "arm64-v8a", "armeabi-v7a", "x86_64"}, seen
@@ -64,22 +64,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: MexicoTV-APK
-          path: dist/MexicoTV-2.4.3-universal.apk
+          path: dist/MexicoTV-2.4.4-universal.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: MexicoTV-ARM64
-          path: dist/MexicoTV-2.4.3-arm64-v8a.apk
+          path: dist/MexicoTV-2.4.4-arm64-v8a.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: MexicoTV-ARM32
-          path: dist/MexicoTV-2.4.3-armeabi-v7a.apk
+          path: dist/MexicoTV-2.4.4-armeabi-v7a.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: MexicoTV-x86_64
-          path: dist/MexicoTV-2.4.3-x86_64.apk
+          path: dist/MexicoTV-2.4.4-x86_64.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
