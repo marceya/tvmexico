@@ -31,76 +31,81 @@ public class MainActivity extends Activity {
  EditText search;
  TextView status;
  ScrollView scroll;
- Button fav,full,pip; Spinner categories,countrySpinner; TextView updateInfo; String country="Todos"; final String[] countryCodes={"Todos","mx","ar","bo","cl","co","cr","cu","do","ec","sv","es","gt","hn","ni","pa","py","pe","pr","uy","ve","us","gq","fr","de","it","pt","gb","ch","nl","be","at","ca","se","no","dk","fi","ie","pl","gr","Otros"}; final String[] countryLabels={"Todos los países","México","Argentina","Bolivia","Chile","Colombia","Costa Rica","Cuba","República Dominicana","Ecuador","El Salvador","España","Guatemala","Honduras","Nicaragua","Panamá","Paraguay","Perú","Puerto Rico","Uruguay","Venezuela","EE. UU. Latino","Guinea Ecuatorial","Francia","Alemania","Italia","Portugal","Reino Unido","Suiza","Países Bajos","Bélgica","Austria","Canadá","Suecia","Noruega","Dinamarca","Finlandia","Irlanda","Polonia","Grecia","Otros"}; String category="Todos", section="Inicio"; volatile boolean destroyed=false,closing=false,wasFloating=false; LinearLayout tabs,filters,categoryChips,shell,content,cardRow; int cardCount=0,limit=60; HorizontalScrollView chipScroll; Button reset,exit; volatile java.net.HttpURLConnection activeConnection; java.util.concurrent.ExecutorService loader=java.util.concurrent.Executors.newSingleThreadExecutor();
+ Button fav,full,pip; Spinner categories,countrySpinner; TextView updateInfo; String country="Todos"; final String[] countryCodes={"Todos","mx","ar","bo","cl","co","cr","cu","do","ec","sv","es","gt","hn","ni","pa","py","pe","pr","uy","ve","us","gq","fr","de","it","pt","gb","ch","nl","be","at","ca","se","no","dk","fi","ie","pl","gr","Otros"}; final String[] countryLabels={"Todos los países","México","Argentina","Bolivia","Chile","Colombia","Costa Rica","Cuba","República Dominicana","Ecuador","El Salvador","España","Guatemala","Honduras","Nicaragua","Panamá","Paraguay","Perú","Puerto Rico","Uruguay","Venezuela","EE. UU. Latino","Guinea Ecuatorial","Francia","Alemania","Italia","Portugal","Reino Unido","Suiza","Países Bajos","Bélgica","Austria","Canadá","Suecia","Noruega","Dinamarca","Finlandia","Irlanda","Polonia","Grecia","Otros"}; String category="Todos", section="TV en vivo"; volatile boolean destroyed=false,closing=false,wasFloating=false; LinearLayout tabs,filters,categoryChips,shell,content,cardRow; int cardCount=0,limit=60; HorizontalScrollView chipScroll; Button reset,exit; volatile java.net.HttpURLConnection activeConnection; java.util.concurrent.ExecutorService loader=java.util.concurrent.Executors.newSingleThreadExecutor();
  boolean only=false,fullscreen=false,wasPlaying=false;
  Channel selected;
- int generation=0;
+ int generation=0,retries=0,themeIndex=0; boolean foreground=false,otherLanguages=false;
+ long lastErrorRefresh=0; Runnable retryTask,timeoutTask;
+ TextView signalOverlay; Button languageButton,countryButton,categoryButton,searchButton;
+ final int[][] colors={{0xff0b1525,0xff172c46,0xff294c75},{0xff101114,0xff202329,0xff444850},{0xff0d201c,0xff183a30,0xff28684e},{0xff1b1329,0xff302243,0xff60457f},{0xff241418,0xff3e242c,0xff743c4a},{0xff1b2634,0xff32445b,0xff516c8b}};
+ final String[] themeNames={"Azul marino","Negro elegante","Verde petróleo","Violeta oscuro","Rojo vino","Gris azulado"};
+ int bg(){return colors[themeIndex][0];} int surface(){return colors[themeIndex][1];} int accent(){return colors[themeIndex][2];}
+ boolean wide(){return tvMode()||getResources().getConfiguration().screenWidthDp>=600;}
+
  boolean tvMode(){return getPackageManager().hasSystemFeature("android.software.leanback")||getPackageManager().hasSystemFeature("android.hardware.type.television")||((getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK)==Configuration.UI_MODE_TYPE_TELEVISION);}
- int videoHeight(){return Math.max(120,Math.min(tvMode()?300:240,getResources().getConfiguration().screenHeightDp/3));}
+ int videoHeight(){int h=getResources().getConfiguration().screenHeightDp,w=getResources().getConfiguration().screenWidthDp;return Math.max(72,Math.min((int)(w*9f/16f),(int)(h*(wide()?0.47f:0.40f))));}
  int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
  TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextColor(0xffe1e9f5);t.setTextSize(size+(tvMode()?3:0));t.setPadding(dp(12),dp(8),dp(12),dp(8));return t;}
- Button button(String s){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(0xffe1e9f5);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff254263));b.setFocusable(true);b.setOnFocusChangeListener((v,focus)->{v.setAlpha(focus?1f:0.88f);v.setScaleX(focus?1.035f:1f);v.setScaleY(focus?1.035f:1f);});return b;}
+ Button button(String s){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextColor(0xffe1e9f5);b.setTextSize(wide()?15:12);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(5),0,dp(5),0);b.setSingleLine(true);b.setEllipsize(TextUtils.TruncateAt.END);b.setFocusable(true);styleButton(b,false);b.setOnFocusChangeListener((v,focus)->styleButton(b,b.isSelected()));return b;}
+ void styleButton(Button b,boolean selected){b.setSelected(selected);android.graphics.drawable.GradientDrawable d=panel(selected||b.hasFocus()?accent():surface(),selected||b.hasFocus()?accent():surface(),10);if(b.hasFocus())d.setStroke(dp(2),0xffb7d8ff);b.setBackground(d);}
+ void addButton(LinearLayout parent,Button b,float weight,int height){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),weight);lp.setMargins(dp(2),dp(2),dp(2),dp(2));parent.addView(b,lp);}
+
  boolean supportsPip(){return !tvMode() && Build.VERSION.SDK_INT>=26 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);}
  boolean inPip(){return Build.VERSION.SDK_INT>=26 && isInPictureInPictureMode();}
  @Override public void onCreate(Bundle b){
   super.onCreate(b);
+  themeIndex=Math.max(0,Math.min(colors.length-1,getPreferences(0).getInt("theme",0)));
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   favorites.addAll(getPreferences(0).getStringSet("favorites",Collections.emptySet()));
   try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("channels.txt"),"UTF-8"))){
    String line,name="";while((line=r.readLine())!=null){line=line.trim();if(line.isEmpty())continue;if(line.startsWith("http://")||line.startsWith("https://"))channels.add(new Channel(name,line));else name=line;}
-  }catch(IOException e){Toast.makeText(this,"No se pudo leer la lista",Toast.LENGTH_LONG).show();}
+  }catch(IOException ignored){}
   baseChannels.addAll(channels);
-  root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff0b1424);
-  shell=new LinearLayout(this);shell.setBackgroundColor(0xff0b1424);shell.setOrientation(tvMode()?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);setContentView(shell);shell.addView(root,new LinearLayout.LayoutParams(tvMode()?0:-1,tvMode()?-1:0,1));
-  if(Build.VERSION.SDK_INT>=35)shell.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());boolean compact=fullscreen||inPip();v.setPadding(compact?0:x.left+dp(8),compact?0:x.top+dp(8),compact?0:x.right+dp(8),compact?0:x.bottom+dp(8));return i;});
-  else root.setPadding(dp(8),dp(8),dp(8),dp(8));
-  header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);root.addView(header);
-  status=text("México TV · "+channels.size()+" señales",18);header.addView(status,new LinearLayout.LayoutParams(0,-2,1));
-  Button about=button("Acerca de");header.addView(about);exit=button("Salir");header.addView(exit);exit.setOnClickListener(v->closeApp());about.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("México TV").setMessage("Versión 2.0.1\nTelevisión y entretenimiento en español\n\nHecho por MARCELLA Software\n2026").setPositiveButton("Cerrar",null).show());
-  stage=new FrameLayout(this);stage.setVisibility(View.GONE);stage.setBackgroundColor(Color.BLACK);root.addView(stage,new LinearLayout.LayoutParams(-1,dp(videoHeight())));
-  video=new PlayerView(this);video.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);video.setUseController(true);video.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);video.setKeepContentOnPlayerReset(false);
-  stage.addView(video,new FrameLayout.LayoutParams(-1,-1));
+  shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(bg());
+  root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(bg());
+  shell.addView(root,new LinearLayout.LayoutParams(-1,-1));setContentView(shell);
+  if(Build.VERSION.SDK_INT>=30)shell.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());boolean compact=fullscreen||inPip();int pad=dp(wide()?12:5);v.setPadding(compact?0:x.left+pad,compact?0:x.top+pad,compact?0:x.right+pad,compact?0:x.bottom+pad);return i;});
+  else shell.setPadding(dp(5),dp(5),dp(5),dp(5));
+  stage=new FrameLayout(this);stage.setBackgroundColor(Color.BLACK);root.addView(stage,new LinearLayout.LayoutParams(-1,dp(videoHeight())));
+  video=new PlayerView(this);video.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);video.setUseController(true);video.setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER);video.setKeepContentOnPlayerReset(false);stage.addView(video,new FrameLayout.LayoutParams(-1,-1));
+  signalOverlay=text("MÉXICO TV\nSelecciona un canal",18);signalOverlay.setGravity(Gravity.CENTER);signalOverlay.setMaxLines(3);signalOverlay.setBackgroundColor(0xb008111e);stage.addView(signalOverlay,new FrameLayout.LayoutParams(-1,-1));
+  bar=new LinearLayout(this);bar.setGravity(Gravity.END);FrameLayout.LayoutParams controls=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);controls.setMargins(dp(4),dp(4),dp(4),0);stage.addView(bar,controls);
+  full=button("⛶");full.setContentDescription("Pantalla completa");bar.addView(full,new LinearLayout.LayoutParams(dp(48),dp(42)));full.setOnClickListener(v->toggle());
+  pip=button("▣");pip.setContentDescription("Ventana flotante");bar.addView(pip,new LinearLayout.LayoutParams(dp(48),dp(42)));pip.setOnClickListener(v->{if(!enterFloating())Toast.makeText(this,"Inicia una señal y permite imagen en imagen.",Toast.LENGTH_SHORT).show();});pip.setVisibility(supportsPip()?View.VISIBLE:View.GONE);
   player=new ExoPlayer.Builder(this).build();video.setPlayer(player);
   player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage("es").setPreferredTextLanguage("es").build());
   player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
   player.addListener(new Player.Listener(){
-   @Override public void onPlaybackStateChanged(int state){if(selected==null)return;if(state==Player.STATE_BUFFERING)status.setText("Conectando: "+selected.name);else if(state==Player.STATE_READY)status.setText(selected.kind.equals("live")?selected.name:selected.name+" · "+selected.description);else if(state==Player.STATE_ENDED)status.setText("Transmisión finalizada: "+selected.name);refreshPip();}
-   @Override public void onPlayerError(PlaybackException error){if(selected!=null)status.setText("Señal no disponible: "+selected.name);Toast.makeText(MainActivity.this,"No se pudo reproducir esta señal",Toast.LENGTH_SHORT).show();refreshPip();}
+   @Override public void onPlaybackStateChanged(int state){if(selected==null||closing)return;if(state==Player.STATE_BUFFERING){showSignal("Conectando…");armTimeout();}else if(state==Player.STATE_READY){retries=0;cancelRetry();showSignal("");}else if(state==Player.STATE_ENDED){if(selected.kind.equals("live"))signalLost();else showSignal("Reproducción finalizada");}refreshPip();}
+   @Override public void onPlayerError(PlaybackException error){if(selected!=null&&!closing)signalLost();}
    @Override public void onIsPlayingChanged(boolean playing){refreshPip();}
   });
-  bar=new LinearLayout(this);root.addView(bar);
-  fav=button("Favoritos");full=button("Pantalla completa");pip=button("Flotante");
-  bar.addView(fav,new LinearLayout.LayoutParams(0,-2,1));bar.addView(full,new LinearLayout.LayoutParams(0,-2,1));bar.addView(pip,new LinearLayout.LayoutParams(0,-2,1));
-  pip.setVisibility(supportsPip()?View.VISIBLE:View.GONE);
-  fav.setOnClickListener(v->{only=!only;fav.setText(only?"Todos":"Favoritos");render();});
-  full.setOnClickListener(v->toggle());pip.setOnClickListener(v->{if(!enterFloating())Toast.makeText(this,"Activa Imagen en imagen en ajustes de Android e inicia un canal.",Toast.LENGTH_LONG).show();});
-  search=new EditText(this);search.setSingleLine(true);search.setHint("Buscar canal…");root.addView(search);
-  tabs=new LinearLayout(this);tabs.setOrientation(tvMode()?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);tabs.setPadding(dp(6),dp(8),dp(6),dp(8));tabs.setBackgroundColor(0xff122239);if(tvMode())shell.addView(tabs,0,new LinearLayout.LayoutParams(dp(155),-1));else shell.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
-  for(String name:new String[]{"Inicio","TV en vivo","Películas","Series","Favoritos","Ajustes"}){Button tab=button(name);tabs.addView(tab,tvMode()?new LinearLayout.LayoutParams(-1,dp(48)):new LinearLayout.LayoutParams(0,dp(58),1));tab.setTextSize(tvMode()?15:10);tab.setMinWidth(0);tab.setMinimumWidth(0);tab.setPadding(dp(2),0,dp(2),0);tab.setOnClickListener(v->{section=name;only=name.equals("Favoritos");limit=60;country="Todos";if(countrySpinner!=null)countrySpinner.setSelection(0);fav.setText("Favoritos");search.setText("");category="Todos";refreshCategories();render();});}
-  filters=new LinearLayout(this);root.addView(filters);
-  categories=new Spinner(this);filters.addView(categories,new LinearLayout.LayoutParams(0,-2,1));
-  reset=button("Restablecer");filters.addView(reset);reset.setOnClickListener(v->{section="TV en vivo";category="Todos";country="Todos";countrySpinner.setSelection(0);only=false;fav.setText("Favoritos");search.setText("");refreshCategories();render();});
-  Button refresh=button("↻");filters.addView(refresh);refresh.setOnClickListener(v->refreshCatalog());
-  countrySpinner=new Spinner(this);
-  ArrayAdapter<String> ca=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,countryLabels);ca.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);countrySpinner.setAdapter(ca);root.addView(countrySpinner);
-  countrySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> parent,View view,int pos,long id){country=countryCodes[pos];if(rows!=null)render();}public void onNothingSelected(AdapterView<?> parent){}});
-  updateInfo=text("Catálogo: preparando actualización",12);root.addView(updateInfo);
-  chipScroll=new HorizontalScrollView(this);chipScroll.setHorizontalScrollBarEnabled(false);categoryChips=new LinearLayout(this);chipScroll.addView(categoryChips);root.addView(chipScroll);
-  scroll=new ScrollView(this);rows=new LinearLayout(this);rows.setOrientation(LinearLayout.VERTICAL);scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){render();}public void afterTextChanged(Editable e){}});
-  refreshCategories();
-
-  readCachedCatalog();render();
+  filters=new LinearLayout(this);filters.setGravity(Gravity.CENTER_VERTICAL);root.addView(filters,new LinearLayout.LayoutParams(-1,-2));
+  languageButton=button("Español");addButton(filters,languageButton,1.2f,42);languageButton.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Idioma del contenido").setSingleChoiceItems(new String[]{"Español y subtítulos en español","Otros idiomas / no confirmados"},otherLanguages?1:0,(d,i)->{otherLanguages=i==1;limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show());
+  countryButton=button("País");addButton(filters,countryButton,1.2f,42);countryButton.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("País").setSingleChoiceItems(countryLabels,Math.max(0,Arrays.asList(countryCodes).indexOf(country)),(d,i)->{country=countryCodes[i];limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show());
+  categoryButton=button("Categoría");addButton(filters,categoryButton,1.2f,42);categoryButton.setOnClickListener(v->chooseCategory());
+  search=new EditText(this);
+  searchButton=button("⌕");searchButton.setContentDescription("Buscar");addButton(filters,searchButton,0.55f,42);searchButton.setOnClickListener(v->searchDialog());
+  fav=button("☆");fav.setContentDescription("Mostrar favoritos");addButton(filters,fav,0.55f,42);fav.setOnClickListener(v->{only=!only;limit=60;refreshCategories();render();});
+  scroll=new ScrollView(this);scroll.setFillViewport(false);rows=new LinearLayout(this);rows.setOrientation(1);scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  tabs=new LinearLayout(this);tabs.setGravity(Gravity.CENTER_VERTICAL);root.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
+  for(String name:new String[]{"TV","Películas","Series","Ajustes","Salir"}){Button t=button(name);t.setTag(name);t.setTextSize(wide()?15:11);addButton(tabs,t,1,46);t.setOnClickListener(v->{if(name.equals("Salir")){closeApp();return;}if(name.equals("Ajustes")){settingsDialog();return;}section=name.equals("TV")?"TV en vivo":name;country="Todos";category="Todos";only=false;limit=60;search.setText("");refreshCategories();render();});}
+  updateInfo=new TextView(this);
+  readCachedCatalog();refreshCategories();render();layoutMode();
   catalogHandler.post(autoRefresh);
  }
+ void showSignal(String message){if(signalOverlay==null)return;signalOverlay.setText(message);signalOverlay.setVisibility(message.isEmpty()||inPip()?View.GONE:View.VISIBLE);}
+ void searchDialog(){EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Buscar por nombre");input.setText(search.getText());new AlertDialog.Builder(this).setTitle("Buscar").setView(input).setPositiveButton("Buscar",(d,w)->{search.setText(input.getText());limit=60;refreshCategories();render();}).setNeutralButton("Limpiar",(d,w)->{search.setText("");limit=60;refreshCategories();render();}).setNegativeButton("Cancelar",null).show();}
+ void chooseCategory(){String[] groups=section.equals("TV en vivo")?new String[]{"Todos","General","Noticias","Deportes","Cine","Series","Infantil","Música","Cultura","Arte","Documentales","Entretenimiento","Educación","Religión","Otros"}:new String[]{"Todos","Acción","Comedia","Drama","Documental","Documental científico","Animación","Otros"};new AlertDialog.Builder(this).setTitle("Categoría").setSingleChoiceItems(groups,Math.max(0,Arrays.asList(groups).indexOf(category)),(d,i)->{category=groups[i];limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();}
  void refreshCategories(){
-  String[] groups={"Todos","General","Noticias","Deportes","Cine","Series","Infantil","Música","Cultura","Arte","Documentales","Entretenimiento","Educación","Religión","Otros"};
-  ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,groups);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);categories.setAdapter(a);categories.setSelection(Math.max(0,Arrays.asList(groups).indexOf(category)));
-  countrySpinner.setVisibility(section.equals("TV en vivo")?View.VISIBLE:View.GONE);
-  categories.setVisibility(View.GONE);chipScroll.setVisibility(section.equals("TV en vivo")?View.VISIBLE:View.GONE);categoryChips.removeAllViews();for(String g:groups){Button chip=button(g);categoryChips.addView(chip);chip.setBackgroundTintList(android.content.res.ColorStateList.valueOf(g.equals(category)?0xff3668a0:0xff254263));chip.setOnClickListener(v->{category=g;only=false;fav.setText("Favoritos");refreshCategories();render();});}
-  for(int i=0;i<tabs.getChildCount();i++){Button b=(Button)tabs.getChildAt(i);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(b.getText().toString().equals(section)?0xff3668a0:0xff254263));}
-  search.setHint(section.equals("TV en vivo")?"Buscar canal…":"Buscar título o plataforma…");
+  languageButton.setText(otherLanguages?"Otros idiomas":"Español");countryButton.setText(country.equals("Todos")?"Países":countryLabel(country));countryButton.setEnabled(section.equals("TV en vivo"));countryButton.setAlpha(countryButton.isEnabled()?1f:0.45f);
+  categoryButton.setText(category.equals("Todos")?"Categorías":category);fav.setText(only?"★":"☆");
+  styleButton(languageButton,otherLanguages);styleButton(countryButton,!country.equals("Todos"));styleButton(categoryButton,!category.equals("Todos"));styleButton(searchButton,search.length()>0);styleButton(fav,only);
+  for(int i=0;i<tabs.getChildCount();i++){Button t=(Button)tabs.getChildAt(i);styleButton(t,section.equals("TV en vivo")?"TV".equals(t.getTag()):section.equals(t.getTag()));}
  }
+ void settingsDialog(){String[] opts={"Color de la aplicación","Actualizar señales y catálogo","Restablecer filtros","Limpiar caché de catálogos","Acerca de","Salir completamente"};new AlertDialog.Builder(this).setTitle("Ajustes · México TV").setItems(opts,(d,i)->{switch(i){case 0:new AlertDialog.Builder(this).setTitle("Elige tu color").setSingleChoiceItems(themeNames,themeIndex,(a,n)->{themeIndex=n;getPreferences(0).edit().putInt("theme",n).apply();applyTheme();a.dismiss();}).setNegativeButton("Cerrar",null).show();break;case 1:refreshCatalog();Toast.makeText(this,"Consultando catálogos",Toast.LENGTH_SHORT).show();break;case 2:country="Todos";category="Todos";otherLanguages=false;only=false;search.setText("");limit=60;refreshCategories();render();break;case 3:getPreferences(0).edit().remove("live_catalog_v21").remove("vod_catalog").apply();channels.clear();channels.addAll(baseChannels);vod.clear();render();refreshCatalog();break;case 4:aboutDialog();break;case 5:closeApp();break;}}).show();}
+ void applyTheme(){root.setBackgroundColor(bg());shell.setBackgroundColor(bg());for(int i=0;i<bar.getChildCount();i++)styleButton((Button)bar.getChildAt(i),false);refreshCategories();render();}
+ void aboutDialog(){LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(dp(22),dp(24),dp(22),dp(24));card.setBackground(panel(accent(),bg(),18));ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_mexico_tv);card.addView(logo,new LinearLayout.LayoutParams(dp(92),dp(92)));TextView brand=text("MÉXICO TV",28);brand.setGravity(Gravity.CENTER);brand.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(brand);TextView ver=text("VERSIÓN 2.1  •  2026",13);ver.setGravity(Gravity.CENTER);card.addView(ver);TextView line=text("Televisión y entretenimiento sin fronteras",15);line.setGravity(Gravity.CENTER);card.addView(line);TextView author=text("Hecho por MARCELLA Software",19);author.setGravity(Gravity.CENTER);author.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(author);TextView info=text("Catálogos públicos y contenido autorizado · "+updateInfo.getText(),12);info.setGravity(Gravity.CENTER);card.addView(info);new AlertDialog.Builder(this).setView(card).setPositiveButton("Cerrar",null).show();}
  String groupName(String raw){
   String g=raw.toLowerCase(Locale.ROOT);
   if(g.contains("movie"))return "Cine";if(g.contains("series"))return "Series";if(g.contains("sport"))return "Deportes";if(g.contains("news"))return "Noticias";if(g.contains("music"))return "Música";if(g.contains("kids")||g.contains("animation"))return "Infantil";if(g.contains("culture"))return "Cultura";if(g.contains("art"))return "Arte";if(g.contains("documentary"))return "Documentales";if(g.contains("entertainment"))return "Entretenimiento";if(g.contains("education"))return "Educación";if(g.contains("religious"))return "Religión";if(g.contains("general")||g.contains("local"))return "General";return "Otros";
