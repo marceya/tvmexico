@@ -31,14 +31,14 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 21 and item["versionName"] == "2.6.2"
+          assert item["versionCode"] == 22 and item["versionName"] == "2.6.3"
           path = src / item["outputFile"]
           subprocess.run([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", str(path)], check=True)
           with zipfile.ZipFile(path) as z:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoTV-2.6.2-Lite.apk")
-          report = f"Mexico TV 2.6.2 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          shutil.copy2(path, "dist/MexicoTV-2.6.3-Lite.apk")
+          report = f"Mexico TV 2.6.3 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: MexicoTV-APK
-          path: dist/MexicoTV-2.6.2-Lite.apk
+          path: dist/MexicoTV-2.6.3-Lite.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
