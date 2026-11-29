@@ -1,5 +1,166 @@
 {
   "schema": 1,
-  "items": [],
+  "items": [
+    {
+      "name": "ADN 40",
+      "url": "https://mdstrm.com/live-stream-playlist/60b578b060947317de7b57ac.m3u8",
+      "category": "Noticias",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Canal 10 Chiapas",
+      "url": "https://5ca9af4645e15.streamlock.net/chiapas/videochiapas/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Canal 22 Nacional",
+      "url": "https://5fc584f3f19c9.streamlock.net/canal22/smil:canal22.smil/playlist.m3u8",
+      "category": "Cultura",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Canal del Congreso 45.1",
+      "url": "https://ccstreaming.packet.mx/WebRTCAppEE/streams/45.1_kd5oiNTTWO0gEOFc431277834.m3u8",
+      "category": "Noticias",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Canal Once",
+      "url": "https://vivo.canaloncelive.tv/securepkgr3/oncemexico/playlist.m3u8",
+      "category": "Cultura",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Capital 21",
+      "url": "https://video.cdmx.gob.mx/redes/stream.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Justicia TV",
+      "url": "https://live-scjn.ovp-vivaro.digital/ovp-origin/638a22b47746d/playlist.m3u8",
+      "category": "Noticias",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Multimedios Laguna",
+      "url": "https://mdstrm.com/live-stream-playlist/57bf686a61ff39e1085d43e1.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Emisora con transmisión pública oficial; URL HLS localizada en lista aportada y referencia reciente, reproducción no comprobada."
+    },
+    {
+      "name": "SIPSE TV Cancún",
+      "url": "https://webprod.sipse.com.mx:8080/show/tvcun.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "SIPSE TV Mérida",
+      "url": "https://webprod.sipse.com.mx:8080/show/merida.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "Tlaxcala Televisión",
+      "url": "https://vid26.mega00.com:5443/live/streams/qNmc7nulmq8zPYZE1582752735050.m3u8",
+      "category": "Cultura",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TV Cuatro 4.1",
+      "url": "https://5ca3e84a76d30.streamlock.net/tv4gto/tv4gto.smil/.m3u8",
+      "category": "Cultura",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TV Cuatro 4.1",
+      "url": "https://5f1af61612fb5.streamlock.net/tv4/tv4.smil/.m3u8",
+      "category": "Cultura",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TV Cuatro 4.2",
+      "url": "https://5f2c1b0d880e5.streamlock.net/tv42/tv42.smil/.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TV Cuatro 4.3",
+      "url": "https://5ca3e84a76d30.streamlock.net/tv43gto/tv43gto.smil/.m3u8",
+      "category": "Cultura",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TV Cuatro 4.4",
+      "url": "https://5ca3e84a76d30.streamlock.net/tv44gto/tv44gto.smil/.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TVP Culiacán",
+      "url": "https://5ca3e84a76d30.streamlock.net/gpacifico1/smil:gpculiacan.smil/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TVP Los Mochis",
+      "url": "https://5ca3e84a76d30.streamlock.net/gpacifico2/mochis.smil/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TVP Mazatlán",
+      "url": "https://5ca3e84a76d30.streamlock.net/gpacifico4/smil:mazatlan.smil/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "TVP Obregón",
+      "url": "https://5ca3e84a76d30.streamlock.net/gpacifico3/obregon.smil/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "authorized": true,
+      "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    }
+  ],
   "maussanVideoId": "zb9trM0YERc"
 }
