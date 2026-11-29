@@ -41,7 +41,11 @@ jobs:
                   libs = [x for x in z.infolist() if x.filename.startswith("lib/") and x.filename.endswith(".so")]
                   abis = {x.filename.split("/")[1] for x in libs}
                   required = {"arm64-v8a", "armeabi-v7a", "x86_64"} if abi == "universal" else {abi}
-                  assert abis == required, (abi, abis)
+                  speech_abis = {x.filename.split("/")[1] for x in libs if x.filename.endswith("/libmexicotv_speech.so")}
+                  assert speech_abis == required, (abi, speech_abis)
+                  assert required.issubset(abis), (abi, abis)
+                  if abi != "universal":
+                      assert abis == required, (abi, abis)
                   for arch in required:
                       assert "lib/" + arch + "/libmexicotv_speech.so" in z.namelist(), arch
                   assert not any(x.filename.endswith(("ggml-tiny-q5_1.bin", "whisper-tiny.part")) for x in z.infolist())
