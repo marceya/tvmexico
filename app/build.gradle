@@ -1,17 +1,21 @@
 plugins { id 'com.android.application' }
 android {
+ def privateAssets = System.getenv('MEXICOTV_PRIVATE_ASSETS_DIR')
  namespace 'mx.mexicotv.player'
  compileSdk 35
  defaultConfig {
   applicationId 'mx.mexicotv.player'
   minSdk 23
   targetSdk 35
-  versionCode 32
-  versionName '2.9.0'
+  versionCode 33
+  versionName '2.9.1'
+  if (privateAssets) { applicationIdSuffix '.privateedition'; versionNameSuffix '-Private' }
  }
+ if (privateAssets) { sourceSets { main { assets.srcDir privateAssets } } }
  // Stable publication key is supplied privately by the build environment.
  def releaseKeystore = System.getenv("MEXICOTV_KEYSTORE_PATH")
  def releasePassword = System.getenv("MEXICOTV_KEYSTORE_PASSWORD")
+ if (privateAssets && (!releaseKeystore || !releasePassword)) throw new GradleException('La edición privada requiere firma privada permanente')
  signingConfigs {
   if (releaseKeystore && releasePassword) {
    stableRelease {
