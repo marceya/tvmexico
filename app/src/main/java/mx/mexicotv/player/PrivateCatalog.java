@@ -30,7 +30,7 @@ final class PrivateCatalog {
   try(FileInputStream in=f.openRead();ByteArrayOutputStream buf=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(buf.size()+n>MAX+29)throw new IOException("Catálogo demasiado grande");buf.write(b,0,n);}bytes=buf.toByteArray();}
   if(bytes.length<29||bytes[0]!=1)throw new IOException("Formato inválido");Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,Xtream.key(),new GCMParameterSpec(128,Arrays.copyOfRange(bytes,1,13)));cipher.updateAAD(aad(p));JSONObject x=new JSONObject(new String(cipher.doFinal(Arrays.copyOfRange(bytes,13,bytes.length)),"UTF-8"));
   Snapshot s=new Snapshot();s.updated=x.optLong("updated",0);s.result.allowHls=x.optBoolean("hls",true);s.result.allowTs=x.optBoolean("ts",true);s.result.liveOk=true;s.result.movieOk=true;s.result.seriesOk=true;decode(x.optJSONArray("live"),s.result.live,p,"live");decode(x.optJSONArray("vod"),s.result.vod,p,"movie");
-  if(p.format.equals("m3u")){JSONObject m=x.optJSONObject("media");if(m!=null){Iterator<String> keys=m.keys();while(keys.hasNext()&&s.result.media.size()<Xtream.MAX_ITEMS){String k=keys.next(),u=m.optString(k);if(k.startsWith("xtream://"+p.id+"/playlist/")&&Playlist.media(u))s.result.media.put(k,u);}}}
+  {JSONObject m=x.optJSONObject("media");if(m!=null){Iterator<String> keys=m.keys();while(keys.hasNext()&&s.result.media.size()<2*Xtream.MAX_ITEMS){String k=keys.next(),u=m.optString(k);if(k.startsWith("xtream://"+p.id+"/playlist/")&&Playlist.media(u))s.result.media.put(k,u);}}}
   return s;
  }
  static void delete(Context c,String id){try{file(c,id).delete();}catch(Exception ignored){}}
