@@ -60,7 +60,7 @@ final class Xtream {
  static HashMap<String,String> categories(Profile p,String type){HashMap<String,String> map=new HashMap<>();try{rows(p,"get_"+type+"_categories",new HashSet<>(Arrays.asList("category_id","category_name")),o->{if(map.size()<5000)map.put(value(o,"category_id",""),value(o,"category_name","General"));});}catch(Exception ignored){}return map;}
  static void collect(Profile p,String type,String action,String field,String kind,ArrayList<MainActivity.Channel> out,String liveFormat,Result result)throws Exception{
   HashMap<String,String> groups=categories(p,type);HashSet<String> seen=new HashSet<>();int start=out.size();
-  rows(p,action,new HashSet<>(Arrays.asList(field,"name","title","category_id","container_extension")),o->{String id=value(o,field,"").replaceFirst("\\.0+$",""),name=value(o,"name",value(o,"title","")).trim();if(!id.matches("[0-9]+")||name.isEmpty()||!seen.add(id))return;if(out.size()-start>=MAX_ITEMS){result.truncated=true;return;}
+  rows(p,action,new HashSet<>(Arrays.asList(field,"name","title","category_id","container_extension")),o->{String id=value(o,field,"").replaceFirst("\\.0+$",""),name=value(o,"name",value(o,"title","")).trim();if(!id.matches("[0-9]+")||name.isEmpty())return;if(out.size()-start>=MAX_ITEMS){result.truncated=true;return;}if(!seen.add(id))return;
    String category=groups.get(value(o,"category_id",""));if(category==null||category.trim().isEmpty())category="General";
    String ext=kind.equals("live")?liveFormat:kind.equals("series")?"list":extension(value(o,"container_extension",""),"mp4");String route=kind.equals("series")?"show":kind;
    out.add(new MainActivity.Channel(name,ref(p,route,id,ext),category,"Otros",kind,"other","Xtream · "+p.name,""));});
@@ -73,7 +73,7 @@ final class Xtream {
   try{collect(p,"live","get_live_streams","stream_id","live",r.live,format,r);r.liveOk=true;}catch(Exception e){r.failed++;tvError=issue("TV",e);r.diagnostic=tvError;if(!r.live.isEmpty()){r.liveOk=true;r.incomplete=true;}}
   if(r.live.isEmpty()&&!Thread.currentThread().isInterrupted()&&!tvError.contains("HTTP 401")&&!tvError.contains("HTTP 403")&&!tvError.contains("HTTP 429")&&!tvError.contains("Redirección")){
    if(progress!=null)progress.update(copy(r),"API sin canales; consultando M3U Plus…");
-   try{String url=p.server+"/get.php?username="+PrivateHttp.encode(p.user)+"&password="+PrivateHttp.encode(p.password)+"&type=m3u_plus&output="+format;Result m=Playlist.load(context,p,url,null);if(!m.live.isEmpty()){r.live.addAll(m.live);for(MainActivity.Channel ch:m.live)r.media.put(ch.url,m.media.get(ch.url));r.liveOk=true;r.incomplete|=m.incomplete;r.diagnostic+=" TV recuperada mediante M3U Plus.";}}catch(Exception e){r.diagnostic+=" | "+issue("M3U Plus",e);}
+   try{String url=p.server+"/get.php?username="+PrivateHttp.encode(p.user)+"&password="+PrivateHttp.encode(p.password)+"&type=m3u_plus&output="+format;Result m=Playlist.load(context,p,url,null);if(!m.live.isEmpty()){r.live.addAll(m.live);for(MainActivity.Channel ch:m.live)r.media.put(ch.url,m.media.get(ch.url));r.liveOk=true;r.incomplete|=m.incomplete;r.diagnostic+=" TV recuperada mediante M3U Plus.";}}catch(Exception e){r.liveOk=false;r.failed++;r.diagnostic+=" | "+issue("M3U Plus",e);}
   }
   if(progress!=null)progress.update(copy(r),"Consultando películas…");if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
   try{collect(p,"vod","get_vod_streams","stream_id","movie",r.vod,format,r);r.movieOk=true;}catch(Exception e){r.failed++;r.diagnostic+=" | "+issue("Películas",e);}
