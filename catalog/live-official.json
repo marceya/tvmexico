@@ -160,7 +160,179 @@
       "kind": "live",
       "authorized": true,
       "description": "Señal pública de emisora; referencia actual IPTV-ORG, disponibilidad y región según proveedor; reproducción no comprobada."
+    },
+    {
+      "name": "ILCE Canal 15",
+      "url": "https://live-ilce.ovp-vivaro.digital/ovp-origin-abr/ngrp:6359ef999f3fb_all/playlist.m3u8",
+      "category": "Educación",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.ilce.edu.mx/index.php/audiovisual/canales/canal-espacio-u",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Mexiquense TV",
+      "url": "https://5e50264bd6766.streamlock.net/mexiquense/videomexiquense/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://mexiquensedigital.com/en-vivo",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "TV Más Veracruz",
+      "url": "https://5ca9af4645e15.streamlock.net/rtv/videortv/.m3u8",
+      "category": "General",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.rtv.org.mx/",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Nueve TV San Luis Potosí",
+      "url": "https://5ca9af4645e15.streamlock.net/nuevetv/videonuevetv/.m3u8",
+      "category": "General",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://nuevetvslp.gob.mx/transmision-en-vivo-y-en-directo.html",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Tele 10 Nayarit",
+      "url": "https://live.iplanay.gob.mx/hls/nayarittv.m3u8",
+      "category": "General",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://tele10.nayarit.gob.mx/",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Tele Yucatán",
+      "url": "https://5ca3e84a76d30.streamlock.net/teleyucatan/videoteleyucatan/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.teleyucatan.com/",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Unison TV",
+      "url": "https://stream.unison.mx/hls/unisontvatem.m3u8",
+      "category": "Educación",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://television.unison.mx/",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Canal Catorce SPR",
+      "url": "https://s5.mexside.net:1936/canal14/canal14/playlist.m3u8",
+      "category": "General",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.spr.gob.mx/plataformas",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Canal Parlamento de Jalisco",
+      "url": "https://60417ddeaf0d9.streamlock.net/srtc/smil:srtc.smil/playlist.m3u8",
+      "category": "Noticias",
+      "kind": "live",
+      "country": "mx",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.congresojal.gob.mx/trabajo/transmisiones_en_vivo",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
     }
   ],
-  "maussanVideoId": "zb9trM0YERc"
+  "maussanVideoId": "zb9trM0YERc",
+  "internationalItems": [
+    {
+      "name": "Señal Colombia",
+      "url": "https://streaming.rtvc.gov.co/TV_Senal_Colombia_live/smil:live.smil/playlist.m3u8",
+      "category": "Cultura",
+      "kind": "live",
+      "country": "co",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.rtvc.gov.co/noticia/como-conectarte-en-vivo-senal-colombia",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u",
+      "geoRestricted": true
+    },
+    {
+      "name": "Canal Institucional",
+      "url": "https://streaming.rtvc.gov.co/TV_CanalInstitucional_live/smil:live.smil/playlist.m3u8",
+      "category": "Noticias",
+      "kind": "live",
+      "country": "co",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.rtvc.gov.co/senal-en-vivo-canal-institucional-rtvc",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u",
+      "geoRestricted": true
+    },
+    {
+      "name": "Paraguay TV",
+      "url": "https://stream.paraguaytv.gov.py/memfs/bbe36fed-9b49-4d1d-adaa-4bd6d1b2e386.m3u8",
+      "category": "General",
+      "kind": "live",
+      "country": "py",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.paraguaytv.gov.py/",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "TV Senado Chile",
+      "url": "https://janus-tv-ply.senado.cl/playlist/playlist.m3u8",
+      "category": "Noticias",
+      "kind": "live",
+      "country": "cl",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://tv.senado.cl/",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    },
+    {
+      "name": "Canal Parlamento España",
+      "url": "https://congresodirecto.akamaized.net/hls/live/2037973/canalparlamento/master.m3u8",
+      "category": "Noticias",
+      "kind": "live",
+      "country": "es",
+      "language": "es",
+      "authorized": true,
+      "description": "Emisora de acceso público; enlace HLS localizado en IPTV-SV. Disponibilidad, región y reproducción no comprobadas; sin eludir restricciones.",
+      "source": "https://www.congreso.es/es/actualidad/canal-parlamento",
+      "playlistSource": "https://github.com/JMigue85/IPTV-SV/blob/main/IPTVSV.m3u"
+    }
+  ]
 }
