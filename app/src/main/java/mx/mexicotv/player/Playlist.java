@@ -29,11 +29,11 @@ final class Playlist {
  static Xtream.Result load(Context ctx,Xtream.Profile p)throws Exception{return load(ctx,p,p.server,null);}
  static Xtream.Result load(Context ctx,Xtream.Profile p,String source,Xtream.Progress progress)throws Exception{
   Xtream.Result r=new Xtream.Result();r.allowHls=false;r.allowTs=false;Set<String> seen=new HashSet<>();int[] published={0};long[] time={System.currentTimeMillis()};
-  M3uReader.Sink sink=(name,group,url,hls)->{add(p,r,seen,name,group,url,hls);int count=r.live.size()+r.vod.size();if(progress!=null&&count>published[0]&&(published[0]==0||count-published[0]>=5000&&System.currentTimeMillis()-time[0]>=1500)){published[0]=count;time[0]=System.currentTimeMillis();Xtream.Result partial=Xtream.copy(r);partial.liveOk=true;partial.movieOk=true;partial.seriesOk=true;progress.update(partial,"Importando M3U: "+count+" señales…");}};
+  M3uReader.Sink sink=(name,group,url,hls)->{add(p,r,seen,name,group,url,hls);int count=r.live.size()+r.vod.size();if(progress!=null&&count>published[0]&&(published[0]==0||count-published[0]>=5000&&System.currentTimeMillis()-time[0]>=1500)){published[0]=count;time[0]=System.currentTimeMillis();Xtream.Result partial=Xtream.copy(r);partial.liveOk=true;partial.movieOk=true;partial.seriesOk=true;partial.incomplete=true;progress.update(partial,"Importando M3U: "+count+" señales…");}};
   try{
    if(source.startsWith("content://")){try(InputStream raw=ctx.getContentResolver().openInputStream(Uri.parse(source))){if(raw==null)throw new PrivateHttp.Failure("Archivo no disponible");M3uReader.read(PrivateHttp.bounded(raw,PrivateHttp.CATALOG_MAX),source,p.name,sink);}}
    else{if(!network(source))throw new PrivateHttp.Failure("URL inválida");try(PrivateHttp.Stream response=PrivateHttp.open(source,PrivateHttp.CATALOG_MAX,"*/*")){M3uReader.read(response.input,response.finalUrl,p.name,sink);}}
-  }catch(Exception e){if(r.media.isEmpty()||e instanceof InterruptedIOException)throw e;r.failed++;r.diagnostic="M3U parcial: "+PrivateHttp.safeError(e);}
+  }catch(Exception e){if(r.media.isEmpty()||Thread.currentThread().isInterrupted())throw e;r.failed++;r.incomplete=true;r.diagnostic="M3U parcial: "+PrivateHttp.safeError(e);}
   if(r.media.isEmpty())throw new PrivateHttp.Failure("Lista M3U recibida, pero no contiene señales HTTP/HTTPS compatibles");r.liveOk=true;r.movieOk=true;r.seriesOk=true;if(r.truncated){r.failed++;r.diagnostic+=" Límite de "+Xtream.MAX_ITEMS+" elementos por tipo alcanzado.";}return r;
  }
 }
