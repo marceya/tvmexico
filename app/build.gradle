@@ -6,8 +6,8 @@ android {
   applicationId 'mx.mexicotv.player'
   minSdk 23
   targetSdk 35
-  versionCode 30
-  versionName '2.8.5'
+  versionCode 31
+  versionName '2.8.6'
  }
  // Stable publication key is supplied privately by the build environment.
  def releaseKeystore = System.getenv("MEXICOTV_KEYSTORE_PATH")
