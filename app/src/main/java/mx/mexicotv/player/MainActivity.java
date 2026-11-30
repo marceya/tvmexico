@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
   player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
   player.addListener(new Player.Listener(){
    @Override public void onPlaybackStateChanged(int state){if(selected==null||closing)return;if(state==Player.STATE_BUFFERING){showSignal("Conectando…");armTimeout();}else if(state==Player.STATE_READY){if(signalHealth.success(selected.url)){saveSignalHealth();render();}retries=0;cancelRetry();xtDiagnostic="";showSignal("");}else if(state==Player.STATE_ENDED){if(selected.kind.equals("live"))signalLost();else showSignal("Reproducción finalizada");}refreshPip();}
-   @Override public void onPlayerError(PlaybackException error){if(selected!=null&&!closing){if(Xtream.isRef(selected.url))xtPlaybackError(error);else signalLost();}}
+   @Override public void onPlayerError(PlaybackException error){if(selected!=null&&!closing){if(Xtream.isRef(selected.url))xtPlaybackError(error);else{int code=xtHttpStatus(error);if(code==401||code==403||code==429){cancelRetry();showSignal("HTTP "+code+" · Acceso rechazado o límite del servidor");}else signalLost();}}}
    @Override public void onIsPlayingChanged(boolean playing){refreshPip();}
    @Override public void onPlayWhenReadyChanged(boolean ready,int reason){refreshPip();}
   });
@@ -219,7 +219,7 @@ public class MainActivity extends Activity {
  }}
  void loadFreeTv(){try{ArrayList<Entry> entries=readPlaylist(FREE_TV_MX);ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();org.json.JSONArray cache=new org.json.JSONArray();
   for(Entry e:entries){String g=freeTvCategory(e.id);if(g.isEmpty()||!directMedia(e.url)||!seen.add(e.url))continue;String name=e.name.replace("Ⓢ","").trim();if(name.isEmpty())continue;next.add(new Channel(name,e.url,g,"mx","live","es","Free-TV · Fuente adicional",""));org.json.JSONObject o=new org.json.JSONObject();o.put("id",e.id);o.put("name",name);o.put("url",e.url);cache.put(o);}
-  if(next.isEmpty())return;runOnUiThread(()->{if(closing||destroyed)return;freeTvChannels.clear();freeTvChannels.addAll(next);getPreferences(0).edit().putString("free_tv_mx",cache.toString()).apply();render();});
+  if(next.isEmpty())return;runOnUiThread(()->{if(closing||destroyed)return;freeTvChannels.clear();freeTvChannels.addAll(next);reofferSignals(next,freeRefreshStarted);getPreferences(0).edit().putString("free_tv_mx",cache.toString()).apply();render();});
  }catch(Exception ignored){}}
  void readFreeTvCache(){try{org.json.JSONArray a=new org.json.JSONArray(getPreferences(0).getString("free_tv_mx","[]"));for(int i=0;i<a.length()&&i<100;i++){org.json.JSONObject o=a.getJSONObject(i);String g=freeTvCategory(o.getString("id")),u=o.getString("url"),n=o.getString("name");if(!g.isEmpty()&&!n.isEmpty()&&directMedia(u))freeTvChannels.add(new Channel(n,u,g,"mx","live","es","Free-TV · Fuente adicional",""));}}catch(Exception ignored){}}
  void addOfficialChannels(ArrayList<Channel> list){list.addAll(officialChannels);HashSet<String> existing=new HashSet<>();for(Channel c:list)if(c.language.equals("es")||c.language.startsWith("es-"))existing.add(c.url);for(Channel c:freeTvChannels)if(existing.add(c.url))list.add(c);}
