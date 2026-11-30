@@ -20,8 +20,9 @@ jobs:
       - name: Probar conexiones y validación privada
         run: |
           mkdir -p build/private-http-test
-          javac --add-modules jdk.httpserver -encoding UTF-8 -d build/private-http-test app/src/main/java/mx/mexicotv/player/PrivateHttp.java tests/PrivateHttpTest.java
+          javac --add-modules jdk.httpserver -encoding UTF-8 -d build/private-http-test app/src/main/java/mx/mexicotv/player/PrivateHttp.java app/src/main/java/mx/mexicotv/player/M3uReader.java tests/PrivateHttpTest.java tests/M3uReaderTest.java
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.PrivateHttpTest
+          java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.M3uReaderTest
       - name: Preparar firma privada de publicación
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
@@ -56,7 +57,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 28 and item["versionName"] == "2.8.3"
+          assert item["versionCode"] == 29 and item["versionName"] == "2.8.4"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
@@ -70,9 +71,9 @@ jobs:
           with zipfile.ZipFile(path) as z:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoTV-2.8.3-Lite.apk")
+          shutil.copy2(path, "dist/MexicoTV-2.8.4-Lite.apk")
           with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-APK" if expected else "MexicoTV-APK-TEST") + "\n")
-          report = f"Mexico TV 2.8.3 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          report = f"Mexico TV 2.8.4 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
@@ -80,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoTV-2.8.3-Lite.apk
+          path: dist/MexicoTV-2.8.4-Lite.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
