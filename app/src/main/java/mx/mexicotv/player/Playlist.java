@@ -17,25 +17,23 @@ final class Playlist {
  static String token(String value)throws Exception{byte[] b=MessageDigest.getInstance("SHA-256").digest(value.getBytes("UTF-8"));char[] hex="0123456789abcdef".toCharArray(),out=new char[b.length*2];for(int i=0;i<b.length;i++){int x=b[i]&255;out[i*2]=hex[x>>>4];out[i*2+1]=hex[x&15];}return new String(out);}
  static boolean media(String url){if(!network(url))return false;Uri u=Uri.parse(url);String host=u.getHost(),path=u.getPath();if(host==null||path==null)return false;String p=path.toLowerCase(Locale.ROOT),h=host.toLowerCase(Locale.ROOT);return !h.equals("youtube.com")&&!h.endsWith(".youtube.com")&&!h.equals("youtu.be")&&!p.matches(".*\\.(jpg|jpeg|png|gif|svg|html|htm|pdf|txt|xml)$");}
  static void add(Xtream.Profile p,Xtream.Result r,Set<String> seen,String name,String group,String url,boolean hls)throws Exception{
-  if(!media(url)||!seen.add(url)||r.live.size()+r.vod.size()>=Xtream.MAX_ITEMS)return;
+  if(!media(url)||!seen.add(url))return;
   String path=Uri.parse(url).getPath().toLowerCase(Locale.ROOT),kind=path.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$")?"movie":"live";
   if(path.contains("/movie/"))kind="movie";else if(path.contains("/series/"))kind="episode";
   if(kind.equals("episode"))kind="movie"; // Flat M3U items have no reliable series/episode hierarchy.
-  if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
+  if((kind.equals("live")?r.live.size():r.vod.size())>=Xtream.MAX_ITEMS){r.truncated=true;return;}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
   String ref="xtream://"+p.id+"/playlist/"+token(url)+(hls||path.endsWith(".m3u8")?".m3u8":path.endsWith(".mpd")?".mpd":".media");r.media.put(ref,url);
   MainActivity.Channel c=new MainActivity.Channel(name,ref,group,"Otros",kind,"other","M3U · "+p.name,"");
   if(kind.equals("live"))r.live.add(c);else r.vod.add(c);
  }
- static Xtream.Result load(Context ctx,Xtream.Profile p)throws Exception{
-  Xtream.Result r=new Xtream.Result();r.allowHls=false;r.allowTs=false;HttpURLConnection conn=null;InputStream input=null;String base=p.server;byte[] bytes=null;
+ static Xtream.Result load(Context ctx,Xtream.Profile p)throws Exception{return load(ctx,p,p.server,null);}
+ static Xtream.Result load(Context ctx,Xtream.Profile p,String source,Xtream.Progress progress)throws Exception{
+  Xtream.Result r=new Xtream.Result();r.allowHls=false;r.allowTs=false;Set<String> seen=new HashSet<>();int[] published={0};long[] time={System.currentTimeMillis()};
+  M3uReader.Sink sink=(name,group,url,hls)->{add(p,r,seen,name,group,url,hls);int count=r.live.size()+r.vod.size();if(progress!=null&&count>published[0]&&(published[0]==0||count-published[0]>=5000&&System.currentTimeMillis()-time[0]>=1500)){published[0]=count;time[0]=System.currentTimeMillis();Xtream.Result partial=Xtream.copy(r);partial.liveOk=true;partial.movieOk=true;partial.seriesOk=true;progress.update(partial,"Importando M3U: "+count+" señales…");}};
   try{
-   if(p.server.startsWith("content://"))input=ctx.getContentResolver().openInputStream(Uri.parse(p.server));
-   else{if(!network(p.server))throw new PrivateHttp.Failure("URL inválida");PrivateHttp.Response response=PrivateHttp.get(p.server,Xtream.MAX_BYTES,"*/*");bytes=response.bytes;base=response.finalUrl;}
-   if(bytes==null){if(input==null)throw new PrivateHttp.Failure("Archivo no disponible");ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=input.read(b))!=-1){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();if(out.size()+n>Xtream.MAX_BYTES)throw new PrivateHttp.Failure("La lista supera el límite de 24 MB");out.write(b,0,n);}bytes=out.toByteArray();}
-   String body=new String(bytes,"UTF-8").replaceFirst("^\\uFEFF","").trim();if(!body.startsWith("#EXTM3U")&&!body.startsWith("#EXTINF"))throw new PrivateHttp.Failure("El servidor no devolvió una lista M3U válida");
-   Set<String> seen=new HashSet<>();if(body.contains("#EXT-X-TARGETDURATION:")||body.contains("#EXT-X-STREAM-INF:")||body.contains("#EXT-X-MEDIA-SEQUENCE:")){if(network(base))add(p,r,seen,p.name,"General",base,true);}
-   else{String name="",group="";boolean pending=false;BufferedReader lines=new BufferedReader(new StringReader(body));String raw;while((raw=lines.readLine())!=null){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();String line=raw.trim();if(line.startsWith("#EXTINF:")){name=title(line);if(name.isEmpty())name=attribute(line,"tvg-name");group=attribute(line,"group-title");pending=true;}else if(line.startsWith("#EXTGRP:")&&pending){group=line.substring(8).trim();}else if(!line.isEmpty()&&!line.startsWith("#")){String url=line;if(!network(url)&&network(base)){try{url=new URI(base).resolve(url).toString();}catch(Exception ignored){}}if(pending||network(url))add(p,r,seen,name,group,url,false);pending=false;name="";group="";}if(r.live.size()+r.vod.size()>=Xtream.MAX_ITEMS)break;}}
-   if(r.media.isEmpty())throw new PrivateHttp.Failure("Lista válida, pero sin señales compatibles");r.liveOk=true;r.movieOk=true;r.seriesOk=true;return r;
-  }finally{if(input!=null)try{input.close();}catch(IOException ignored){}if(conn!=null)conn.disconnect();}
+   if(source.startsWith("content://")){try(InputStream raw=ctx.getContentResolver().openInputStream(Uri.parse(source))){if(raw==null)throw new PrivateHttp.Failure("Archivo no disponible");M3uReader.read(PrivateHttp.bounded(raw,PrivateHttp.CATALOG_MAX),source,p.name,sink);}}
+   else{if(!network(source))throw new PrivateHttp.Failure("URL inválida");try(PrivateHttp.Stream response=PrivateHttp.open(source,PrivateHttp.CATALOG_MAX,"*/*")){M3uReader.read(response.input,response.finalUrl,p.name,sink);}}
+  }catch(Exception e){if(r.media.isEmpty()||e instanceof InterruptedIOException)throw e;r.failed++;r.diagnostic="M3U parcial: "+PrivateHttp.safeError(e);}
+  if(r.media.isEmpty())throw new PrivateHttp.Failure("Lista M3U recibida, pero no contiene señales HTTP/HTTPS compatibles");r.liveOk=true;r.movieOk=true;r.seriesOk=true;if(r.truncated){r.failed++;r.diagnostic+=" Límite de "+Xtream.MAX_ITEMS+" elementos por tipo alcanzado.";}return r;
  }
 }
