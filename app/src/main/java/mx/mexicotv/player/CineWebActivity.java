@@ -11,8 +11,10 @@ import android.widget.*;
 
 public final class CineWebActivity extends Activity {
  private String start,name;
- private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","Film Plus"};
- private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/","https://watch.plex.tv/","https://film-app.github.io/plus/"};
+ private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","Tubi","Canela.TV","RTVE Play"};
+ private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","ViX · Cine y series","Plex · Cine online","Tubi · Cine gratis en México","Canela.TV · Cine y series en español","RTVE Play · Acceso internacional limitado"};
+ static String[] menuLabels(){return LABELS.clone();}
+ private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/","https://watch.plex.tv/","https://tubitv.com/es-mx/","https://canela.tv/","https://www.rtve.es/play/"};
  private int platform;
  private FrameLayout frame;
  private LinearLayout layout,toolbar;
@@ -60,11 +62,12 @@ public final class CineWebActivity extends Activity {
     @Override public void onShowCustomView(View view,CustomViewCallback callback){if(custom!=null){callback.onCustomViewHidden();return;}custom=view;customCallback=callback;layout.setVisibility(View.GONE);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(5894);}
     @Override public void onHideCustomView(){exitVideo();}
    });
-   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));if(platform==4){TextView info=new TextView(this);info.setText("Film Plus: página informativa de una aplicación externa. No reproduce películas en esta ventana ni instala APK.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}web.loadUrl(start);
+   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));if(platform==6){TextView info=new TextView(this);info.setText("RTVE Play: algunos contenidos no están disponibles fuera de España. RTVE Play+ requiere suscripción.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}web.loadUrl(start);
    if(getPackageManager().hasSystemFeature("android.software.leanback"))toolbar.getChildAt(1).requestFocus();
   }catch(RuntimeException e){closeWeb();status.setText("Navegador no disponible en este dispositivo");}
  }
- private boolean allowed(Uri uri){String h=uri.getHost();h=h==null?"":h.toLowerCase(java.util.Locale.ROOT);boolean host;switch(platform){case 1:host=h.equals("pluto.tv")||h.endsWith(".pluto.tv")||h.equals("plutotv.com.mx")||h.endsWith(".plutotv.com.mx");break;case 2:host=h.equals("vix.com")||h.endsWith(".vix.com");break;case 3:host=h.equals("plex.tv")||h.endsWith(".plex.tv");break;case 4:host=h.equals("film-app.github.io");break;default:host=h.equals("ver.gnula.one");}boolean ok=host&&"https".equalsIgnoreCase(uri.getScheme())&&uri.getUserInfo()==null&&(uri.getPort()==-1||uri.getPort()==443);if(!ok)notice("Redirección externa bloqueada");return ok;}
+ private boolean allowed(Uri uri){String h=uri.getHost();h=h==null?"":h.toLowerCase(java.util.Locale.ROOT);boolean host;switch(platform){case 1:host=h.equals("pluto.tv")||h.endsWith(".pluto.tv")||h.equals("plutotv.com.mx")||h.endsWith(".plutotv.com.mx");break;case 2:host=h.equals("vix.com")||h.endsWith(".vix.com");break;case 3:host=h.equals("plex.tv")||h.endsWith(".plex.tv");break;case 4:host=domain(h,"tubitv.com");break;case 5:host=domain(h,"canela.tv");break;case 6:host=domain(h,"rtve.es");break;default:host=h.equals("ver.gnula.one");}boolean ok=host&&"https".equalsIgnoreCase(uri.getScheme())&&uri.getUserInfo()==null&&(uri.getPort()==-1||uri.getPort()==443);if(!ok)notice("Redirección externa bloqueada");return ok;}
+ private static boolean domain(String host,String base){return host.equals(base)||host.endsWith("."+base);}
  private void notice(String message){if(!closing&&status!=null)status.setText(message);}
  private void exitVideo(){if(custom==null)return;View view=custom;custom=null;frame.removeView(view);layout.setVisibility(View.VISIBLE);WebChromeClient.CustomViewCallback callback=customCallback;customCallback=null;if(callback!=null)callback.onCustomViewHidden();if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().show(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(0);}
  private void closeWeb(){exitVideo();WebView view=web;web=null;if(view!=null){view.stopLoading();view.onPause();if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();}}
