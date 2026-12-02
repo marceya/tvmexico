@@ -47,7 +47,7 @@ public final class CineWebActivity extends Activity {
     @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){if(!allowed(Uri.parse(url))){view.stopLoading();notice("Redirección externa bloqueada");return;}status.setText("Cine online · Cargando…");}
     @Override public void onPageFinished(WebView view,String url){status.setText("Cine online · "+(Uri.parse(url).getHost()==null?"GNULA":Uri.parse(url).getHost()));}
     @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())status.setText("No se pudo cargar la página · Recargar o Cerrar");}
-    @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){closeWeb();status.setText("Navegador sin memoria o interrumpido · Cierra y vuelve a abrir");return true;}
+    @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){if(view==web)web=null;if(custom!=null){frame.removeView(custom);custom=null;customCallback=null;layout.setVisibility(View.VISIBLE);}if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();status.setText("Navegador sin memoria o interrumpido · Cierra y vuelve a abrir");return true;}
    });
    web.setWebChromeClient(new WebChromeClient(){
     @Override public boolean onCreateWindow(WebView view,boolean dialog,boolean gesture,android.os.Message result){notice("Ventana emergente bloqueada");return false;}
