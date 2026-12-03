@@ -192,11 +192,8 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
    ArrayList<String> samples=new ArrayList<>();
    if(p.format.equals("m3u")){for(String media:validated.media.values()){if(samples.size()>=4)break;samples.add(media);}}
    else{
-    for(Xtream.Result ignored=validated; samples.size()<4; ){
-     for(Channel channel:validated.live){if(samples.size()>=3)break;samples.add(Xtream.streamUrl(p,channel.url,p.format));}
-     if(samples.size()<4)for(Channel channel:validated.vod){if(samples.size()>=4)break;samples.add(Xtream.streamUrl(p,channel.url,p.format));}
-     break;
-    }
+    for(Channel channel:validated.live){if(samples.size()>=3)break;samples.add(Xtream.streamUrl(p,channel.url,p.format));}
+    if(samples.size()<4)for(Channel channel:validated.vod){if(samples.size()>=4)break;if(channel.kind.equals("movie"))samples.add(Xtream.streamUrl(p,channel.url,p.format));else if(channel.kind.equals("series")){ArrayList<Channel> episodes=Xtream.episodes(p,channel);if(!episodes.isEmpty())samples.add(Xtream.streamUrl(p,episodes.get(0).url,p.format));}}
    }
    if(samples.isEmpty())throw new PrivateHttp.Failure("La lista no contiene señales reproducibles.");
    Exception last=null;boolean playable=false;for(String sample:samples){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();try{Playlist.verifyPlayableSample(sample);playable=true;break;}catch(Exception e){last=e;}}
