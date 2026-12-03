@@ -58,7 +58,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 41 and item["versionName"] == "2.9.9"
+          assert item["versionCode"] == 42 and item["versionName"] == "2.9.10"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
