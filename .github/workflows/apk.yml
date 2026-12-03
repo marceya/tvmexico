@@ -93,3 +93,5 @@ jobs:
       - name: Eliminar clave temporal
         if: always()
         run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"
+
+# 2.9.11: cuenta se acepta por autenticación y catálogo; la prueba de reproducción es informativa.
