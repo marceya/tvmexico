@@ -15,10 +15,15 @@ import java.util.Set;
 
 public final class CineWebActivity extends Activity {
  private String start,name;
- private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","RTVE Play","Tubi","Canela.TV","Archive Watch"};
- private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","ViX · Catálogo gratuito y con anuncios","Plex · Cine online","RTVE Play · Acceso internacional limitado","Tubi · Cine gratis en México","Canela.TV · Cine y series en español","Archive Watch · Cine de dominio público"};
+ private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","RTVE Play","Tubi","Canela.TV","Archive Watch","Google"};
+ private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","ViX · Catálogo gratuito y con anuncios","Plex · Cine online","RTVE Play · Acceso internacional limitado","Tubi · Cine gratis en México","Canela.TV · Cine y series en español","Archive Watch · Cine de dominio público","Google · Búsqueda y navegación web"};
+ private static final String[] DESCRIPTIONS={"Portal de cine y televisión","Canales en vivo y contenido bajo demanda","Películas y series con anuncios","Cine y canales gratuitos","Contenidos sujetos a región","Películas y series gratis","Entretenimiento en español","Archivo audiovisual de dominio público","Busca páginas, películas y contenido en la web"};
+ private static final String[] GLYPHS={"▶","▣","V","P","◉","T","C","⌑","G"};
  static String[] menuLabels(){return LABELS.clone();}
- private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/es-es/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/","https://archivewatch.org/"};
+ static String[] menuNames(){return NAMES.clone();}
+ static String[] menuDescriptions(){return DESCRIPTIONS.clone();}
+ static String[] menuGlyphs(){return GLYPHS.clone();}
+ private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/es-es/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/","https://archivewatch.org/","https://www.google.com/?igu=1"};
  private int platform;
  private FrameLayout frame;
  private LinearLayout layout,toolbar;
@@ -46,9 +51,10 @@ public final class CineWebActivity extends Activity {
   toolbar=new LinearLayout(this);toolbar.setPadding(dp(4),dp(4),dp(4),dp(4));layout.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
   control("‹ Atrás",()->{if(web!=null&&web.canGoBack())web.goBack();else finish();});
   control("Inicio",()->{if(web!=null)web.loadUrl(start);});
-  control("Recargar",()->{if(web!=null)web.reload();});
+  control("↑ Página",()->scrollPage(-1));
+  control("↓ Página",()->scrollPage(1));
   control("Puntero ON",this::togglePointer);
-  control("Cerrar",this::finish);
+  control("Menú México TV",this::returnToApp);
   status=new TextView(this);status.setTextColor(0xffe1d9f5);status.setTextSize(12);status.setSingleLine(true);status.setPadding(dp(8),dp(3),dp(8),dp(3));status.setText("Cine online · "+name+" · Cargando…");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
   try{
    web=new WebView(this);web.setBackgroundColor(Color.BLACK);web.setFocusable(true);web.setFocusableInTouchMode(true);
@@ -87,13 +93,18 @@ public final class CineWebActivity extends Activity {
  private void dispatchPointerHover(){if(web==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float x=pointerX+fl[0]-wl[0],y=pointerY+fl[1]-wl[1];long now=android.os.SystemClock.uptimeMillis();MotionEvent event=MotionEvent.obtain(now,now,MotionEvent.ACTION_HOVER_MOVE,x,y,0);event.setSource(android.view.InputDevice.SOURCE_MOUSE);web.dispatchGenericMotionEvent(event);event.recycle();}
  private void dispatchPointerClick(){if(web==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float x=pointerX+fl[0]-wl[0],y=pointerY+fl[1]-wl[1];long down=android.os.SystemClock.uptimeMillis();MotionEvent press=MotionEvent.obtain(down,down,MotionEvent.ACTION_DOWN,x,y,0);web.dispatchTouchEvent(press);press.recycle();long up=android.os.SystemClock.uptimeMillis();MotionEvent release=MotionEvent.obtain(down,up,MotionEvent.ACTION_UP,x,y,0);web.dispatchTouchEvent(release);release.recycle();}
  private void togglePointer(){pointerEnabled=!pointerEnabled;if(pointerEnabled&&pointer!=null&&web!=null){positionPointerAtContentCenter();pointer.setVisibility(View.VISIBLE);web.requestFocus();}else if(pointer!=null)pointer.setVisibility(View.GONE);if(toolbar.getChildCount()>3)((Button)toolbar.getChildAt(3)).setText(pointerEnabled?"Puntero ON":"Puntero OFF");notice(pointerEnabled?"Puntero activado · Flechas para mover · OK para seleccionar":"Puntero desactivado · Navegación normal");}
- @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){if(pointerEnabled&&web!=null&&getCurrentFocus()==web&&event.getAction()==android.view.KeyEvent.ACTION_DOWN){int key=event.getKeyCode();int step=event.getRepeatCount()>0?dp(18):dp(26);if(key==android.view.KeyEvent.KEYCODE_DPAD_UP){pointerY-=step;updatePointer();return true;}if(key==android.view.KeyEvent.KEYCODE_DPAD_DOWN){pointerY+=step;updatePointer();return true;}if(key==android.view.KeyEvent.KEYCODE_DPAD_LEFT){pointerX-=step;updatePointer();return true;}if(key==android.view.KeyEvent.KEYCODE_DPAD_RIGHT){pointerX+=step;updatePointer();return true;}if(key==android.view.KeyEvent.KEYCODE_DPAD_CENTER||key==android.view.KeyEvent.KEYCODE_ENTER||key==android.view.KeyEvent.KEYCODE_BUTTON_A){dispatchPointerClick();return true;}}return super.dispatchKeyEvent(event);}
+ private void scrollPage(int direction){if(web==null)return;int amount=Math.max(dp(180),web.getHeight()*3/4);web.scrollBy(0,direction*amount);if(pointerEnabled)updatePointer();}
+ private void returnToApp(){if(web!=null){web.stopLoading();}finish();}
+ @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){int key=event.getKeyCode();if(event.getAction()==android.view.KeyEvent.ACTION_DOWN){if(key==android.view.KeyEvent.KEYCODE_MENU){returnToApp();return true;}if(key==android.view.KeyEvent.KEYCODE_BACK||key==android.view.KeyEvent.KEYCODE_ESCAPE){if(custom!=null){exitVideo();return true;}if(web!=null&&web.canGoBack()){web.goBack();return true;}finish();return true;}if(key==android.view.KeyEvent.KEYCODE_PAGE_UP){scrollPage(-1);return true;}if(key==android.view.KeyEvent.KEYCODE_PAGE_DOWN){scrollPage(1);return true;}if(key==android.view.KeyEvent.KEYCODE_MOVE_HOME&&web!=null){web.scrollTo(0,0);return true;}if(key==android.view.KeyEvent.KEYCODE_MOVE_END&&web!=null){web.scrollTo(0,web.getContentHeight()*Math.round(web.getScale()));return true;}}
+  if(pointerEnabled&&web!=null&&getCurrentFocus()==web&&event.getAction()==android.view.KeyEvent.ACTION_DOWN){int step=event.getRepeatCount()>0?dp(18):dp(26);int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float top=wl[1]-fl[1],bottom=top+web.getHeight(),left=wl[0]-fl[0],right=left+web.getWidth();switch(key){case android.view.KeyEvent.KEYCODE_DPAD_UP:if(pointerY<=top+dp(30)){web.scrollBy(0,-step*3);pointerY=top+dp(32);}else pointerY-=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_DOWN:if(pointerY>=bottom-dp(30)){web.scrollBy(0,step*3);pointerY=bottom-dp(32);}else pointerY+=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_LEFT:if(pointerX<=left+dp(30)){web.scrollBy(-step*3,0);pointerX=left+dp(32);}else pointerX-=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:if(pointerX>=right-dp(30)){web.scrollBy(step*3,0);pointerX=right-dp(32);}else pointerX+=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_CENTER:case android.view.KeyEvent.KEYCODE_ENTER:case android.view.KeyEvent.KEYCODE_BUTTON_A:dispatchPointerClick();return true;}}
+  return super.dispatchKeyEvent(event);
+ }
  private boolean allowed(Uri uri){String scheme=uri.getScheme();String host=uri.getHost();boolean secure=("https".equalsIgnoreCase(scheme))&&host!=null&&uri.getUserInfo()==null&&(uri.getPort()==-1||uri.getPort()==443);boolean ok=secure&&!isAdvertisingResource(uri);if(!ok)notice("Redirección no segura o publicitaria bloqueada");return ok;}
  private static boolean domain(String host,String base){return host.equals(base)||host.endsWith("."+base);}
  private void notice(String message){if(!closing&&status!=null)status.setText(message);}
  private void exitVideo(){if(custom==null)return;View view=custom;custom=null;frame.removeView(view);layout.setVisibility(View.VISIBLE);WebChromeClient.CustomViewCallback callback=customCallback;customCallback=null;if(callback!=null)callback.onCustomViewHidden();if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().show(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(0);}
  private void closeWeb(){exitVideo();WebView view=web;web=null;if(view!=null){view.stopLoading();view.onPause();if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();}}
- @Override public void onBackPressed(){if(custom!=null)exitVideo();else if(web!=null&&web.canGoBack())web.goBack();else finish();}
+ @Override public void onBackPressed(){if(custom!=null)exitVideo();else if(web!=null&&web.canGoBack())web.goBack();else returnToApp();}
  @Override protected void onPause(){super.onPause();if(web!=null)web.onPause();}
  @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
  @Override protected void onStop(){super.onStop();if(!isChangingConfigurations())finish();}
