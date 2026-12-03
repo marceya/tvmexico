@@ -262,7 +262,6 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   });}catch(java.util.concurrent.RejectedExecutionException ignored){loading=false;}
  }
  static final int MAX_OPEN_LIVE_TOTAL=2800,MAX_OPEN_LIVE_PER_FEED=700,MAX_OPEN_VOD_TOTAL=3200,MAX_OPEN_VOD_PER_FEED=600;
- ArrayList<Entry> readPlaylist(String source)throws Exception{return readPlaylist(source,12000);}
  ArrayList<Entry> readPlaylist(String source,int maxEntries)throws Exception{
   ArrayList<Entry> result=new ArrayList<>();java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeConnection=c;
   try{if(closing)throw new IOException("Cerrado");c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","MexicoTV/2.9.9");c.setUseCaches(false);
