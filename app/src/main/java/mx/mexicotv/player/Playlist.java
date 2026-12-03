@@ -36,4 +36,18 @@ final class Playlist {
   }catch(Exception e){if(r.media.isEmpty()||Thread.currentThread().isInterrupted())throw e;r.failed++;r.incomplete=true;r.diagnostic="M3U parcial: "+PrivateHttp.safeError(e);}
   if(r.media.isEmpty())throw new PrivateHttp.Failure("Lista M3U recibida, pero no contiene señales HTTP/HTTPS compatibles");r.liveOk=true;r.movieOk=true;r.seriesOk=true;if(r.truncated){r.failed++;r.diagnostic+=" Límite de "+Xtream.MAX_ITEMS+" elementos por tipo alcanzado.";}return r;
  }
+ static void verifyPlayableSample(String url)throws Exception{
+  if(!media(url))throw new PrivateHttp.Failure("La señal no tiene una URL HTTP/HTTPS compatible");
+  try(PrivateHttp.Stream response=PrivateHttp.open(url,256*1024,"video/*,application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,*/*")){
+   byte[] head=new byte[4096];int used=0,n;while(used<head.length&&(n=response.input.read(head,used,head.length-used))>0)used+=n;
+   if(used==0)throw new PrivateHttp.Failure("El servidor entregó una señal vacía");
+   String prefix=new String(head,0,Math.min(used,512),"UTF-8").trim().toLowerCase(Locale.ROOT);
+   String type=response.conn.getContentType();String contentType=type==null?"":type.toLowerCase(Locale.ROOT);
+   boolean manifest=prefix.startsWith("#extm3u")||prefix.contains("#ext-x-");
+   if(contentType.contains("text/html")||prefix.startsWith("<!doctype html")||prefix.startsWith("<html")||prefix.startsWith("<head")||prefix.startsWith("{")||prefix.startsWith("<?xml")&&!manifest)
+    throw new PrivateHttp.Failure("El enlace devuelve una página de error, publicidad o respuesta no multimedia");
+   if(used<8&&!manifest)throw new PrivateHttp.Failure("La respuesta multimedia está incompleta");
+  }
+ }
+
 }
