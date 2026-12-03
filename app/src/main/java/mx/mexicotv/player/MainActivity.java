@@ -177,10 +177,32 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  }
  boolean loading=false;
  void readXtream(){try{xtProfiles.addAll(Xtream.read(this));String id=getPreferences(0).getString("xtream_active","");for(Xtream.Profile p:xtProfiles)if(p.id.equals(id))xtActive=p;}catch(Exception e){xtStoreError=true;}}
- void xtreamMenu(){ArrayList<String> labels=new ArrayList<>();labels.add("Agregar lista Xtream");labels.add("Catálogo gratuito");labels.add("Agregar M3U / M3U Plus por URL");labels.add("Importar archivo M3U");if(xtActive!=null){labels.add("Actualizar lista activa");labels.add("Editar lista activa");labels.add("Eliminar lista activa");labels.add("Diagnóstico de importación");}ArrayList<Xtream.Profile> list=new ArrayList<>(xtProfiles);list.sort((a,b)->compareSpanish(a.name,b.name));for(Xtream.Profile p:list)labels.add("Usar · "+p.name+(xtActive!=null&&p.id.equals(xtActive.id)?" (activa)":""));
+ void xtreamMenu(){
   if(xtStoreError){new AlertDialog.Builder(this).setTitle("Listas Xtream").setMessage("No se pudo descifrar el almacenamiento privado. Para agregar listas nuevamente puedes restablecerlo.").setPositiveButton("Restablecer",(d,i)->{getSharedPreferences("xtream",0).edit().clear().apply();privateDisk.execute(()->PrivateCatalog.clear(this));for(Xtream.Profile p:xtProfiles)signalHealth.removeScope(p.id);saveSignalHealth();xtProfiles.clear();xtStoreError=false;switchXtream(null);xtreamMenu();}).setNegativeButton("Cancelar",null).show();return;}
-  final int offset=xtActive==null?4:8;final int importIndex=labels.size();labels.add("Importar cuentas privadas (archivo)");sortedMenu(new AlertDialog.Builder(this).setTitle("Mis listas · privadas"),labels.toArray(new String[0]),(d,i)->{if(i==importIndex)pickPrivateAccounts();else if(i==0)editXtream(null);else if(i==1)switchXtream(null);else if(i==2)editPlaylist(null,"");else if(i==3)pickPlaylist();else if(xtActive!=null&&i==4)refreshXtream(true);else if(xtActive!=null&&i==5){if(xtActive.format.equals("m3u"))editPlaylist(xtActive,xtActive.server);else editXtream(xtActive);}else if(xtActive!=null&&i==6)removeXtream();else if(xtActive!=null&&i==7)showImportDiagnostic();else if(i>=offset&&i-offset<list.size())switchXtream(list.get(i-offset));}).setNegativeButton("Cerrar",null).show();
+  LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(14),dp(8),dp(14),dp(8));
+  ScrollView sc=new ScrollView(this);sc.addView(panel);final AlertDialog[] holder=new AlertDialog[1];
+  addXtreamMenuHeading(panel,"OPCIONES DEL MENÚ");
+  addXtreamMenuButton(panel,"＋ Agregar lista Xtream",()->editXtream(null),holder);
+  addXtreamMenuButton(panel,"Catálogo gratuito integrado",()->switchXtream(null),holder);
+  addXtreamMenuButton(panel,"＋ Agregar M3U / M3U Plus por URL",()->editPlaylist(null,""),holder);
+  addXtreamMenuButton(panel,"Importar archivo M3U",()->pickPlaylist(),holder);
+  addXtreamMenuButton(panel,"Importar cuentas privadas (archivo)",()->pickPrivateAccounts(),holder);
+  ArrayList<Xtream.Profile> list=new ArrayList<>(xtProfiles);list.sort((a,b)->compareSpanish(a.name,b.name));
+  addXtreamMenuHeading(panel,"MIS LISTAS DADAS DE ALTA · "+list.size());
+  if(list.isEmpty())panel.addView(text("Todavía no hay listas válidas registradas. Las listas que fallen la validación no aparecerán aquí.",12));
+  for(Xtream.Profile p:list){String label=(xtActive!=null&&p.id.equals(xtActive.id)?"● ACTIVA  ":"○ LISTA  ")+p.name;addXtreamMenuButton(panel,label,()->switchXtream(p),holder);}
+  if(xtActive!=null){
+   addXtreamMenuHeading(panel,"ADMINISTRAR LISTA ACTIVA");
+   addXtreamMenuButton(panel,"Actualizar catálogo",()->refreshXtream(true),holder);
+   addXtreamMenuButton(panel,"Editar lista activa",()->{if(xtActive.format.equals("m3u"))editPlaylist(xtActive,xtActive.server);else editXtream(xtActive);},holder);
+   addXtreamMenuButton(panel,"Diagnóstico de importación",()->showImportDiagnostic(),holder);
+   addXtreamMenuButton(panel,"Eliminar lista activa",()->removeXtream(),holder);
+  }
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Fuentes y listas").setView(sc).setNegativeButton("Cerrar",null).create();holder[0]=dialog;dialog.show();
  }
+ void addXtreamMenuHeading(LinearLayout panel,String label){TextView heading=text(label,12);heading.setTextColor(0xffffd36a);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(8),dp(14),dp(8),dp(6));panel.addView(heading,new LinearLayout.LayoutParams(-1,-2));}
+ void addXtreamMenuButton(LinearLayout panel,String label,Runnable task,AlertDialog[] holder){Button b=button(label);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(44));lp.setMargins(0,dp(2),0,dp(2));panel.addView(b,lp);b.setOnClickListener(v->{if(holder[0]!=null)holder[0].dismiss();task.run();});}
+
  EditText xtField(LinearLayout form,String hint,String value,int type){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setInputType(type);e.setText(value);if(Build.VERSION.SDK_INT>=26)e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);form.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;}
  void pickPlaylist(){if(xtProfiles.size()>=20){Toast.makeText(this,"Máximo de 20 listas",Toast.LENGTH_SHORT).show();return;}try{android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);intent.setType("*/*");intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION|android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(intent,PICK_M3U);}catch(Exception e){Toast.makeText(this,"No hay selector de archivos disponible",Toast.LENGTH_SHORT).show();}}
  @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);if(request==PICK_PRIVATE&&result==RESULT_OK&&data!=null&&data.getData()!=null){final android.net.Uri uri=data.getData();importPrivateAccounts(()->getContentResolver().openInputStream(uri),false);return;}if(request==PICK_M3U&&result==RESULT_OK&&data!=null&&data.getData()!=null){android.net.Uri u=data.getData();try{getContentResolver().takePersistableUriPermission(u,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);editPlaylist(null,u.toString());}catch(Exception e){Toast.makeText(this,"No se pudo conservar el permiso del archivo",Toast.LENGTH_LONG).show();}}}
