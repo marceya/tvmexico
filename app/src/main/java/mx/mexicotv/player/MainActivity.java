@@ -271,12 +271,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  }
  String attribute(String line,String key){java.util.regex.Matcher m=java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(key)+"=\"([^\"]*)\"").matcher(line);return m.find()?m.group(1):"";}
  static class Entry {String id,name,url,group;Entry(String i,String n,String u,String g){id=i;name=n;url=u;group=g;}}
- ArrayList<Entry> readPlaylist(String source)throws Exception{
-  ArrayList<Entry> result=new ArrayList<>();java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeConnection=c;
-  try{if(closing)throw new IOException("Cerrado");c.setConnectTimeout(12000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","MexicoTV/2.9.9");c.setUseCaches(false);
-   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,name="",id="",group="";while(!closing&&(line=r.readLine())!=null&&result.size()<12000){line=line.trim();if(line.startsWith("#EXTINF:")){int comma=line.indexOf(',');name=comma>=0?line.substring(comma+1).trim():"";id=attribute(line,"tvg-id").split("@",2)[0];group=attribute(line,"group-title");}else if(!name.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){String g=group.toLowerCase(Locale.ROOT);if(!g.contains("adult")&&!g.contains("xxx")&&directMedia(line))result.add(new Entry(id,name,line,group));name="";}}}
-  }finally{c.disconnect();activeConnection=null;}return result;
- }
+ ArrayList<Entry> readPlaylist(String source)throws Exception{return readPlaylist(source,12000);}
  String originCode(String id){int dot=id.lastIndexOf('.');if(dot>=0&&id.length()==dot+3){String co=id.substring(dot+1).toLowerCase(Locale.ROOT);if(Arrays.asList(countryCodes).contains(co))return co;}return "Otros";}
  HashMap<String,String> categoryMetadata(){
   HashMap<String,String> result=new HashMap<>();java.net.HttpURLConnection c=null;
@@ -334,9 +329,9 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  void loadOpenLiveCatalog(){
   ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();
   for(Channel c:openLiveChannels)seen.add(c.url);
-  for(String[] feed:new String[][]{{NEXONIC_VERIFIED,"Nexonic IPTV","other"},{LEGALFREE_LIVE,"LegalFree IPTV","other"},{IPTV_NEXUS_MX,"IPTV Nexus","es"},{FREE_TV_GLOBAL,"Free-TV","other"}}){
+  for(String[] feed:new String[][]{{NEXONIC_VERIFIED,"Nexonic IPTV","other",""},{LEGALFREE_LIVE,"LegalFree IPTV","other",""},{IPTV_NEXUS_MX,"IPTV Nexus","es","mx"},{FREE_TV_GLOBAL,"Free-TV","other",""}}){
    if(closing||Thread.currentThread().isInterrupted()||additions.size()>=MAX_OPEN_LIVE_TOTAL)break;
-   try{for(Entry e:readPlaylist(feed[0],MAX_OPEN_LIVE_PER_FEED)){if(additions.size()>=MAX_OPEN_LIVE_TOTAL)break;if(!seen.add(e.url))continue;String co=originCode(e.id);String group=groupName(e.group);if(group.equals("Otros")||group.equals("General"))group=groupName(e.name);if(group.equals("Otros"))group="General";additions.add(new Channel(e.name,e.url,group,co,"live",feed[2],feed[1]+" · Catálogo gratuito",""));}}catch(Exception ignored){}
+   try{for(Entry e:readPlaylist(feed[0],MAX_OPEN_LIVE_PER_FEED)){if(additions.size()>=MAX_OPEN_LIVE_TOTAL)break;if(!seen.add(e.url))continue;String co=feed[3].isEmpty()?originCode(e.id):feed[3];String group=groupName(e.group);if(group.equals("Otros")||group.equals("General"))group=groupName(e.name);if(group.equals("Otros"))group="General";additions.add(new Channel(e.name,e.url,group,co,"live",feed[2],feed[1]+" · Catálogo gratuito",""));}}catch(Exception ignored){}
   }
   if(additions.isEmpty())return;
   runOnUiThread(()->{if(closing||destroyed)return;HashSet<String> current=new HashSet<>();for(Channel c:openLiveChannels)current.add(c.url);for(Channel c:additions)if(current.add(c.url)&&openLiveChannels.size()<MAX_OPEN_LIVE_TOTAL)openLiveChannels.add(c);try{org.json.JSONArray a=new org.json.JSONArray();for(Channel c:openLiveChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("name",c.name);o.put("url",c.url);o.put("category",c.category);o.put("country",c.country);o.put("language",c.language);o.put("description",c.description);a.put(o);}getPreferences(0).edit().putString("open_live_catalog",a.toString()).apply();}catch(Exception ignored){}render();});
