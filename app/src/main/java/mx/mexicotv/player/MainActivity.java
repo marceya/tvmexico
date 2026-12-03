@@ -225,12 +225,18 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
     for(Channel channel:validated.live){if(samples.size()>=3)break;samples.add(Xtream.streamUrl(p,channel.url,p.format));}
     if(samples.size()<4)for(Channel channel:validated.vod){if(samples.size()>=4)break;if(channel.kind.equals("movie"))samples.add(Xtream.streamUrl(p,channel.url,p.format));else if(channel.kind.equals("series")){ArrayList<Channel> episodes=Xtream.episodes(p,channel);if(!episodes.isEmpty())samples.add(Xtream.streamUrl(p,episodes.get(0).url,p.format));}}
    }
-   if(samples.isEmpty())throw new PrivateHttp.Failure("La lista no contiene señales reproducibles.");
-   Exception last=null;boolean playable=false;for(String sample:samples){if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();try{Playlist.verifyPlayableSample(sample);playable=true;break;}catch(Exception e){last=e;}}
-   if(!playable)throw new PrivateHttp.Failure("El catálogo respondió, pero ninguna de las señales de prueba pudo reproducirse. "+(last==null?"":PrivateHttp.safeError(last)));
+   int totalItems=validated.live.size()+validated.vod.size();
+   if(totalItems==0)throw new PrivateHttp.Failure("La cuenta respondió, pero no entregó canales, películas ni series.");
+   // La autenticación y la recepción del catálogo son obligatorias. La prueba
+   // de reproducción es orientativa: algunos proveedores bloquean HEAD/rangos,
+   // exigen sesión o entregan la señal solo al reproductor.
+   Exception last=null;boolean playable=false;int attempts=0;
+   for(String sample:samples){if(attempts++>=2)break;if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();try{Playlist.verifyPlayableSample(sample);playable=true;break;}catch(Exception e){last=e;}}
+   if(!playable){String note="Credenciales y catálogo validados; reproducción de muestra no confirmada por el proveedor.";if(last!=null)note+=" ("+PrivateHttp.safeError(last)+")";validated.diagnostic=validated.diagnostic==null||validated.diagnostic.isEmpty()?note:validated.diagnostic+" | "+note;}
+   final boolean sampleOk=playable;
    runOnUiThread(()->{if(closing||!dialog.isShowing())return;ArrayList<Xtream.Profile> next=new ArrayList<>(xtProfiles);for(Iterator<Xtream.Profile> it=next.iterator();it.hasNext();)if(it.next().id.equals(p.id))it.remove();next.add(p);try{
     Xtream.save(this,next);xtProfiles.clear();xtProfiles.addAll(next);dialog.dismiss();switchXtream(p,validated,auth,true);
-    Toast.makeText(this,"Lista validada: "+validated.live.size()+" canales · "+validated.vod.size()+" películas/series",Toast.LENGTH_LONG).show();
+    String message="Lista validada: "+validated.live.size()+" canales · "+validated.vod.size()+" películas/series"+(sampleOk?" · señal comprobada":" · reproducción pendiente de comprobar");Toast.makeText(this,message,Toast.LENGTH_LONG).show();
    }catch(Exception e){save.setEnabled(true);save.setText("Guardar");new AlertDialog.Builder(this).setTitle("Error de almacenamiento").setMessage("No se pudo guardar de forma segura. El perfil anterior se conserva.").setPositiveButton("Aceptar",null).show();}});
   }catch(Exception e){String msg=PrivateHttp.safeError(e);runOnUiThread(()->{if(closing||!dialog.isShowing())return;save.setEnabled(true);save.setText("Guardar");new AlertDialog.Builder(this).setTitle("No se pudo validar la lista").setMessage(msg+"\nNo se agregó al menú ni se guardaron las credenciales. Revisa los datos e inténtalo nuevamente.").setPositiveButton("Aceptar",null).show();});}});
  }
