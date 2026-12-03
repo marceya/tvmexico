@@ -28,7 +28,7 @@ import java.io.*;
 import java.util.*;
 
 @androidx.media3.common.util.UnstableApi
-public class MainActivity extends Activity {
+public class MainActivity extends androidx.fragment.app.FragmentActivity {
  static class Channel { final String name,url,category,country,kind,language,description,subtitle; Channel(String n,String u){this(n,u,"General","mx","live","other","","");} Channel(String n,String u,String g,String co,String k,String l,String d,String sub){name=n;url=u;category=g;country=co;kind=k;language=l;description=d;subtitle=sub;} }
  final ArrayList<Channel> channels=new ArrayList<>(); final ArrayList<Channel> baseChannels=new ArrayList<>();
  final ArrayList<Channel> vod=new ArrayList<>();
@@ -338,7 +338,7 @@ public class MainActivity extends Activity {
   String lower=android.net.Uri.parse(mediaUrl).getPath();lower=lower==null?"":lower.toLowerCase(Locale.ROOT);
   if(lower.endsWith(".m3u8")||(Xtream.isRef(c.url)&&c.url.endsWith(".m3u8")))item.setMimeType(MimeTypes.APPLICATION_M3U8);else if(lower.endsWith(".mpd"))item.setMimeType(MimeTypes.APPLICATION_MPD);
   if(!c.subtitle.isEmpty()&&safeUrl(c.subtitle))item.setSubtitleConfigurations(Collections.singletonList(new MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(c.subtitle)).setMimeType((c.subtitle.toLowerCase(Locale.ROOT).endsWith(".srt")||c.subtitle.contains("trackformat=srt"))?MimeTypes.APPLICATION_SUBRIP:MimeTypes.TEXT_VTT).setLanguage("es").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()));
-  player.setMediaItem(item.build());applyVideoLimit();player.prepare();player.play();refreshPip();
+  player.setMediaItem(item.build());applyVideoLimit();player.prepare();player.play();if(castSession!=null)castSelected();refreshPip();
  }
  boolean splitLayout(){Configuration c=getResources().getConfiguration();return tvMode()||c.screenWidthDp>=720&&c.screenWidthDp>c.screenHeightDp;}
  PremiumBackground premiumBackground(){int warm=themeIndex==12?0xffc99042:themeIndex==15?0xffdfac58:themeIndex==13?0xff45a6ce:themeIndex==14?0xffd893a4:accent();return new PremiumBackground(bg(),accent(),warm);}
