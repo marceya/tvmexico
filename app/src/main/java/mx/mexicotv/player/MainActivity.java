@@ -55,7 +55,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   public void onSessionStartFailed(CastSession s,int error){} public void onSessionEnding(CastSession s){}
   public void onSessionEnded(CastSession s,int error){castSession=null;if(volumeBtn!=null)volumeBtn.setText("🔊");}
   public void onSessionResuming(CastSession s,String id){} public void onSessionResumed(CastSession s,boolean suspended){castSession=s;castMuted=s.isMute();if(selected!=null)castSelected();}
-  public void onSessionResumeFailed(CastSession s,int error){}
+  public void onSessionResumeFailed(CastSession s,int error){} public void onSessionSuspended(CastSession s,int reason){}
  };
  static int compareSpanish(String a,String b){java.text.Collator c=SPANISH_COLLATOR.get();int result=c.compare(a,b);return result!=0?result:a.compareToIgnoreCase(b);}
  static int menuRank(String label){if(label.equals("Todos")||label.equals("Todos los países"))return -1;if(label.equals("Otros")||label.startsWith("Salir completamente"))return 1;return 0;}
