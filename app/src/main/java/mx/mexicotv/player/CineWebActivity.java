@@ -15,10 +15,10 @@ import java.util.Set;
 
 public final class CineWebActivity extends Activity {
  private String start,name;
- private static final String[] NAMES={"GNULA","Pluto TV","Plex","RTVE Play","Tubi","Canela.TV"};
- private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","Plex · Cine online","RTVE Play · Acceso internacional limitado","Tubi · Cine gratis en México","Canela.TV · Cine y series en español"};
+ private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","RTVE Play","Tubi","Canela.TV","Archive Watch"};
+ private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","ViX · Catálogo gratuito y con anuncios","Plex · Cine online","RTVE Play · Acceso internacional limitado","Tubi · Cine gratis en México","Canela.TV · Cine y series en español","Archive Watch · Cine de dominio público"};
  static String[] menuLabels(){return LABELS.clone();}
- private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/"};
+ private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/es-es/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/","https://archivewatch.org/"};
  private int platform;
  private FrameLayout frame;
  private LinearLayout layout,toolbar;
