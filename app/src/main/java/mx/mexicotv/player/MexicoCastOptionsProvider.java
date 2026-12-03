@@ -1,0 +1,13 @@
+package mx.mexicotv.player;
+
+import android.content.Context;
+import com.google.android.gms.cast.framework.OptionsProvider;
+import com.google.android.gms.cast.framework.CastOptions;
+import com.google.android.gms.cast.framework.SessionProvider;
+import java.util.List;
+import java.util.Collections;
+
+public final class MexicoCastOptionsProvider implements OptionsProvider {
+ @Override public CastOptions getCastOptions(Context context){return new CastOptions.Builder().setReceiverApplicationId(com.google.android.gms.cast.CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID).build();}
+ @Override public List<SessionProvider> getAdditionalSessionProviders(Context context){return Collections.emptyList();}
+}
