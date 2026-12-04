@@ -38,25 +38,27 @@ public final class CineWebActivity extends Activity {
  private static final Set<String> AD_HOSTS=new HashSet<>(Arrays.asList("doubleclick.net","googlesyndication.com","googleadservices.com","adservice.google.com","adnxs.com","popads.net","popcash.net","exoclick.com","propellerads.com","trafficjunky.com","onclickads.net","taboola.com","outbrain.com","revcontent.com","mgid.com","adform.net","smartadserver.com","criteo.com","zedo.com","bidgear.com","pushwelcome.com","pushnami.com","hilltopads.net","adcash.com"));
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  private Button control(String label,Runnable task){
-  Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setTextSize(14);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),0);b.setSingleLine(true);
-  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xff28213c);bg.setCornerRadius(dp(10));b.setBackground(bg);
-  b.setOnFocusChangeListener((v,focused)->{android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(focused?0xff7545a6:0xff28213c);d.setCornerRadius(dp(10));if(focused)d.setStroke(dp(2),0xffeadcff);b.setBackground(d);});
-  b.setOnClickListener(v->task.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);lp.setMargins(dp(2),0,dp(2),0);toolbar.addView(b,lp);return b;
+  Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(0xfff7f3ff);b.setTextSize(isTvDevice()?13:11);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(5),0,dp(5),0);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);b.setGravity(Gravity.CENTER);b.setContentDescription(label);
+  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xff29213d);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),0xff57466f);b.setBackground(bg);
+  b.setOnFocusChangeListener((v,focused)->{android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(focused?0xff7545a6:0xff29213d);d.setCornerRadius(dp(12));d.setStroke(dp(focused?2:1),focused?0xffffd36a:0xff57466f);b.setBackground(d);});
+  b.setOnClickListener(v->task.run());LinearLayout.LayoutParams lp=isTvDevice()?new LinearLayout.LayoutParams(0,dp(46),1):new LinearLayout.LayoutParams(dp(94),dp(46));lp.setMargins(dp(3),dp(2),dp(3),dp(2));toolbar.addView(b,lp);return b;
  }
- @Override public void onCreate(Bundle state){
+@Override public void onCreate(Bundle state){
   super.onCreate(state);
   platform=getIntent().getIntExtra("platform",0);if(platform<0||platform>=URLS.length)platform=0;start=URLS[platform];name=NAMES[platform];
   frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff100c20);frame.addView(layout,new FrameLayout.LayoutParams(-1,-1));setContentView(frame);
   if(Build.VERSION.SDK_INT>=30)frame.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(x.left,x.top,x.right,x.bottom);return i;});
-  toolbar=new LinearLayout(this);toolbar.setPadding(dp(4),dp(4),dp(4),dp(4));layout.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
-  control("‹ Atrás",()->{if(web!=null&&web.canGoBack())web.goBack();else finish();});
-  control("Inicio",()->{if(web!=null)web.loadUrl(start);});
-  control("↑ Página",()->scrollPage(-1));
-  control("↓ Página",()->scrollPage(1));
-  control("Puntero ON",this::togglePointer);
-  control("Menú México TV",this::returnToApp);
-  status=new TextView(this);status.setTextColor(0xffe1d9f5);status.setTextSize(12);status.setSingleLine(true);status.setPadding(dp(8),dp(3),dp(8),dp(3));status.setText("Cine online · "+name+" · Cargando…");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
-  try{
+  TextView heading=new TextView(this);heading.setText("🎬  CINE WEB  ·  "+name);heading.setTextColor(0xffffd36a);heading.setTextSize(isTvDevice()?18:16);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(12),dp(8),dp(12),dp(5));layout.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+  HorizontalScrollView toolbarScroll=new HorizontalScrollView(this);toolbarScroll.setHorizontalScrollBarEnabled(false);toolbarScroll.setFillViewport(isTvDevice());toolbarScroll.setBackgroundColor(0xff171126);layout.addView(toolbarScroll,new LinearLayout.LayoutParams(-1,dp(54)));
+  toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(3),dp(5),dp(3));toolbarScroll.addView(toolbar,new HorizontalScrollView.LayoutParams(isTvDevice()?-1:-2,-1));
+  control("‹  Atrás",()->{if(web!=null&&web.canGoBack())web.goBack();else finish();});
+  control("⌂  Inicio",()->{if(web!=null)web.loadUrl(start);});
+  control("↑  Subir",()->scrollPage(-1));
+  control("↓  Bajar",()->scrollPage(1));
+  control("◎  Puntero",this::togglePointer);
+  control("☰  Volver",this::returnToApp);
+  status=new TextView(this);status.setTextColor(0xfff0e9ff);status.setTextSize(12);status.setMaxLines(2);status.setEllipsize(android.text.TextUtils.TruncateAt.END);status.setPadding(dp(12),dp(7),dp(12),dp(7));status.setBackgroundColor(0xff211a31);status.setText("Cine online  ·  "+name+"  ·  Cargando…");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
+try{
    web=new WebView(this);web.setBackgroundColor(Color.BLACK);web.setFocusable(true);web.setFocusableInTouchMode(true);
    pointerEnabled=true;
    WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(true);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setMediaPlaybackRequiresUserGesture(true);s.setGeolocationEnabled(false);s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setSupportZoom(true);s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
@@ -92,7 +94,7 @@ public final class CineWebActivity extends Activity {
  private void updatePointer(){if(pointer==null||web==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float left=wl[0]-fl[0],top=wl[1]-fl[1];pointerX=Math.max(left+dp(14),Math.min(left+web.getWidth()-dp(14),pointerX));pointerY=Math.max(top+dp(14),Math.min(top+web.getHeight()-dp(14),pointerY));pointer.setX(pointerX-dp(14));pointer.setY(pointerY-dp(14));pointer.setVisibility(pointerEnabled?View.VISIBLE:View.GONE);if(pointerEnabled)dispatchPointerHover();}
  private void dispatchPointerHover(){if(web==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float x=pointerX+fl[0]-wl[0],y=pointerY+fl[1]-wl[1];long now=android.os.SystemClock.uptimeMillis();MotionEvent event=MotionEvent.obtain(now,now,MotionEvent.ACTION_HOVER_MOVE,x,y,0);event.setSource(android.view.InputDevice.SOURCE_MOUSE);web.dispatchGenericMotionEvent(event);event.recycle();}
  private void dispatchPointerClick(){if(web==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float x=pointerX+fl[0]-wl[0],y=pointerY+fl[1]-wl[1];long down=android.os.SystemClock.uptimeMillis();MotionEvent press=MotionEvent.obtain(down,down,MotionEvent.ACTION_DOWN,x,y,0);web.dispatchTouchEvent(press);press.recycle();long up=android.os.SystemClock.uptimeMillis();MotionEvent release=MotionEvent.obtain(down,up,MotionEvent.ACTION_UP,x,y,0);web.dispatchTouchEvent(release);release.recycle();}
- private void togglePointer(){pointerEnabled=!pointerEnabled;if(pointerEnabled&&pointer!=null&&web!=null){positionPointerAtContentCenter();pointer.setVisibility(View.VISIBLE);web.requestFocus();}else if(pointer!=null)pointer.setVisibility(View.GONE);if(toolbar.getChildCount()>3)((Button)toolbar.getChildAt(3)).setText(pointerEnabled?"Puntero ON":"Puntero OFF");notice(pointerEnabled?"Puntero activado · Flechas para mover · OK para seleccionar":"Puntero desactivado · Navegación normal");}
+ private void togglePointer(){pointerEnabled=!pointerEnabled;if(pointerEnabled&&pointer!=null&&web!=null){positionPointerAtContentCenter();pointer.setVisibility(View.VISIBLE);web.requestFocus();}else if(pointer!=null)pointer.setVisibility(View.GONE);if(toolbar.getChildCount()>3)((Button)toolbar.getChildAt(4)).setText(pointerEnabled?"◎  Puntero ON":"◎  Puntero OFF");notice(pointerEnabled?"Puntero activado · Flechas para mover · OK para seleccionar":"Puntero desactivado · Navegación normal");}
  private void scrollPage(int direction){if(web==null)return;int amount=Math.max(dp(180),web.getHeight()*3/4);web.scrollBy(0,direction*amount);if(pointerEnabled)updatePointer();}
  private void returnToApp(){if(web!=null){web.stopLoading();}finish();}
  @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){int key=event.getKeyCode();if(event.getAction()==android.view.KeyEvent.ACTION_DOWN){if(key==android.view.KeyEvent.KEYCODE_MENU){returnToApp();return true;}if(key==android.view.KeyEvent.KEYCODE_BACK||key==android.view.KeyEvent.KEYCODE_ESCAPE){if(custom!=null){exitVideo();return true;}if(web!=null&&web.canGoBack()){web.goBack();return true;}finish();return true;}if(key==android.view.KeyEvent.KEYCODE_PAGE_UP){scrollPage(-1);return true;}if(key==android.view.KeyEvent.KEYCODE_PAGE_DOWN){scrollPage(1);return true;}if(key==android.view.KeyEvent.KEYCODE_MOVE_HOME&&web!=null){web.scrollTo(0,0);return true;}if(key==android.view.KeyEvent.KEYCODE_MOVE_END&&web!=null){web.scrollTo(0,web.getContentHeight()*Math.round(web.getScale()));return true;}}
