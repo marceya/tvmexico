@@ -84,7 +84,7 @@ try{
     @Override public void onShowCustomView(View view,CustomViewCallback callback){if(custom!=null){callback.onCustomViewHidden();return;}custom=view;customCallback=callback;layout.setVisibility(View.GONE);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(5894);}
     @Override public void onHideCustomView(){exitVideo();}
    });
-   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));createPointer();web.post(()->{positionPointerAtContentCenter();if(pointerEnabled)web.requestFocus();});if(platform==4){TextView info=new TextView(this);info.setText("RTVE Play: algunos contenidos no están disponibles fuera de España. RTVE Play+ requiere suscripción.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}web.loadUrl(start);
+   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));createPointer();web.post(()->{positionPointerAtContentCenter();if(pointerEnabled)web.requestFocus();});if(platform==4){TextView info=new TextView(this);info.setText("RTVE Play: algunos contenidos no están disponibles fuera de España. RTVE Play+ requiere suscripción.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}if(state!=null&&web.restoreState(state)==null)web.loadUrl(start);else if(state==null)web.loadUrl(start);
    web.requestFocus();
   }catch(RuntimeException e){closeWeb();status.setText("Navegador no disponible en este dispositivo");}
  }
@@ -108,8 +108,9 @@ try{
  private void exitVideo(){if(custom==null)return;View view=custom;custom=null;frame.removeView(view);layout.setVisibility(View.VISIBLE);WebChromeClient.CustomViewCallback callback=customCallback;customCallback=null;if(callback!=null)callback.onCustomViewHidden();if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().show(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(0);}
  private void closeWeb(){exitVideo();WebView view=web;web=null;if(view!=null){view.stopLoading();view.onPause();if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();}}
  @Override public void onBackPressed(){if(custom!=null)exitVideo();else if(web!=null&&web.canGoBack())web.goBack();else returnToApp();}
- @Override protected void onPause(){super.onPause();if(web!=null)web.onPause();}
- @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
- @Override protected void onStop(){super.onStop();if(!isChangingConfigurations())finish();}
+ @Override protected void onPause(){super.onPause();}
+ @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();web.post(()->{if(pointerEnabled)web.requestFocus();updatePointer();});}}
+ @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);out.putInt("platform",platform);super.onSaveInstanceState(out);}
+ @Override protected void onStop(){super.onStop();}
  @Override protected void onDestroy(){closing=true;closeWeb();super.onDestroy();}
 }
