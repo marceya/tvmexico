@@ -207,15 +207,16 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
    try{
     searchTask=searchLoader.submit(()->{
      try{
-      ArrayList<Channel> ranked=new ArrayList<>();HashMap<String,Integer> scores=new HashMap<>();
+      HashMap<String,Integer> scores=new HashMap<>();
+      Comparator<Channel> bestFirst=(a,b)->{int score=Integer.compare(scores.getOrDefault(b.url,0),scores.getOrDefault(a.url,0));return score!=0?score:compareSpanish(a.name,b.name);};
+      PriorityQueue<Channel> top=new PriorityQueue<>(51,bestFirst.reversed());
       for(Channel c:indexedPool.values()){
        if(Thread.currentThread().isInterrupted())return;
        String[] fields=indexedText.get(c.url);int score=query.isEmpty()?0:fields==null?-1:searchScoreNormalized(fields[0],fields[1],fields[2],query);
-       if(query.isEmpty()||score>=0){ranked.add(c);scores.put(c.url,score);}
+       if(query.isEmpty()||score>=0){scores.put(c.url,score);if(top.size()<50)top.add(c);else if(bestFirst.compare(c,top.peek())<0){top.poll();top.add(c);}}
       }
-      ranked.sort((a,b)->{int score=Integer.compare(scores.getOrDefault(b.url,0),scores.getOrDefault(a.url,0));return score!=0?score:compareSpanish(a.name,b.name);});
-      ArrayList<Channel> found=new ArrayList<>();ArrayList<String> foundLabels=new ArrayList<>();int count=0;
-      for(Channel c:ranked){found.add(c);String kind=c.kind==null?"Contenido":c.kind.equals("live")?"TV en vivo":c.kind.equals("radio")?"Radio":c.kind.equals("movie")?"Película":c.kind.equals("series")?"Serie":c.kind.equals("maussan")?"Maussan TV":"Contenido";foundLabels.add(c.name+"\n"+(c.category==null?"General":c.category)+" · "+kind);if(++count>=50)break;}
+      ArrayList<Channel> found=new ArrayList<>(top);found.sort(bestFirst);ArrayList<String> foundLabels=new ArrayList<>();
+      for(Channel c:found){String kind=c.kind==null?"Contenido":c.kind.equals("live")?"TV en vivo":c.kind.equals("radio")?"Radio":c.kind.equals("movie")?"Película":c.kind.equals("series")?"Serie":c.kind.equals("maussan")?"Maussan TV":"Contenido";foundLabels.add(c.name+"\n"+(c.category==null?"General":c.category)+" · "+kind);}
       runOnUiThread(()->{if(isFinishing()||isDestroyed()||token!=generationToken[0])return;matches.clear();matches.addAll(found);labels.clear();labels.addAll(foundLabels);adapter.notifyDataSetChanged();hint.setText(query.isEmpty()?"CATÁLOGO DISPONIBLE · "+matches.size()+" RESULTADOS":"COINCIDENCIAS · "+matches.size());});
      }catch(RuntimeException error){runOnUiThread(()->{if(token==generationToken[0])hint.setText("No se pudo completar la búsqueda. Intenta con otra palabra.");});}
     });
