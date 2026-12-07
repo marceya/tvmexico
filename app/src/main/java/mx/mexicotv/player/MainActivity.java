@@ -283,6 +283,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   TextView line=text("Televisión y entretenimiento sin fronteras",15);line.setGravity(Gravity.CENTER);card.addView(line);
   TextView author=text("Hecho por MARCELLA Software",19);author.setGravity(Gravity.CENTER);author.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(author);
   TextView info=text("Catálogos públicos y contenido autorizado · "+updateInfo.getText(),12);info.setGravity(Gravity.CENTER);card.addView(info);
+  TextView source=text("Datos de TV y radio: Famelack · famelack.com. Licencia MIT incluida en la aplicación.",10);source.setGravity(Gravity.CENTER);source.setTextColor(0xffb5c4da);card.addView(source);
   new AlertDialog.Builder(this).setView(card).setPositiveButton("Cerrar",null).show();
  }
 String groupName(String raw){
