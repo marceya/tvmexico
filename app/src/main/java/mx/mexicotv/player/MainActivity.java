@@ -105,12 +105,12 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   castRouteButton=new MediaRouteButton(this);castRouteButton.setContentDescription("Transmitir con Google Cast");bar.addView(castRouteButton,new LinearLayout.LayoutParams(dp(48),dp(42)));try{castContext=CastContext.getSharedInstance(this);CastButtonFactory.setUpMediaRouteButton(this,castRouteButton);castContext.getSessionManager().addSessionManagerListener(castSessionListener,CastSession.class);}catch(RuntimeException e){castRouteButton.setVisibility(View.GONE);}dlnaBtn=button("DLNA");dlnaBtn.setContentDescription("Buscar televisores y reproductores DLNA");bar.addView(dlnaBtn,new LinearLayout.LayoutParams(dp(52),dp(42)));dlnaManager=new DlnaManager(this);dlnaBtn.setOnClickListener(v->discoverDlna());
   barFavorite=button("☆");barFavorite.setContentDescription("Agregar o quitar favorito");bar.addView(barFavorite,new LinearLayout.LayoutParams(dp(42),dp(42)));barFavorite.setOnClickListener(v->toggleFavorite(selected));volumeBtn=button("🔊");volumeBtn.setContentDescription("Silenciar o ajustar volumen; mantener pulsado para abrir el control");bar.addView(volumeBtn,new LinearLayout.LayoutParams(dp(44),dp(42)));volumeBtn.setOnClickListener(v->toggleMute());volumeBtn.setOnLongClickListener(v->{volumeDialog();return true;});Button tracks=button("⋮");tracks.setContentDescription("Ajustes de reproducción");bar.addView(tracks,new LinearLayout.LayoutParams(dp(42),dp(42)));tracks.setOnClickListener(v->trackOptions());if(tvMode()){Button quick=button("Menú");quick.setContentDescription("Menú rápido de Fire TV");bar.addView(quick,new LinearLayout.LayoutParams(dp(70),dp(42)));quick.setOnClickListener(v->quickTvMenu());}
   androidx.media3.datasource.DefaultHttpDataSource.Factory http=new androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent("MexicoTV/2.9.12").setConnectTimeoutMs(15000).setReadTimeoutMs(25000);
-  androidx.media3.datasource.DefaultDataSource.Factory data=new androidx.media3.datasource.DefaultDataSource.Factory(this,http);player=new ExoPlayer.Builder(this).setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(data)).build();video.setPlayer(player);
+  androidx.media3.datasource.DefaultDataSource.Factory data=new androidx.media3.datasource.DefaultDataSource.Factory(this,http);androidx.media3.exoplayer.LoadControl loadControl=new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(15000,60000,1500,5000).setPrioritizeTimeOverSizeThresholds(true).build();player=new ExoPlayer.Builder(this).setLoadControl(loadControl).setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(data)).build();video.setPlayer(player);
   player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage("es").setPreferredTextLanguage("es").build());
   player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
   player.addListener(new Player.Listener(){
    @Override public void onPlaybackStateChanged(int state){if(selected==null||closing)return;if(state==Player.STATE_BUFFERING){showSignal("Conectando…");armTimeout();}else if(state==Player.STATE_READY){if(signalHealth.success(selected.url)){saveSignalHealth();render();}retries=0;autoSteps=0;cancelRetry();xtDiagnostic="";showSignal("");}else if(state==Player.STATE_ENDED){if(selected.kind.equals("live"))signalLost();else showSignal("Reproducción finalizada");}refreshPip();}
-   @Override public void onPlayerError(PlaybackException error){if(selected!=null&&!closing){if(Xtream.isRef(selected.url))xtPlaybackError(error);else{int code=xtHttpStatus(error);if(code==401||code==403||code==429){cancelRetry();showUnavailable("HTTP "+code+" · Acceso rechazado o límite del servidor",false);}else if(SignalHealth.channelHttpFailure(code)){cancelRetry();markSignalFailed();showUnavailable("HTTP "+code,true);}else if(code==0&&(error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED||error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)){cancelRetry();showUnavailable("Error de conexión",false);}else signalLost();}}}
+   @Override public void onPlayerError(PlaybackException error){if(selected!=null&&!closing){if(Xtream.isRef(selected.url))xtPlaybackError(error);else{int code=xtHttpStatus(error);if(code==401||code==403||code==429){cancelRetry();showUnavailable("HTTP "+code+" · Acceso rechazado o límite del servidor",false);}else if(SignalHealth.channelHttpFailure(code)){cancelRetry();markSignalFailed();showUnavailable("HTTP "+code,true);}else if(code==0&&(error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED||error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)){signalLost();}else signalLost();}}}
    @Override public void onIsPlayingChanged(boolean playing){refreshPip();}
    @Override public void onPlayWhenReadyChanged(boolean ready,int reason){refreshPip();}
   });
@@ -170,7 +170,8 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  Channel findNextChannel(){if(selected==null||!selected.kind.equals("live")||!section.equals("TV en vivo"))return null;List<Channel> list=zapOrder;int n=list.size();if(n<1)return null;int index=-1;final java.text.Collator col=java.text.Collator.getInstance(new Locale("es","MX"));col.setStrength(java.text.Collator.PRIMARY);for(int i=0;i<n;i++){Channel c=list.get(i);if(c.url.equals(selected.url)){index=i;break;}if(col.compare(c.name,selected.name)<=0)index=i;}for(int step=1;step<=n;step++){Channel c=list.get((index+step)%n);if(c.url.equals(selected.url)||!c.kind.equals("live")||recentlyFailed(c))continue;if(Xtream.isRef(c.url)!=(xtActive!=null)||xtActive!=null&&!c.url.startsWith("xtream://"+xtActive.id+"/"))continue;return c;}return null;}
  void advanceChannel(boolean automatic){if(closing||player==null)return;Channel next=findNextChannel();if(next==null){showUnavailable("No hay otro canal en esta lista. Cambia los filtros.",false);return;}if(automatic)autoSteps++;else cancelRetry();advancing=true;try{play(next);}finally{advancing=false;}}
  String normalizeSearchText(String value){String n=java.text.Normalizer.normalize(value==null?"":value,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(new Locale("es","MX"));return n.replaceAll("[^a-z0-9]+"," ").trim().replaceAll("\\s+"," ");}
- int searchScore(Channel c,String query){String name=normalizeSearchText(c.name),category=normalizeSearchText(c.category),description=normalizeSearchText(c.description),all=name+" "+category+" "+description;int score=0;for(String token:query.split(" ")){if(token.isEmpty())continue;if(name.equals(token))score+=120;else if(name.startsWith(token))score+=55;else if(name.contains(token))score+=35;else if(category.contains(token))score+=16;else if(description.contains(token))score+=8;else return -1;}if(name.equals(query))score+=180;else if(name.startsWith(query))score+=90;else if(name.contains(query))score+=45;return score;}
+ int searchScore(Channel c,String query){return searchScoreNormalized(normalizeSearchText(c.name),normalizeSearchText(c.category),normalizeSearchText(c.description),query);}
+ int searchScoreNormalized(String name,String category,String description,String query){int score=0;for(String token:query.split(" ")){if(token.isEmpty())continue;if(name.equals(token))score+=120;else if(name.startsWith(token))score+=55;else if(name.contains(token))score+=35;else if(category.contains(token))score+=16;else if(description.contains(token))score+=8;else return -1;}if(name.equals(query))score+=180;else if(name.startsWith(query))score+=90;else if(name.contains(query))score+=45;return score;}
  void searchDialog(){
   final AlertDialog[] dialogRef=new AlertDialog[1];
   LinearLayout panel=vertical();panel.setPadding(dp(14),dp(8),dp(14),dp(10));
@@ -188,25 +189,30 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
    }
   };results.setAdapter(adapter);
   final int[] generationToken={0};
+  final LinkedHashMap<String,Channel> indexedPool=new LinkedHashMap<>();
+  final HashMap<String,String[]> indexedText=new HashMap<>();
+  final ArrayList<ArrayList<Channel>> sources=new ArrayList<>();
+  sources.add(new ArrayList<>(channels));sources.add(new ArrayList<>(baseChannels));sources.add(new ArrayList<>(radioChannels));
+  sources.add(new ArrayList<>(officialChannels));sources.add(new ArrayList<>(freeTvChannels));sources.add(new ArrayList<>(bbCanalesChannels));
+  sources.add(new ArrayList<>(openLiveChannels));sources.add(new ArrayList<>(vod));sources.add(new ArrayList<>(xtLive));sources.add(new ArrayList<>(xtVod));
+  for(ArrayList<Channel> source:sources)for(Channel c:source){
+   if(c==null||c.name==null||c.url==null)continue;
+   String key=canonicalChannelUrl(c.url);if(key==null||key.isEmpty())key=normalizeSearchText(c.name)+"|"+c.kind;
+   if(!indexedPool.containsKey(key)){indexedPool.put(key,c);indexedText.put(c.url,new String[]{normalizeSearchText(c.name),normalizeSearchText(c.category),normalizeSearchText(c.description)});}
+  }
   Runnable updateResults=()->{
    final int token=++generationToken[0];final String query=normalizeSearchText(input.getText().toString());
    if(searchTask!=null)searchTask.cancel(true);
-   final ArrayList<ArrayList<Channel>> sources=new ArrayList<>();
-   sources.add(new ArrayList<>(channels));sources.add(new ArrayList<>(baseChannels));sources.add(new ArrayList<>(radioChannels));
-   sources.add(new ArrayList<>(officialChannels));sources.add(new ArrayList<>(freeTvChannels));sources.add(new ArrayList<>(bbCanalesChannels));
-   sources.add(new ArrayList<>(openLiveChannels));sources.add(new ArrayList<>(vod));sources.add(new ArrayList<>(xtLive));sources.add(new ArrayList<>(xtVod));
-   hint.setText(query.isEmpty()?"CATÁLOGO DISPONIBLE · BUSCANDO…":"BUSCANDO COINCIDENCIAS…");
+   hint.setText(query.isEmpty()?"CATÁLOGO DISPONIBLE · "+Math.min(50,indexedPool.size())+" RESULTADOS":"BUSCANDO EN ÍNDICE LOCAL…");
    try{
     searchTask=searchLoader.submit(()->{
      try{
-      LinkedHashMap<String,Channel> pool=new LinkedHashMap<>();
-      for(ArrayList<Channel> source:sources){if(Thread.currentThread().isInterrupted())return;for(Channel c:source){
-       if(c==null||c.name==null||c.url==null)continue;
-       String key=canonicalChannelUrl(c.url);if(key==null||key.isEmpty())key=normalizeSearchText(c.name)+"|"+c.kind;
-       pool.putIfAbsent(key,c);
-      }}
       ArrayList<Channel> ranked=new ArrayList<>();HashMap<String,Integer> scores=new HashMap<>();
-      for(Channel c:pool.values()){if(Thread.currentThread().isInterrupted())return;int score=query.isEmpty()?0:searchScore(c,query);if(query.isEmpty()||score>=0){ranked.add(c);scores.put(c.url,score);}}
+      for(Channel c:indexedPool.values()){
+       if(Thread.currentThread().isInterrupted())return;
+       String[] fields=indexedText.get(c.url);int score=query.isEmpty()?0:fields==null?-1:searchScoreNormalized(fields[0],fields[1],fields[2],query);
+       if(query.isEmpty()||score>=0){ranked.add(c);scores.put(c.url,score);}
+      }
       ranked.sort((a,b)->{int score=Integer.compare(scores.getOrDefault(b.url,0),scores.getOrDefault(a.url,0));return score!=0?score:compareSpanish(a.name,b.name);});
       ArrayList<Channel> found=new ArrayList<>();ArrayList<String> foundLabels=new ArrayList<>();int count=0;
       for(Channel c:ranked){found.add(c);String kind=c.kind==null?"Contenido":c.kind.equals("live")?"TV en vivo":c.kind.equals("radio")?"Radio":c.kind.equals("movie")?"Película":c.kind.equals("series")?"Serie":c.kind.equals("maussan")?"Maussan TV":"Contenido";foundLabels.add(c.name+"\n"+(c.category==null?"General":c.category)+" · "+kind);if(++count>=50)break;}
@@ -318,7 +324,8 @@ String groupName(String raw){
   if(closing)return;Button save=dialog.getButton(-1);if(save==null||!save.isEnabled())return;save.setEnabled(false);save.setText("Comprobando catálogo y señal…");
   privateValidation.submit(()->{try{
    org.json.JSONObject auth=p.format.equals("m3u")?null:Xtream.auth(p);
-   Xtream.Result validated=p.format.equals("m3u")?Playlist.load(this,p,p.server,null):Xtream.load(this,p,auth,null);
+   Xtream.Progress validationProgress=(partial,stage)->runOnUiThread(()->{if(!closing&&dialog.isShowing()){Button current=dialog.getButton(-1);if(current!=null)current.setText(stage);}});
+   Xtream.Result validated=p.format.equals("m3u")?Playlist.load(this,p,p.server,validationProgress):Xtream.load(this,p,auth,validationProgress);
    ArrayList<String> samples=new ArrayList<>();
    if(p.format.equals("m3u")){for(String media:validated.media.values()){if(samples.size()>=4)break;samples.add(media);}}
    else{
@@ -580,11 +587,16 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void xtPlaybackError(PlaybackException error){int code=xtHttpStatus(error);String detail=code==0?error.getErrorCodeName():"HTTP "+code;xtDiagnostic=detail;cancelRetry();
   if(code==401||code==403||code==429||code==458||code==459||code==456){showUnavailable(detail+" · Acceso rechazado o límite del servidor",false);return;}
   if(code==0||code==400||code==404||code==405||code==415||code==422||code>=500){if(code!=0||error.errorCode!=PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED&&error.errorCode!=PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT){if(xtAlternative())return;}}
-  boolean eligible=SignalHealth.channelHttpFailure(code)||code==0&&error.errorCode!=PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED&&error.errorCode!=PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT;if(eligible)markSignalFailed();showUnavailable(detail,eligible);
+  boolean networkError=code==0&&(error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED||error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT||error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED);if(networkError){signalLost();return;}
+  boolean eligible=SignalHealth.channelHttpFailure(code);if(eligible&&retries>=3)markSignalFailed();if(eligible&&retries<3){signalLost();return;}showUnavailable(detail,eligible);
  }
  void signalLost(){
   if(closing||selected==null||player==null)return;
-  if(Xtream.isRef(selected.url)){cancelRetry();if(!xtAlternative()){xtDiagnostic="Transmisión finalizada";markSignalFailed();showUnavailable(xtDiagnostic,true);}return;}cancelRetry();if(!foreground&&!inPip())return;if(retries>=1){markSignalFailed();showUnavailable("No se pudo recuperar la transmisión",true);return;}showUnavailable("Intentando recuperar la transmisión",false);final int token=generation;retries++;retryTask=()->{if(token==generation&&!closing&&player!=null&&(foreground||inPip())){showSignal("Reconectando…");player.prepare();player.play();}};catalogHandler.postDelayed(retryTask,5000);
+  if(!foreground&&!inPip())return;
+  if(Xtream.isRef(selected.url)&&xtAlternative())return;
+  if(retries>=3){markSignalFailed();showUnavailable("No se pudo recuperar la transmisión tras 3 intentos",true);return;}
+  int attempt=++retries;long delay=5000L*(1L<<(attempt-1));showUnavailable("Señal inestable · reconexión "+attempt+"/3…",false);final int token=generation;
+  retryTask=()->{if(token==generation&&!closing&&player!=null&&(foreground||inPip())){showSignal("Reconectando señal…");player.prepare();player.play();}};catalogHandler.postDelayed(retryTask,delay);
  }
  void play(Channel c){
   if(closing||player==null)return;if(!advancing)autoSteps=0;if(homeVisible){homeVisible=false;layoutMode();}if(selected!=null&&selected.url.equals(c.url)&&player.getPlaybackState()==Player.STATE_READY&&maussanWeb==null){player.play();return;}if(c.kind.equals("maussan")){showMaussan(c);return;}if(Xtream.isRef(c.url)&&c.kind.equals("series")){showEpisodes(c);return;}String mediaUrl=c.url;if(Xtream.isRef(c.url)){try{if(xtActive==null)throw new IOException();mediaUrl=xtPlaylistMedia.containsKey(c.url)?xtPlaylistMedia.get(c.url):Xtream.streamUrl(xtActive,c.url);if(mediaUrl==null)throw new IOException();}catch(Exception e){Toast.makeText(this,"Selecciona la lista Xtream correspondiente",Toast.LENGTH_SHORT).show();return;}}closeMaussan();if((c.kind.equals("live")&&!xtPlaylistMedia.containsKey(c.url)&&!directMedia(mediaUrl))||(c.kind.equals("radio")&&!directAudio(mediaUrl))){Toast.makeText(this,"La señal no tiene URL multimedia directa",Toast.LENGTH_SHORT).show();return;}
