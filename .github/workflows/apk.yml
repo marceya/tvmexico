@@ -75,7 +75,7 @@ jobs:
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
           shutil.copy2(path, "dist/MexicoTV-3.1-Lite.apk")
           with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-APK" if expected else "MexicoTV-APK-TEST") + "\n")
-          report = f"Mexico TV 3.0 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          report = f"Mexico TV 3.1 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoTV-3.0-Lite.apk
+          path: dist/MexicoTV-3.1-Lite.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
