@@ -15,15 +15,16 @@ import java.util.Set;
 
 public final class CineWebActivity extends Activity {
  private String start,name;
- private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","RTVE Play","Tubi","Canela.TV","Archive Watch","Google"};
- private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","ViX · Catálogo gratuito y con anuncios","Plex · Cine online","RTVE Play · Acceso internacional limitado","Tubi · Cine gratis en México","Canela.TV · Cine y series en español","Archive Watch · Cine de dominio público","Google · Búsqueda y navegación web"};
- private static final String[] DESCRIPTIONS={"Portal de cine y televisión","Canales en vivo y contenido bajo demanda","Películas y series con anuncios","Cine y canales gratuitos","Contenidos sujetos a región","Películas y series gratis","Entretenimiento en español","Archivo audiovisual de dominio público","Busca páginas, películas y contenido en la web"};
- private static final String[] GLYPHS={"▶","▣","V","P","◉","T","C","⌑","G"};
+ private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","RTVE Play","Tubi","Canela.TV","Google"};
+ private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","ViX · Catálogo gratuito y con anuncios","Plex · Cine online","RTVE Play · Acceso internacional limitado","Tubi · Cine gratis en México","Canela.TV · Cine y series en español","Google · Búsqueda y navegación web"};
+ private static final String[] DESCRIPTIONS={"Portal de cine y televisión","Canales en vivo y contenido bajo demanda","Películas y series con anuncios","Cine y canales gratuitos","Contenidos sujetos a región","Películas y series gratis","Entretenimiento en español","Busca páginas, películas y contenido en la web"};
+ private static final String[] GLYPHS={"▶","▣","V","P","◉","T","C","G"};
  static String[] menuLabels(){return LABELS.clone();}
  static String[] menuNames(){return NAMES.clone();}
  static String[] menuDescriptions(){return DESCRIPTIONS.clone();}
  static String[] menuGlyphs(){return GLYPHS.clone();}
- private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/es-es/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/","https://archivewatch.org/","https://www.google.com/?igu=1"};
+ static int[] menuIcons(){return new int[]{android.R.drawable.ic_media_play,android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_search,android.R.drawable.ic_menu_gallery,android.R.drawable.ic_menu_recent_history,android.R.drawable.ic_menu_slideshow,android.R.drawable.ic_menu_info_details,android.R.drawable.ic_menu_search};}
+ private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/es-es/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/","https://www.google.com/?igu=1"};
  private int platform;
  private FrameLayout frame;
  private LinearLayout layout,toolbar;
@@ -37,8 +38,8 @@ public final class CineWebActivity extends Activity {
  private float pointerX,pointerY;
  private static final Set<String> AD_HOSTS=new HashSet<>(Arrays.asList("doubleclick.net","googlesyndication.com","googleadservices.com","adservice.google.com","adnxs.com","popads.net","popcash.net","exoclick.com","propellerads.com","trafficjunky.com","onclickads.net","taboola.com","outbrain.com","revcontent.com","mgid.com","adform.net","smartadserver.com","criteo.com","zedo.com","bidgear.com","pushwelcome.com","pushnami.com","hilltopads.net","adcash.com"));
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
- private Button control(String label,Runnable task){
-  Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(0xfff7f3ff);b.setTextSize(isTvDevice()?13:11);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(5),0,dp(5),0);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);b.setGravity(Gravity.CENTER);b.setContentDescription(label);
+ private Button control(String label,int icon,Runnable task){
+  Button b=new Button(this);b.setText(label);b.setCompoundDrawablesWithIntrinsicBounds(icon,0,0,0);b.setCompoundDrawablePadding(dp(5));b.setAllCaps(false);b.setTextColor(0xfff7f3ff);b.setTextSize(isTvDevice()?13:11);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(5),0,dp(5),0);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);b.setGravity(Gravity.CENTER);b.setContentDescription(label);
   android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xff29213d);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),0xff57466f);b.setBackground(bg);
   b.setOnFocusChangeListener((v,focused)->{android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(focused?0xff7545a6:0xff29213d);d.setCornerRadius(dp(12));d.setStroke(dp(focused?2:1),focused?0xffffd36a:0xff57466f);b.setBackground(d);});
   b.setOnClickListener(v->task.run());LinearLayout.LayoutParams lp=isTvDevice()?new LinearLayout.LayoutParams(0,dp(46),1):new LinearLayout.LayoutParams(dp(94),dp(46));lp.setMargins(dp(3),dp(2),dp(3),dp(2));toolbar.addView(b,lp);return b;
@@ -51,17 +52,17 @@ public final class CineWebActivity extends Activity {
   TextView heading=new TextView(this);heading.setText("🎬  CINE WEB  ·  "+name);heading.setTextColor(0xffffd36a);heading.setTextSize(isTvDevice()?18:16);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(12),dp(8),dp(12),dp(5));layout.addView(heading,new LinearLayout.LayoutParams(-1,-2));
   HorizontalScrollView toolbarScroll=new HorizontalScrollView(this);toolbarScroll.setHorizontalScrollBarEnabled(false);toolbarScroll.setFillViewport(isTvDevice());toolbarScroll.setBackgroundColor(0xff171126);layout.addView(toolbarScroll,new LinearLayout.LayoutParams(-1,dp(54)));
   toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(3),dp(5),dp(3));toolbarScroll.addView(toolbar,new HorizontalScrollView.LayoutParams(isTvDevice()?-1:-2,-1));
-  control("‹  Atrás",()->{if(web!=null&&web.canGoBack())web.goBack();else finish();});
-  control("⌂  Inicio",()->{if(web!=null)web.loadUrl(start);});
-  control("↑  Subir",()->scrollPage(-1));
-  control("↓  Bajar",()->scrollPage(1));
-  control("◎  Puntero",this::togglePointer);
-  control("☰  Volver",this::returnToApp);
+  control("Atrás",android.R.drawable.ic_media_previous,()->{if(web!=null&&web.canGoBack())web.goBack();else finish();});
+  control("Inicio",android.R.drawable.ic_menu_view,()->{if(web!=null)web.loadUrl(start);});
+  control("Subir",android.R.drawable.arrow_up_float,()->scrollPage(-1));
+  control("Bajar",android.R.drawable.arrow_down_float,()->scrollPage(1));
+  control("Puntero",android.R.drawable.ic_menu_mylocation,this::togglePointer);
+  control("Volver",android.R.drawable.ic_menu_revert,this::returnToApp);
   status=new TextView(this);status.setTextColor(0xfff0e9ff);status.setTextSize(12);status.setMaxLines(2);status.setEllipsize(android.text.TextUtils.TruncateAt.END);status.setPadding(dp(12),dp(7),dp(12),dp(7));status.setBackgroundColor(0xff211a31);status.setText("Cine online  ·  "+name+"  ·  Cargando…");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
 try{
    web=new WebView(this);web.setBackgroundColor(Color.BLACK);web.setFocusable(true);web.setFocusableInTouchMode(true);
    pointerEnabled=true;
-   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(true);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setMediaPlaybackRequiresUserGesture(true);s.setGeolocationEnabled(false);s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setSupportZoom(true);s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
+   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setMediaPlaybackRequiresUserGesture(true);s.setGeolocationEnabled(false);s.setCacheMode(WebSettings.LOAD_DEFAULT);s.setSupportZoom(true);s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
    if(Build.VERSION.SDK_INT>=26)s.setSafeBrowsingEnabled(true);
    CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
    web.setDownloadListener((url,ua,disposition,mime,length)->notice("Descarga bloqueada por seguridad"));
@@ -72,7 +73,7 @@ try{
     @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){if(!request.isForMainFrame())return false;return !allowed(request.getUrl());}
     @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return !allowed(Uri.parse(url));}
     @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){if(!allowed(Uri.parse(url))){view.stopLoading();notice("Redirección externa bloqueada");return;}status.setText("Cine online · Cargando…");}
-    @Override public void onPageFinished(WebView view,String url){status.setText("Cine online · "+(Uri.parse(url).getHost()==null?name:Uri.parse(url).getHost())+" · Puntero activo");if(pointerEnabled&&web!=null){web.requestFocus();updatePointer();}}
+    @Override public void onPageFinished(WebView view,String url){status.setText("Cine online · "+(Uri.parse(url).getHost()==null?name:Uri.parse(url).getHost())+" · Puntero activo");if(pointerEnabled&&web!=null){if(toolbar.findFocus()==null)web.requestFocus();updatePointer();}}
     @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())status.setText("No se pudo cargar la página · Recargar o Cerrar");}
     @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){if(view==web)web=null;if(custom!=null){frame.removeView(custom);custom=null;customCallback=null;layout.setVisibility(View.VISIBLE);}if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();status.setText("Navegador sin memoria o interrumpido · Cierra y vuelve a abrir");return true;}
    });
