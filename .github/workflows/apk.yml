@@ -25,7 +25,7 @@ jobs:
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.M3uReaderTest
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.SignalHealthTest
       - name: Preparar firma privada de publicación
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/fix/2.9.11-xtream-m3u-validation'
         shell: bash
         env:
           KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
@@ -34,8 +34,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEY_B64" && -z "$KEY_PASSWORD" && -z "$CERT_SHA256" ]]; then
-            echo "::warning::Firma permanente sin configurar; solo se generará un APK de prueba."
-            exit 0
+            echo "::error::Falta configurar la firma permanente de México TV; se cancela la publicación para evitar entregar un APK incompatible."
+            exit 1
           fi
           if [[ -z "$KEY_B64" || -z "$KEY_PASSWORD" || -z "$CERT_SHA256" ]]; then
             echo "::error::Configuración de firma incompleta."
