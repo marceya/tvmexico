@@ -84,7 +84,7 @@ try{
     @Override public void onShowCustomView(View view,CustomViewCallback callback){if(custom!=null){callback.onCustomViewHidden();return;}custom=view;customCallback=callback;layout.setVisibility(View.GONE);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(5894);}
     @Override public void onHideCustomView(){exitVideo();}
    });
-   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));createPointer();web.post(()->{positionPointerAtContentCenter();if(pointerEnabled)web.requestFocus();});if(platform==3){TextView info=new TextView(this);info.setText("RTVE Play: algunos contenidos no están disponibles fuera de España. RTVE Play+ requiere suscripción.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}web.loadUrl(start);
+   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));createPointer();web.post(()->{positionPointerAtContentCenter();if(pointerEnabled)web.requestFocus();});if(platform==4){TextView info=new TextView(this);info.setText("RTVE Play: algunos contenidos no están disponibles fuera de España. RTVE Play+ requiere suscripción.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}web.loadUrl(start);
    web.requestFocus();
   }catch(RuntimeException e){closeWeb();status.setText("Navegador no disponible en este dispositivo");}
  }
