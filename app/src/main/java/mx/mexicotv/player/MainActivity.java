@@ -326,21 +326,14 @@ String groupName(String raw){
    org.json.JSONObject auth=p.format.equals("m3u")?null:Xtream.auth(p);
    Xtream.Progress validationProgress=(partial,stage)->runOnUiThread(()->{if(!closing&&dialog.isShowing()){Button current=dialog.getButton(-1);if(current!=null)current.setText(stage);}});
    Xtream.Result validated=p.format.equals("m3u")?Playlist.load(this,p,p.server,validationProgress):Xtream.load(this,p,auth,validationProgress);
-   ArrayList<String> samples=new ArrayList<>();
-   if(p.format.equals("m3u")){for(String media:validated.media.values()){if(samples.size()>=4)break;samples.add(media);}}
-   else{
-    for(Channel channel:validated.live){if(samples.size()>=3)break;samples.add(Xtream.streamUrl(p,channel.url,p.format));}
-    if(samples.size()<4)for(Channel channel:validated.vod){if(samples.size()>=4)break;if(channel.kind.equals("movie"))samples.add(Xtream.streamUrl(p,channel.url,p.format));else if(channel.kind.equals("series")){ArrayList<Channel> episodes=Xtream.episodes(p,channel);if(!episodes.isEmpty())samples.add(Xtream.streamUrl(p,episodes.get(0).url,p.format));}}
-   }
+   // Validar credenciales y estructura del catálogo es suficiente para guardar.
+   // No hacer sondas secuenciales a cada proveedor: pueden tardar decenas de segundos
+   // y algunos servidores rechazan peticiones fuera del reproductor.
    int totalItems=validated.live.size()+validated.vod.size();
    if(totalItems==0)throw new PrivateHttp.Failure("La cuenta respondió, pero no entregó canales, películas ni series.");
-   // La autenticación y la recepción del catálogo son obligatorias. La prueba
-   // de reproducción es orientativa: algunos proveedores bloquean HEAD/rangos,
-   // exigen sesión o entregan la señal solo al reproductor.
-   Exception last=null;boolean playable=false;int attempts=0;
-   for(String sample:samples){if(attempts++>=2)break;if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();try{Playlist.verifyPlayableSample(sample);playable=true;break;}catch(Exception e){last=e;}}
-   if(!playable){String note="Credenciales y catálogo validados; reproducción de muestra no confirmada por el proveedor.";if(last!=null)note+=" ("+PrivateHttp.safeError(last)+")";validated.diagnostic=validated.diagnostic==null||validated.diagnostic.isEmpty()?note:validated.diagnostic+" | "+note;}
-   final boolean sampleOk=playable;
+   validated.diagnostic=validated.diagnostic==null||validated.diagnostic.isEmpty()?"Catálogo validado; la señal se comprobará al reproducir cada elemento.":validated.diagnostic+" | La señal se comprobará al reproducir cada elemento.";
+   final boolean sampleOk=false;
+
    runOnUiThread(()->{if(closing||!dialog.isShowing())return;ArrayList<Xtream.Profile> next=new ArrayList<>(xtProfiles);for(Iterator<Xtream.Profile> it=next.iterator();it.hasNext();)if(it.next().id.equals(p.id))it.remove();next.add(p);try{
     Xtream.save(this,next);xtProfiles.clear();xtProfiles.addAll(next);dialog.dismiss();switchXtream(p,validated,auth,true);
     String message="Lista validada: "+validated.live.size()+" canales · "+validated.vod.size()+" películas/series"+(sampleOk?" · señal comprobada":" · reproducción pendiente de comprobar");Toast.makeText(this,message,Toast.LENGTH_LONG).show();
@@ -624,7 +617,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   runOnUiThread(()->{if(closing)return;cacheLoading=false;if(!list.isEmpty()){channels.clear();channels.addAll(list);}try{applyVod(getPreferences(0).getString("vod_catalog","{\"schema\":1,\"items\":[]}"));}catch(Exception ignored){}readOpenLiveCache();readOpenVodCache();readRadioCache();ArrayList<Channel> favoriteItems=new ArrayList<>(channels);addOfficialChannels(favoriteItems);favoriteItems.addAll(openLiveChannels);favoriteItems.addAll(vod);upgradeFavoriteKeys(favoriteItems);refreshCategories();render();if(foreground&&xtActive==null){firstRefresh=false;if(freeTvChannels.isEmpty()||channels.size()<baseChannels.size()+10||System.currentTimeMillis()-getPreferences(0).getLong("catalog_updated",0)>REFRESH_MS)refreshCatalog();}});
  });}
  void cancelRetry(){if(nextTask!=null)catalogHandler.removeCallbacks(nextTask);nextTask=null;if(retryTask!=null)catalogHandler.removeCallbacks(retryTask);if(timeoutTask!=null)catalogHandler.removeCallbacks(timeoutTask);retryTask=null;timeoutTask=null;}
- void armTimeout(){if(timeoutTask!=null)catalogHandler.removeCallbacks(timeoutTask);final int token=generation;timeoutTask=()->{if(token==generation&&!closing&&player!=null&&player.getPlaybackState()==Player.STATE_BUFFERING){player.stop();if(selected!=null&&Xtream.isRef(selected.url)){if(!xtAlternative()){xtDiagnostic="Tiempo de espera agotado";markSignalFailed();showUnavailable(xtDiagnostic,networkPresent());}}else signalLost();}};catalogHandler.postDelayed(timeoutTask,25000);}
+ void armTimeout(){if(timeoutTask!=null)catalogHandler.removeCallbacks(timeoutTask);final int token=generation;timeoutTask=()->{if(token==generation&&!closing&&player!=null&&player.getPlaybackState()==Player.STATE_BUFFERING){player.stop();if(selected!=null&&Xtream.isRef(selected.url)&&xtAlternative())return;signalLost();}};catalogHandler.postDelayed(timeoutTask,25000);}
  int xtHttpStatus(PlaybackException error){for(Throwable t=error;t!=null;t=t.getCause())if(t instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)return ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)t).responseCode;return 0;}
  boolean xtAlternative(){if(selected==null||xtActive==null||xtActive.format.equals("m3u")||xtPlaylistMedia.containsKey(selected.url)||!Xtream.isRef(selected.url)||!selected.kind.equals("live")||xtTriedAlternative||xtPlayingFormat.isEmpty())return false;String next=xtPlayingFormat.equals("ts")?"m3u8":"ts";if((next.equals("ts")&&!xtAllowTs)||(next.equals("m3u8")&&!xtAllowHls))return false;try{String url=Xtream.streamUrl(xtActive,selected.url,next);xtTriedAlternative=true;xtPlayingFormat=next;cancelRetry();generation++;retries=0;showSignal("Probando "+(next.equals("ts")?"MPEG-TS":"HLS")+"…");MediaItem.Builder item=new MediaItem.Builder().setUri(url);if(next.equals("m3u8"))item.setMimeType(MimeTypes.APPLICATION_M3U8);player.setMediaItem(item.build());applyVideoLimit();player.prepare();player.play();return true;}catch(Exception ignored){return false;}}
  void xtPlaybackError(PlaybackException error){int code=xtHttpStatus(error);String detail=code==0?error.getErrorCodeName():"HTTP "+code;xtDiagnostic=detail;cancelRetry();
