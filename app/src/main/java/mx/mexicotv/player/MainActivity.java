@@ -244,7 +244,6 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   for(int i=0;i<tabs.getChildCount();i++){Button t=(Button)tabs.getChildAt(i);styleButton(t,section.equals("TV en vivo")?"TV".equals(t.getTag()):section.equals(t.getTag()));}
  }
  void clearPublicCatalogCache(){
-  if(xtActive!=null){Toast.makeText(this,"Tus listas personales no se borran. Desactiva la lista activa para reconstruir el catálogo gratuito.",Toast.LENGTH_LONG).show();return;}
   android.content.SharedPreferences.Editor edit=getPreferences(0).edit();
   for(String key:new String[]{"live_catalog_v21","vod_catalog","official_catalog","free_tv_mx","open_live_catalog","open_vod_catalog","tdt_radio_catalog","bb_canales_catalog","catalog_updated","free_tv_updated","open_live_updated","open_vod_updated","tdt_radio_updated","cuautlaweb_catalog_updated"})edit.remove(key);
   edit.apply();
@@ -364,7 +363,7 @@ String groupName(String raw){
  void refreshCatalog(boolean force){
   if(closing||destroyed)return;
   if(cacheLoading){if(force)catalogHandler.postDelayed(()->refreshCatalog(true),300);return;}
-  if(xtActive!=null){refreshXtream(force);return;}
+  if(xtActive!=null&&!force){refreshXtream(false);return;}
   if(loading){if(force)catalogHandler.postDelayed(()->refreshCatalog(true),500);return;}
   forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
   try{loader.execute(()->{
@@ -616,7 +615,8 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   TextView heroSub=text("Televisión en vivo, películas, series, radio y tus listas personales.",12);heroSub.setGravity(Gravity.CENTER);heroSub.setTextColor(0xffd5deec);hero.addView(heroSub);
   LinearLayout statusRow=new LinearLayout(this);statusRow.setGravity(Gravity.CENTER_VERTICAL);homeAccount=text("● Catálogo gratuito",12);homeAccount.setMaxLines(1);statusRow.addView(homeAccount,new LinearLayout.LayoutParams(0,-2,1));homeCount=text("",11);homeCount.setGravity(Gravity.RIGHT);homeCount.setMaxLines(2);statusRow.addView(homeCount,new LinearLayout.LayoutParams(0,-2,1));hero.addView(statusRow,new LinearLayout.LayoutParams(-1,-2));home.addView(hero,new LinearLayout.LayoutParams(-1,-2));space(home,14);
   TextView sectionTitle=heading("EXPLORAR CONTENIDO",12);sectionTitle.setGravity(Gravity.CENTER);sectionTitle.setTextColor(0xffb8c6dc);home.addView(sectionTitle,new LinearLayout.LayoutParams(-1,-2));space(home,4);
-  int h=wide()?108:88;LinearLayout main=new LinearLayout(this);Button tv=homeTile("▣","TV EN VIVO",()->openSection("TV en vivo",false),h);tv.setTag("home:TV");homeMovies=homeTile("▶","PELÍCULAS",()->openSection("Películas",false),h);homeSeries=homeTile("▤","SERIES",()->openSection("Series",false),h);tileTo(main,tv,h);tileTo(main,homeMovies,h);tileTo(main,homeSeries,h);home.addView(main,new LinearLayout.LayoutParams(-1,-2));
+  int h=wide()?108:96;Button tv=homeTile("▣","TV EN VIVO",()->openSection("TV en vivo",false),h);tv.setTag("home:TV");homeMovies=homeTile("▶","PELÍCULAS",()->openSection("Películas",false),h);homeSeries=homeTile("▤","SERIES",()->openSection("Series",false),h);
+  LinearLayout main=new LinearLayout(this);tileTo(main,tv,h);tileTo(main,homeMovies,h);if(wide()){tileTo(main,homeSeries,h);home.addView(main,new LinearLayout.LayoutParams(-1,-2));}else{home.addView(main,new LinearLayout.LayoutParams(-1,-2));LinearLayout extra=new LinearLayout(this);tileTo(extra,homeSeries,h);View spacer=new View(this);LinearLayout.LayoutParams blank=new LinearLayout.LayoutParams(0,dp(h),1);blank.setMargins(dp(5),dp(5),dp(5),dp(5));extra.addView(spacer,blank);home.addView(extra,new LinearLayout.LayoutParams(-1,-2));}
   space(home,12);TextView toolsTitle=heading("TU BIBLIOTECA Y HERRAMIENTAS",12);toolsTitle.setGravity(Gravity.CENTER);toolsTitle.setTextColor(0xffb8c6dc);home.addView(toolsTitle,new LinearLayout.LayoutParams(-1,-2));space(home,4);
   LinearLayout second=new LinearLayout(this);tileTo(second,homeTile("☰","CUENTAS",()->xtreamMenu(),62),62);tileTo(second,homeTile("★","FAVORITOS",()->openSection("Favoritos",true),62),62);tileTo(second,homeTile("⚙","AJUSTES",()->settingsDialog(),62),62);home.addView(second,new LinearLayout.LayoutParams(-1,-2));
   LinearLayout last=new LinearLayout(this);tileTo(last,homeTile("↻","ACTUALIZAR",()->{if(xtActive!=null)refreshXtream(true);else refreshCatalog();Toast.makeText(this,"Actualizando catálogo",Toast.LENGTH_SHORT).show();},52),52);tileTo(last,homeTile("⏻","SALIR",()->confirmExit(),52),52);home.addView(last,new LinearLayout.LayoutParams(-1,-2));
