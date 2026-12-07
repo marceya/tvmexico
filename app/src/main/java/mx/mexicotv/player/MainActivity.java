@@ -183,6 +183,16 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   results.setOnItemClickListener((parent,view,position,id)->{if(position<0||position>=matches.size())return;Channel c=matches.get(position);search.setText(input.getText());section=c.kind.equals("movie")?"Películas":c.kind.equals("series")?"Series":c.kind.equals("radio")?"Radio":"TV en vivo";category="Todos";country="Todos";limit=60;refreshCategories();render();if(c.kind.equals("live")||c.kind.equals("radio")||c.kind.equals("maussan"))play(c);});
   updateResults.run();AlertDialog dialog=new AlertDialog.Builder(this).setTitle("BUSCADOR PREMIUM · MÉXICO TV").setView(panel).setNegativeButton("Cerrar",null).create();dialog.show();dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);input.requestFocus();
  }
+ boolean hasVod(String kind){ArrayList<Channel> source=xtActive!=null?xtVod:vod;for(Channel c:source)if(kind.equals(c.kind))return true;return false;}
+ void chooseCategory(){
+  ArrayList<Channel> source=new ArrayList<>();
+  if(xtActive!=null){source.addAll(section.equals("Películas")||section.equals("Series")?xtVod:xtLive);}
+  else if(section.equals("Radio"))source.addAll(radioChannels);
+  else if(section.equals("Películas")||section.equals("Series"))source.addAll(vod);
+  else {source.addAll(channels);addOfficialChannels(source);source.addAll(freeTvChannels);source.addAll(bbCanalesChannels);source.addAll(openLiveChannels);}
+  LinkedHashMap<String,Integer> counts=new LinkedHashMap<>();for(Channel c:source){if(section.equals("Películas")&&!c.kind.equals("movie"))continue;if(section.equals("Series")&&!c.kind.equals("series"))continue;if(section.equals("Radio")&&!c.kind.equals("radio"))continue;if(!country.equals("Todos")&&!country.equalsIgnoreCase(c.country))continue;String group=c.category==null||c.category.trim().isEmpty()?"General":c.category.trim();counts.put(group,counts.getOrDefault(group,0)+1);}
+  ArrayList<String> labels=new ArrayList<>();labels.add("Todos");for(String name:counts.keySet())labels.add(name);String[] options=labels.toArray(new String[0]);int checked=Math.max(0,labels.indexOf(category));sortedChoice(new AlertDialog.Builder(this).setTitle("Selecciona una categoría"),options,checked,(dialog,which)->{category=options[which];limit=60;refreshCategories();render();}).setNegativeButton("Cancelar",null).show();
+ }
  void updateVodTabs(){if(tabs==null)return;boolean movies=hasVod("movie"),series=hasVod("series");if((section.equals("Películas")&&!movies)||(section.equals("Series")&&!series)){section="TV en vivo";country="Todos";category="Todos";limit=60;only=false;search.setText("");}for(int i=0;i<tabs.getChildCount();i++){View t=tabs.getChildAt(i);String tag=String.valueOf(t.getTag());t.setVisibility((tag.equals("Películas")&&!movies)||(tag.equals("Series")&&!series)?View.GONE:View.VISIBLE);}}
  void refreshCategories(){updateVodTabs();refreshHome();
   languageButton.setText(xtActive!=null?xtActive.name:otherLanguages?"Otros idiomas":"Español");countryButton.setText(xtActive!=null?(xtActive.format.equals("m3u")?"M3U":"Xtream"):country.equals("Todos")?"Países":countryLabel(country));countryButton.setEnabled(xtActive==null&&section.equals("TV en vivo"));countryButton.setAlpha(countryButton.isEnabled()?1f:0.45f);
