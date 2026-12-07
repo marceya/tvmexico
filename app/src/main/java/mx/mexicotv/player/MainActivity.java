@@ -375,7 +375,7 @@ String groupName(String raw){
   forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
   try{loader.execute(()->{
    boolean complete=false;String failure="";
-   try{loadFreeTv();loadBbCanales();loadOpenLiveCatalog();loadOpenRadioCatalog();loadOfficial();complete=loadInternational();loadVod();loadOpenVodCatalog();}
+   try{loadFreeTv();loadBbCanales();loadOpenLiveCatalog();loadOpenRadioCatalog();loadFamelackCatalog("tv");loadFamelackCatalog("radio");loadOfficial();complete=loadInternational();loadVod();loadOpenVodCatalog();}
    catch(RuntimeException e){failure=e.getClass().getSimpleName();}
    finally{forceCatalogRefresh=false;}
    final boolean done=complete;final String error=failure;
@@ -403,6 +403,49 @@ String groupName(String raw){
  void publishLive(ArrayList<Channel> found,String message,boolean replaceAll,Set<String> updatedCountries){
   ArrayList<Channel> snapshot=new ArrayList<>(found);
   runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel c:channels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);for(Channel c:snapshot)merged.putIfAbsent(canonicalChannelUrl(c.url),c);reofferSignals(snapshot,freeRefreshStarted);channels.clear();channels.addAll(merged.values());updateInfo.setText(message+" · "+channels.size()+" señales");render();});
+ }
+ void loadFamelackCatalog(String mediaType){
+  if(closing||!Arrays.asList("tv","radio").contains(mediaType))return;
+  String endpoint="https://raw.githubusercontent.com/famelack/famelack-data/main/"+mediaType+"/countries/mx.json";
+  java.net.HttpURLConnection connection=null;
+  ArrayList<Channel> incoming=new ArrayList<>();HashSet<String> seen=new HashSet<>();
+  try{
+   connection=(java.net.HttpURLConnection)new java.net.URL(endpoint).openConnection();activeConnection=connection;
+   connection.setConnectTimeout(9000);connection.setReadTimeout(16000);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/3.4");
+   try(android.util.JsonReader reader=new android.util.JsonReader(new InputStreamReader(connection.getInputStream(),"UTF-8"))){
+    reader.beginArray();
+    while(!closing&&!Thread.currentThread().isInterrupted()&&reader.hasNext()){
+     String name="",country="mx",group="General";boolean blocked=false,spanish=false;ArrayList<String> streams=new ArrayList<>();
+     reader.beginObject();
+     while(reader.hasNext()){
+      String key=reader.nextName();
+      if(key.equals("name")&&reader.peek()==android.util.JsonToken.STRING)name=reader.nextString();
+      else if(key.equals("country")&&reader.peek()==android.util.JsonToken.STRING)country=reader.nextString();
+      else if(key.equals("isGeoBlocked")&&reader.peek()==android.util.JsonToken.BOOLEAN)blocked=reader.nextBoolean();
+      else if(key.equals("languages")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){reader.beginArray();while(reader.hasNext()){String language=reader.nextString();if(language.equalsIgnoreCase("spa"))spanish=true;}reader.endArray();}
+      else if((key.equals("category")||key.equals("group"))&&reader.peek()==android.util.JsonToken.STRING)group=reader.nextString();
+      else if(key.equals("sources")&&reader.peek()==android.util.JsonToken.BEGIN_OBJECT){
+       reader.beginObject();while(reader.hasNext()){String sourceKey=reader.nextName();if(sourceKey.equals("streams")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){reader.beginArray();while(reader.hasNext()){if(reader.peek()==android.util.JsonToken.STRING)streams.add(reader.nextString());else reader.skipValue();}reader.endArray();}else reader.skipValue();}reader.endObject();
+      }else reader.skipValue();
+     }
+     reader.endObject();
+     if(blocked||!country.equalsIgnoreCase("mx")||name.trim().isEmpty())continue;
+     for(String url:streams){if(mediaType.equals("tv")?!directMedia(url):!directAudio(url))continue;String canonical=canonicalChannelUrl(url);if(!seen.add(canonical))continue;
+      Channel item=new Channel(name.trim(),url,group.trim().isEmpty()?"General":group.trim(),"mx",mediaType.equals("tv")?"live":"radio",spanish?"es":"other","Famelack · fuente pública verificada","");
+      incoming.add(item);break;
+     }
+    }
+    reader.endArray();
+   }
+   if(incoming.isEmpty())return;
+   if(mediaType.equals("tv")){
+    LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel c:channels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);for(Channel c:incoming)merged.putIfAbsent(canonicalChannelUrl(c.url),c);channels.clear();channels.addAll(merged.values());
+   }else{
+    LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel c:radioChannels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);for(Channel c:incoming)merged.putIfAbsent(canonicalChannelUrl(c.url),c);radioChannels.clear();radioChannels.addAll(merged.values());
+    try{org.json.JSONArray saved=new org.json.JSONArray();for(Channel c:radioChannels){org.json.JSONObject item=new org.json.JSONObject();item.put("name",c.name);item.put("url",c.url);item.put("category",c.category);item.put("country",c.country);item.put("language",c.language);saved.put(item);}getPreferences(0).edit().putString("tdt_radio_catalog",saved.toString()).apply();}catch(Exception ignored){}
+   }
+  }catch(Exception ignored){
+  }finally{if(connection!=null)connection.disconnect();activeConnection=null;}
  }
  boolean loadInternational(){
   ArrayList<Channel> spanish=new ArrayList<>();HashSet<String> urls=new HashSet<>(),origins=new HashSet<>();HashMap<String,String> meta=categoryMetadata();
