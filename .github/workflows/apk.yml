@@ -74,7 +74,7 @@ jobs:
               assert "assets/private-accounts.json" not in z.namelist(), "Credenciales privadas prohibidas en artefactos públicos"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
           shutil.copy2(path, "dist/MexicoTV-3.7-PREMIUM.apk")
-          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.7-APK" if expected else "MexicoTV-3.6-APK-TEST") + "\n")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.7-APK" if expected else "MexicoTV-3.7-APK-TEST") + "\n")
           report = f"Mexico TV 3.7 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoTV-3.6-PREMIUM.apk
+          path: dist/MexicoTV-3.7-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
