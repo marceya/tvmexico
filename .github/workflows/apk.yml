@@ -95,3 +95,4 @@ jobs:
         run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"
 
 # Mexico TV 3.8: versionName/versionCode verificados antes de publicar el artefacto.
+# Rebuild 3.8: verificación estricta de versionCode 57 y versionName 3.8.
