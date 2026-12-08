@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a single verified radio playlist: all Mexican stations + international Regional/Cumbia."""
+"""Build the Mexico + international Regional/Cumbia radio catalog; transient probes never erase streams."""
 from __future__ import annotations
 import re, sys, unicodedata
 from datetime import datetime, timezone
