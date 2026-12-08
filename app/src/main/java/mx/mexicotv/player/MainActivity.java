@@ -279,7 +279,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);card.setPadding(dp(22),dp(24),dp(22),dp(24));card.setBackground(panel(accent(),bg(),18));
   ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_mexico_tv);card.addView(logo,new LinearLayout.LayoutParams(dp(92),dp(92)));
   TextView brand=text("MÉXICO TV",28);brand.setGravity(Gravity.CENTER);brand.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(brand);
-  TextView ver=text(("VERSIÓN "+version+" LITE  •  2026").toUpperCase(Locale.ROOT),14);ver.setGravity(Gravity.CENTER);ver.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(ver);
+  TextView ver=text(("VERSIÓN "+version+" PREMIUM  •  2026").toUpperCase(Locale.ROOT),14);ver.setGravity(Gravity.CENTER);ver.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(ver);
   TextView build=text("Código de versión: "+code,12);build.setGravity(Gravity.CENTER);card.addView(build);
   TextView line=text("Televisión y entretenimiento sin fronteras",15);line.setGravity(Gravity.CENTER);card.addView(line);
   TextView author=text("Hecho por MARCELLA Software",19);author.setGravity(Gravity.CENTER);author.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(author);
