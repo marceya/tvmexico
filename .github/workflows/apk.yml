@@ -42,7 +42,7 @@ jobs:
           print("México TV 3.13: catálogo unificado, sin permiso de notificaciones, restauración de reproducción y versión: OK")
           PY
       - name: Preparar firma privada de publicación
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/fix/2.9.11-xtream-m3u-validation'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/fix/2.9.11-xtream-m3u-validation' || github.ref == 'refs/heads/fix/3.13-estabilidad-catalogo-integrado')
         shell: bash
         env:
           KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
