@@ -350,7 +350,7 @@ String groupName(String raw){
   forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
   try{loader.execute(()->{
    boolean complete=false;String failure="";
-   try{loadFreeTv();loadBbCanales();loadOpenLiveCatalog();loadOpenRadioCatalog();loadMexicoRadioCatalog();loadFamelackCatalog("tv");loadFamelackCatalog("radio");loadOfficial();complete=loadInternational();loadVod();loadOpenVodCatalog();}
+   try{loadIptvOrgMexico();loadFreeTv();loadBbCanales();loadOpenLiveCatalog();loadOpenRadioCatalog();loadMexicoRadioCatalog();loadFamelackCatalog("tv");loadFamelackCatalog("radio");loadOfficial();complete=loadInternational();loadVod();loadOpenVodCatalog();}
    catch(RuntimeException e){failure=e.getClass().getSimpleName();}
    finally{forceCatalogRefresh=false;}
    final boolean done=complete;final String error=failure;
@@ -421,6 +421,34 @@ String groupName(String raw){
    }
   }catch(Exception ignored){
   }finally{if(connection!=null)connection.disconnect();activeConnection=null;}
+ }
+ // Cargar IPTV-org México de forma independiente: un fallo en la lista en español no debe impedir
+ // que aparezcan los canales mexicanos. Se conservan enlaces alternativos de distintas fuentes.
+ boolean loadIptvOrgMexico(){
+  try{
+   ArrayList<Entry> entries=readPlaylist("https://iptv-org.github.io/iptv/countries/mx.m3u",12000);
+   if(entries.isEmpty())return false;
+   HashMap<String,String> meta=categoryMetadata();
+   ArrayList<Channel> additions=new ArrayList<>();
+   HashSet<String> seen=new HashSet<>();
+   for(Channel c:channels)seen.add(canonicalChannelUrl(c.url));
+   for(Entry e:entries){
+    if("!".equals(meta.get(e.id))||!directMedia(e.url))continue;
+    String key=canonicalChannelUrl(e.url);
+    if(!seen.add(key))continue;
+    String group=channelGroup(e,meta);
+    if(group.equals("Otros"))group=groupName(e.group);
+    if(group.equals("Otros"))group="General";
+    additions.add(new Channel(e.name,e.url,group,"mx","live","es","IPTV-org México · Fuente gratuita",""));
+   }
+   if(additions.isEmpty())return false;
+   LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();
+   for(Channel c:channels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);
+   for(Channel c:additions)merged.putIfAbsent(canonicalChannelUrl(c.url),c);
+   channels.clear();channels.addAll(merged.values());
+   reofferSignals(additions,freeRefreshStarted);
+   return true;
+  }catch(Exception ignored){return false;}
  }
  boolean loadInternational(){
   ArrayList<Channel> spanish=new ArrayList<>();HashSet<String> urls=new HashSet<>(),origins=new HashSet<>();HashMap<String,String> meta=categoryMetadata();
