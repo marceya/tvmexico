@@ -60,7 +60,7 @@ def parse_m3u(content, source_label):
                 "name": name or a.get("tvg-name") or "Estación sin nombre",
                 "url": clean_url(line), "tags": a.get("group-title", ""),
                 "city": a.get("tvg-city", ""), "state": a.get("tvg-state", ""),
-                "country": a.get("tvg-country") or a.get("country") or "",
+                "country": ("México" if source_label == "Mexico" else (a.get("tvg-country") or a.get("country") or "")),
                 "countrycode": a.get("tvg-countrycode", ""),
                 "source": source_label, "votes": 0, "verified": False,
             })
