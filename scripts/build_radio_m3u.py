@@ -112,7 +112,8 @@ def dead(url):
         r.close()
         return code in (404,410) or code >= 500
     except requests.RequestException:
-        return True
+        # A timeout or temporary network failure is not proof that a station is dead.
+        return False
 
 def main():
     stations = []
