@@ -36,7 +36,10 @@ public final class CineWebActivity extends Activity {
  private View pointer;
  private boolean pointerEnabled=true;
  private float pointerX,pointerY;
- private static final Set<String> AD_HOSTS=new HashSet<>(Arrays.asList("doubleclick.net","googlesyndication.com","googleadservices.com","adservice.google.com","adnxs.com","popads.net","popcash.net","exoclick.com","propellerads.com","trafficjunky.com","onclickads.net","taboola.com","outbrain.com","revcontent.com","mgid.com","adform.net","smartadserver.com","criteo.com","zedo.com","bidgear.com","pushwelcome.com","pushnami.com","hilltopads.net","adcash.com"));
+ private static final Set<String> AD_HOSTS=new HashSet<>(Arrays.asList(
+  "doubleclick.net","googlesyndication.com","googleadservices.com","adservice.google.com","adnxs.com","adsrvr.org","adroll.com","advertising.com","adtech.de","openx.net","pubmatic.com"," rubiconproject.com".trim(),"casalemedia.com","criteo.com"," taboola.com".trim(),"outbrain.com","revcontent.com","mgid.com","adform.net","smartadserver.com","zedo.com","bidgear.com","pushwelcome.com","pushnami.com","hilltopads.net","adcash.com",
+  "popads.net","popcash.net","popunder.net","popmyads.com","onclickads.net","onclickalgo.com","exoclick.com","trafficjunky.com","juicyads.com"," ero-advertising.com".trim()," propellerads.com".trim()," admaven.com".trim()," monetize.com".trim()," servebom.com".trim()," richpush.co".trim()," directadvert.net".trim()," clickadu.com".trim()," galaksion.com".trim()," adsterra.com".trim()," a-ads.com".trim()," revenuehits.com".trim(),"yllix.com","plugrush.com","inpage-push.com","pushground.com","notix.io","hilltopads.com","adskeeper.co.uk"," dianomi.com".trim()
+ ));
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  private Button control(String label,int icon,Runnable task){
   Button b=new Button(this);b.setText(label);b.setCompoundDrawablesWithIntrinsicBounds(icon,0,0,0);b.setCompoundDrawablePadding(dp(3));android.graphics.drawable.Drawable drawable=b.getCompoundDrawables()[0];if(drawable!=null){drawable=drawable.mutate();drawable.setBounds(0,0,dp(16),dp(16));b.setCompoundDrawables(drawable,null,null,null);}b.setAllCaps(false);b.setTextColor(0xfff7f3ff);b.setTextSize(isTvDevice()?13:11);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(5),0,dp(5),0);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);b.setGravity(Gravity.CENTER);b.setContentDescription(label);
@@ -73,7 +76,7 @@ try{
     @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){if(!request.isForMainFrame())return false;return !allowed(request.getUrl());}
     @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return !allowed(Uri.parse(url));}
     @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){if(!allowed(Uri.parse(url))){view.stopLoading();notice("Redirección externa bloqueada");return;}status.setText("Cine online · Cargando…");}
-    @Override public void onPageFinished(WebView view,String url){status.setText(name+"  ·  "+(Uri.parse(url).getHost()==null?"Cine online":Uri.parse(url).getHost())+"  ·  Puntero activo");if(pointerEnabled&&web!=null){if(toolbar.findFocus()==null)web.requestFocus();updatePointer();}}
+    @Override public void onPageFinished(WebView view,String url){installPopupProtection();status.setText(name+"  ·  "+(Uri.parse(url).getHost()==null?"Cine online":Uri.parse(url).getHost())+"  ·  Protección activa");if(pointerEnabled&&web!=null){if(toolbar.findFocus()==null)web.requestFocus();updatePointer();}}
     @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())status.setText("No se pudo cargar la página · Recargar o Cerrar");}
     @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){if(view==web)web=null;if(custom!=null){frame.removeView(custom);custom=null;customCallback=null;layout.setVisibility(View.VISIBLE);}if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();status.setText("Navegador sin memoria o interrumpido · Cierra y vuelve a abrir");return true;}
    });
@@ -89,7 +92,25 @@ try{
   }catch(RuntimeException e){closeWeb();status.setText("Navegador no disponible en este dispositivo");}
  }
  private boolean isTvDevice(){return getPackageManager().hasSystemFeature("android.software.leanback")||getPackageManager().hasSystemFeature("android.hardware.type.television")||("Amazon".equalsIgnoreCase(Build.MANUFACTURER)&&Build.MODEL.toUpperCase(java.util.Locale.ROOT).startsWith("AFT"));}
- private boolean isAdvertisingResource(Uri uri){String host=uri.getHost();if(host==null)return false;host=host.toLowerCase(java.util.Locale.ROOT);for(String domain:AD_HOSTS)if(host.equals(domain)||host.endsWith("."+domain))return true;return false;}
+ private boolean isAdvertisingResource(Uri uri){
+  String host=uri.getHost();if(host==null)return false;host=host.toLowerCase(java.util.Locale.ROOT);
+  for(String domain:AD_HOSTS)if(host.equals(domain)||host.endsWith("."+domain))return true;
+  String path=(uri.getPath()==null?"":uri.getPath()).toLowerCase(java.util.Locale.ROOT);
+  return path.matches(".*(?:^|/)(?:popunder|popup|clickunder|adserver|advertisement|adsystem)(?:/|$).*")
+    ||path.contains("/banner-ad/")||path.contains("/ads/serve")||path.contains("/tracking/ad");
+ }
+ private void installPopupProtection(){
+  if(web==null)return;
+  String script="(function(){try{if(window.__mexicoTvPopupGuard)return;window.__mexicoTvPopupGuard=true;"
+   +"var deny=function(){return null;};try{Object.defineProperty(window,'open',{value:deny,writable:false,configurable:false});}catch(e){window.open=deny;}"
+   +"var stop=function(e){var n=e.target;while(n&&n!==document){if(n.tagName==='A'&&((n.target||'').toLowerCase()==='_blank')){e.preventDefault();e.stopImmediatePropagation();return;}"
+   +"if(n.tagName==='FORM'&&((n.target||'').toLowerCase()==='_blank')){e.preventDefault();e.stopImmediatePropagation();return;}n=n.parentNode;}};"
+   +"document.addEventListener('click',stop,true);document.addEventListener('submit',stop,true);"
+   +"var clean=function(){document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(n){n.removeAttribute('target');});};clean();"
+   +"new MutationObserver(clean).observe(document.documentElement||document,{childList:true,subtree:true});"
+   +" }catch(e){}})();";
+  web.evaluateJavascript(script,null);
+ }
  private void createPointer(){pointer=new View(this);android.graphics.drawable.GradientDrawable ring=new android.graphics.drawable.GradientDrawable();ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);ring.setColor(0x22ffd36a);ring.setStroke(dp(3),0xffffd36a);pointer.setBackground(ring);pointer.setElevation(dp(30));pointer.setVisibility(pointerEnabled?View.VISIBLE:View.GONE);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(28),dp(28));frame.addView(pointer,lp);}
  private void positionPointerAtContentCenter(){if(web==null||pointer==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);pointerX=wl[0]-fl[0]+web.getWidth()/2f;pointerY=wl[1]-fl[1]+web.getHeight()/2f;updatePointer();}
  private void updatePointer(){if(pointer==null||web==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float left=wl[0]-fl[0],top=wl[1]-fl[1];pointerX=Math.max(left+dp(14),Math.min(left+web.getWidth()-dp(14),pointerX));pointerY=Math.max(top+dp(14),Math.min(top+web.getHeight()-dp(14),pointerY));pointer.setX(pointerX-dp(14));pointer.setY(pointerY-dp(14));pointer.setVisibility(pointerEnabled?View.VISIBLE:View.GONE);if(pointerEnabled)dispatchPointerHover();}
