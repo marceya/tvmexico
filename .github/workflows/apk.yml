@@ -100,7 +100,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoTV-3.12-PREMIUM.apk
+          path: dist/MexicoTV-3.13-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
