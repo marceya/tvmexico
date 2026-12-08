@@ -1,6 +1,12 @@
 name: Actualizar radio mexicana
 
 on:
+  push:
+    branches:
+      - build/3.1-test-20261207
+    paths:
+      - scripts/build_radio_m3u.py
+      - .github/workflows/update-radio-mexico.yml
   workflow_dispatch:
   schedule:
     # Lunes 09:00 hora del centro de México (15:00 UTC)
