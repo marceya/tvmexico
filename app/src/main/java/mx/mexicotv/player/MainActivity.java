@@ -407,7 +407,7 @@ String groupName(String raw){
      if(blocked||!country.equalsIgnoreCase("mx")||name.trim().isEmpty())continue;
      for(String url:streams){if(mediaType.equals("tv")?!directMedia(url):!famelackAudioUrl(url))continue;String canonical=canonicalChannelUrl(url);if(!seen.add(canonical))continue;
       Channel item=new Channel(name.trim(),url,group.trim().isEmpty()?"General":group.trim(),"mx",mediaType.equals("tv")?"live":"radio",spanish?"es":"other","Famelack · fuente pública verificada","");
-      incoming.add(item);break;
+      incoming.add(item); // Conservar todas las URLs alternativas del mismo canal.
      }
     }
     reader.endArray();
