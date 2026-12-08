@@ -118,9 +118,8 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   languageButton=button("Español");addButton(filters,languageButton,1.2f,42);languageButton.setOnClickListener(v->{if(xtActive!=null){xtreamMenu();return;}new AlertDialog.Builder(this).setTitle("Idioma del contenido").setSingleChoiceItems(new String[]{"Español y subtítulos en español","Otros idiomas / no confirmados"},otherLanguages?1:0,(d,i)->{otherLanguages=i==1;limit=60;d.dismiss();refreshCategories();render();}).setNeutralButton("Mis listas",(d,i)->xtreamMenu()).setNegativeButton("Cancelar",null).show();});
   countryButton=button("País");addButton(filters,countryButton,1.2f,42);countryButton.setOnClickListener(v->chooseCountry());
   categoryButton=button("Categoría");addButton(filters,categoryButton,1.2f,42);categoryButton.setOnClickListener(v->chooseCategory());
-  search=new EditText(this);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(0xfff5f3ff);search.setHintTextColor(0xff9aa7bd);search.setHint("Buscar en TV, radio, películas y series…");search.setPadding(dp(10),dp(7),dp(10),dp(7));search.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search,0,0,0);search.setCompoundDrawablePadding(dp(6));android.graphics.drawable.GradientDrawable inlineSearchBg=panel(surface(),bg(),10);inlineSearchBg.setStroke(dp(1),accent());search.setBackground(inlineSearchBg);LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(0,dp(42),1.7f);searchLp.setMargins(dp(2),dp(2),dp(2),dp(2));filters.addView(search,searchLp);
-  searchButton=button("⌕");searchButton.setContentDescription("Enfocar búsqueda");addButton(filters,searchButton,0.45f,42);searchButton.setOnClickListener(v->{search.requestFocus();search.setSelection(search.length());android.view.inputmethod.InputMethodManager imm=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(imm!=null)imm.showSoftInput(search,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
-  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){limit=60;render();}public void afterTextChanged(Editable e){}});
+  search=new EditText(this);search.setSingleLine(true);search.setVisibility(View.GONE);
+  searchButton=button("⌕");searchButton.setContentDescription("Abrir búsqueda");addButton(filters,searchButton,0.55f,42);searchButton.setOnClickListener(v->searchDialog());
   fav=button("☆");fav.setContentDescription("Mostrar favoritos");addButton(filters,fav,0.55f,42);fav.setOnClickListener(v->{only=!only;limit=60;refreshCategories();render();});
   scroll=new ScrollView(this);scroll.setFillViewport(false);rows=new LinearLayout(this);rows.setOrientation(1);scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   tabs=new LinearLayout(this);tabs.setGravity(Gravity.CENTER_VERTICAL);root.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
@@ -174,65 +173,20 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  int searchScore(Channel c,String query){return searchScoreNormalized(normalizeSearchText(c.name),normalizeSearchText(c.category),normalizeSearchText(c.description),query);}
  int searchScoreNormalized(String name,String category,String description,String query){int score=0;for(String token:query.split(" ")){if(token.isEmpty())continue;if(name.equals(token))score+=120;else if(name.startsWith(token))score+=55;else if(name.contains(token))score+=35;else if(category.contains(token))score+=16;else if(description.contains(token))score+=8;else return -1;}if(name.equals(query))score+=180;else if(name.startsWith(query))score+=90;else if(name.contains(query))score+=45;return score;}
  void searchDialog(){
-  final AlertDialog[] dialogRef=new AlertDialog[1];
-  LinearLayout panel=vertical();panel.setPadding(dp(14),dp(8),dp(14),dp(10));
-  TextView intro=heading("Busca en todo México TV",18);intro.setPadding(dp(2),dp(4),dp(2),dp(8));panel.addView(intro);
-  EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Canal, película, serie, radio o categoría…");input.setText(search.getText());input.setTextSize(16);input.setTextColor(0xfff5f3ff);input.setHintTextColor(0xff9aa7bd);input.setPadding(dp(14),dp(10),dp(14),dp(10));input.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search,0,0,0);input.setCompoundDrawablePadding(dp(10));android.graphics.drawable.GradientDrawable searchBg=panel(surface(),bg(),14);searchBg.setStroke(dp(1),accent());input.setBackground(searchBg);panel.addView(input,new LinearLayout.LayoutParams(-1,dp(50)));
-  TextView hint=text("ESCRIBE PARA BUSCAR EN TV, RADIO, PELÍCULAS Y SERIES",10);hint.setTextColor(0xffaebbd0);hint.setPadding(dp(4),dp(10),dp(4),dp(4));panel.addView(hint);
-  ListView results=new ListView(this);results.setDivider(new android.graphics.drawable.ColorDrawable(0x334d5b75));results.setDividerHeight(dp(1));results.setBackground(panel(bg(),bg(),12));panel.addView(results,new LinearLayout.LayoutParams(-1,dp(tvMode()?330:280)));
-  ArrayList<Channel> matches=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
-  android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_list_item_2,android.R.id.text1,labels){
-   @Override public View getView(int position,View convert,android.view.ViewGroup parent){
-    LinearLayout row=vertical();row.setPadding(dp(12),dp(7),dp(8),dp(7));
-    String value=labels.get(position);int split=value.indexOf('\n');String title=split>=0?value.substring(0,split):value;String detail=split>=0?value.substring(split+1):"";
-    TextView name=heading(title,14);name.setTextColor(0xfff0f3fa);name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.END);row.addView(name);
-    TextView sub=text(detail,11);sub.setTextColor(0xffaab8cf);sub.setMaxLines(1);row.addView(sub);return row;
-   }
-  };results.setAdapter(adapter);
-  final int[] generationToken={0};
-  final LinkedHashMap<String,Channel> indexedPool=new LinkedHashMap<>();
-  final HashMap<String,String[]> indexedText=new HashMap<>();
-  final ArrayList<ArrayList<Channel>> sources=new ArrayList<>();
-  sources.add(new ArrayList<>(channels));sources.add(new ArrayList<>(baseChannels));sources.add(new ArrayList<>(radioChannels));
-  sources.add(new ArrayList<>(officialChannels));sources.add(new ArrayList<>(freeTvChannels));sources.add(new ArrayList<>(bbCanalesChannels));
-  sources.add(new ArrayList<>(openLiveChannels));sources.add(new ArrayList<>(vod));sources.add(new ArrayList<>(xtLive));sources.add(new ArrayList<>(xtVod));
-  for(ArrayList<Channel> source:sources)for(Channel c:source){
-   if(c==null||c.name==null||c.url==null)continue;
-   String key=canonicalChannelUrl(c.url);if(key==null||key.isEmpty())key=normalizeSearchText(c.name)+"|"+c.kind;
-   if(!indexedPool.containsKey(key)){indexedPool.put(key,c);indexedText.put(c.url,new String[]{normalizeSearchText(c.name),normalizeSearchText(c.category),normalizeSearchText(c.description)});}
-  }
-  Runnable updateResults=()->{
-   final int token=++generationToken[0];final String query=normalizeSearchText(input.getText().toString());
-   if(searchTask!=null)searchTask.cancel(true);
-   hint.setText(query.isEmpty()?"CATÁLOGO DISPONIBLE · "+Math.min(50,indexedPool.size())+" RESULTADOS":"BUSCANDO EN ÍNDICE LOCAL…");
-   try{
-    searchTask=searchLoader.submit(()->{
-     try{
-      HashMap<String,Integer> scores=new HashMap<>();
-      Comparator<Channel> bestFirst=(a,b)->{int score=Integer.compare(scores.getOrDefault(b.url,0),scores.getOrDefault(a.url,0));return score!=0?score:compareSpanish(a.name,b.name);};
-      PriorityQueue<Channel> top=new PriorityQueue<>(51,bestFirst.reversed());
-      for(Channel c:indexedPool.values()){
-       if(Thread.currentThread().isInterrupted())return;
-       String[] fields=indexedText.get(c.url);int score=query.isEmpty()?0:fields==null?-1:searchScoreNormalized(fields[0],fields[1],fields[2],query);
-       if(query.isEmpty()||score>=0){scores.put(c.url,score);if(top.size()<50)top.add(c);else if(bestFirst.compare(c,top.peek())<0){top.poll();top.add(c);}}
-      }
-      ArrayList<Channel> found=new ArrayList<>(top);found.sort(bestFirst);ArrayList<String> foundLabels=new ArrayList<>();
-      for(Channel c:found){String kind=c.kind==null?"Contenido":c.kind.equals("live")?"TV en vivo":c.kind.equals("radio")?"Radio":c.kind.equals("movie")?"Película":c.kind.equals("series")?"Serie":c.kind.equals("maussan")?"Maussan TV":"Contenido";foundLabels.add(c.name+"\n"+(c.category==null?"General":c.category)+" · "+kind);}
-      runOnUiThread(()->{if(isFinishing()||isDestroyed()||token!=generationToken[0])return;matches.clear();matches.addAll(found);labels.clear();labels.addAll(foundLabels);adapter.notifyDataSetChanged();hint.setText(query.isEmpty()?"CATÁLOGO DISPONIBLE · "+matches.size()+" RESULTADOS":"COINCIDENCIAS · "+matches.size());});
-     }catch(RuntimeException error){runOnUiThread(()->{if(token==generationToken[0])hint.setText("No se pudo completar la búsqueda. Intenta con otra palabra.");});}
-    });
-   }catch(RuntimeException rejected){hint.setText("Buscador temporalmente no disponible.");}
-  };
-  input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){updateResults.run();}public void afterTextChanged(Editable e){}});
-  results.setOnItemClickListener((parent,view,position,id)->{
-   if(position<0||position>=matches.size())return;Channel c=matches.get(position);
-   search.setText("");section=c.kind.equals("movie")?"Películas":c.kind.equals("series")?"Series":c.kind.equals("radio")?"Radio":"TV en vivo";
-   category="Todos";country="Todos";only=false;limit=60;refreshCategories();render();play(c);
-   android.view.inputmethod.InputMethodManager imm=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(imm!=null)imm.hideSoftInputFromWindow(input.getWindowToken(),0);
+  LinearLayout form=vertical();form.setPadding(dp(16),dp(12),dp(16),dp(8));
+  TextView title=heading("Buscar en México TV",19);title.setPadding(dp(2),dp(2),dp(2),dp(6));form.addView(title);
+  TextView subtitle=text("Canales, películas, series y estaciones de radio",12);subtitle.setTextColor(0xffaebbd0);subtitle.setPadding(dp(2),0,dp(2),dp(12));form.addView(subtitle);
+  EditText input=new EditText(this);input.setSingleLine(true);input.setTextSize(16);input.setTextColor(0xfff5f3ff);input.setHintTextColor(0xff9aa7bd);input.setHint("Escribe lo que deseas encontrar");input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);input.setPadding(dp(14),dp(11),dp(14),dp(11));input.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search,0,0,0);input.setCompoundDrawablePadding(dp(10));android.graphics.drawable.GradientDrawable inputBg=panel(surface(),bg(),12);inputBg.setStroke(dp(1),accent());input.setBackground(inputBg);input.setText(search.getText());form.addView(input,new LinearLayout.LayoutParams(-1,dp(52)));
+  TextView note=text("Los resultados aparecerán en la pantalla principal.",11);note.setTextColor(0xff9aa7bd);note.setPadding(dp(3),dp(10),dp(3),dp(4));form.addView(note);
+  AlertDialog dialog=new AlertDialog.Builder(this).setView(form).setNegativeButton("Cancelar",null).setNeutralButton("Limpiar",null).setPositiveButton("Aceptar",null).create();
+  dialog.setOnShowListener(ignored->{
+   Button clear=dialog.getButton(AlertDialog.BUTTON_NEUTRAL),accept=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+   if(clear!=null){clear.setTextColor(0xffffc76a);clear.setOnClickListener(v->{input.setText("");input.requestFocus();android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});}
+   if(accept!=null){accept.setTextColor(0xff72d6b0);accept.setOnClickListener(v->{String query=input.getText().toString().trim();search.setText(query);limit=60;only=false;refreshCategories();render();dialog.dismiss();});}
+   input.requestFocus();input.setSelection(input.length());dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+   input.post(()->{android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
   });
-  updateResults.run();AlertDialog dialog=new AlertDialog.Builder(this).setTitle("BUSCADOR · MÉXICO TV").setView(panel).setNegativeButton("Cerrar",null).create();dialogRef[0]=dialog;
-  dialog.setOnDismissListener(d->{generationToken[0]++;if(searchTask!=null)searchTask.cancel(true);android.view.inputmethod.InputMethodManager imm=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(imm!=null)imm.hideSoftInputFromWindow(input.getWindowToken(),0);});
-  dialog.show();dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);input.clearFocus();
+  dialog.show();
  }
  boolean hasVod(String kind){ArrayList<Channel> source=xtActive!=null?xtVod:vod;for(Channel c:source)if(kind.equals(c.kind))return true;return false;}
  void chooseCountry(){if(section.equals("Radio")){ArrayList<String> codes=radioCountryOptions();ArrayList<String> labels=new ArrayList<>();labels.add("Todos los países");for(String code:codes)labels.add(countryLabel(code));String[] options=labels.toArray(new String[0]);int checked=country.equals("Todos")?0:Math.max(0,codes.indexOf(country)+1);sortedChoice(new AlertDialog.Builder(this).setTitle("País de las estaciones"),options,checked,(d,i)->{country=i==0?"Todos":codes.get(i-1);limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();return;}sortedChoice(new AlertDialog.Builder(this).setTitle("País"),countryLabels,Math.max(0,Arrays.asList(countryCodes).indexOf(country)),(d,i)->{country=countryCodes[i];limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();}
@@ -578,13 +532,13 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void render(){
   if(rows==null||closing)return;refreshHome();if(homeVisible||fullscreen||inPip())return;
   final int token=++viewGeneration;if(viewTask!=null)viewTask.cancel(true);
-  final String q=search.getText().toString().trim().toLowerCase(Locale.ROOT),selectedCountry=country,selectedCategory=category;final boolean live=section.equals("TV en vivo"),radio=section.equals("Radio"),favoriteSection=section.equals("Favoritos"),privateList=xtActive!=null,other=otherLanguages,favoriteOnly=only||favoriteSection,hide=hideFailed;final String kind=section.equals("Películas")?"movie":section.equals("Series")?"series":"radio";final int max=limit;final long now=System.currentTimeMillis();
+  final String q=normalizeSearchText(search.getText().toString().trim()),selectedCountry=country,selectedCategory=category;final boolean live=section.equals("TV en vivo"),radio=section.equals("Radio"),favoriteSection=section.equals("Favoritos"),privateList=xtActive!=null,other=otherLanguages,favoriteOnly=only||favoriteSection,hide=hideFailed;final String kind=section.equals("Películas")?"movie":section.equals("Series")?"series":"radio";final int max=limit;final long now=System.currentTimeMillis();
   final ArrayList<Channel> source=new ArrayList<>();if(favoriteSection){source.addAll(channels);addOfficialChannels(source);source.add(new Channel("Maussan Televisión",MAUSSAN_URL,"Ciencia","mx","maussan","es","Señal oficial web",""));source.addAll(radioChannels);source.addAll(vod);source.addAll(xtLive);source.addAll(xtVod);}else if(radio){source.addAll(radioChannels);}else if(privateList){source.addAll(live?xtLive:xtVod);}else{source.addAll(live?channels:vod);if(live){addOfficialChannels(source);source.add(new Channel("Maussan Televisión",MAUSSAN_URL,"Ciencia","mx","maussan","es","Señal oficial web",""));}}
   final HashSet<String> stars=new HashSet<>(favorites),confirmedSpanish=new HashSet<>();if(live)for(Channel c:freeTvChannels)confirmedSpanish.add(c.url);
   final SignalHealth health=new SignalHealth();health.failures.putAll(signalHealth.failures);
   viewTask=viewLoader.submit(()->{
    try{final java.text.Collator col=java.text.Collator.getInstance(new Locale("es","MX"));col.setStrength(java.text.Collator.PRIMARY);HashSet<String> seen=new HashSet<>();HashMap<String,Integer> counts=new HashMap<>();ArrayList<Channel> matches=new ArrayList<>();int all=0,favCount=0;
-    for(Channel c:source){if(Thread.currentThread().isInterrupted())return;boolean itemLive=c.kind.equals("live")||c.kind.equals("maussan")||c.kind.equals("radio");if(!privateList&&live&&other&&confirmedSpanish.contains(c.url))continue;boolean spanish=c.language.equals("es")||c.language.startsWith("es-")||c.language.equals("sub-es"),isFavorite=stars.contains(c.url)||stars.contains(favoriteIdentity(c));if(((live||radio||favoriteSection)&&itemLive&&!c.kind.equals("maussan")&&!Xtream.isRef(c.url)&&!(c.kind.equals("radio")&&isPlayableAudio(c))&&!directMedia(c.url))||(!privateList&&live&&spanish==other)||(!favoriteSection&&!live&&!kind.equals(c.kind))||(!privateList&&(live||radio)&&!selectedCountry.equals("Todos")&&!selectedCountry.equals(c.country))||!c.name.toLowerCase(Locale.ROOT).contains(q)||!seen.add(c.url))continue;
+    for(Channel c:source){if(Thread.currentThread().isInterrupted())return;boolean itemLive=c.kind.equals("live")||c.kind.equals("maussan")||c.kind.equals("radio");if(!privateList&&live&&other&&confirmedSpanish.contains(c.url))continue;boolean spanish=c.language.equals("es")||c.language.startsWith("es-")||c.language.equals("sub-es"),isFavorite=stars.contains(c.url)||stars.contains(favoriteIdentity(c));if(((live||radio||favoriteSection)&&itemLive&&!c.kind.equals("maussan")&&!Xtream.isRef(c.url)&&!(c.kind.equals("radio")&&isPlayableAudio(c))&&!directMedia(c.url))||(!privateList&&live&&spanish==other)||(!favoriteSection&&!live&&!kind.equals(c.kind))||(!privateList&&(live||radio)&&!selectedCountry.equals("Todos")&&!selectedCountry.equals(c.country))||(!q.isEmpty()&&!normalizeSearchText(c.name+" "+c.category+" "+c.description).contains(q))||!seen.add(c.url))continue;
      boolean failed=itemLive&&hide&&q.isEmpty()&&!health.failures.isEmpty()&&health.hidden(c.url,now);if(!failed){all++;counts.put(c.category,counts.getOrDefault(c.category,0)+1);}if(isFavorite)favCount++;if((failed&&!favoriteOnly)||(!selectedCategory.equals("Todos")&&!selectedCategory.equalsIgnoreCase(c.category))||(favoriteOnly&&!isFavorite))continue;matches.add(c);}
     matches.sort((x,y)->{int c=col.compare(x.name,y.name);return c!=0?c:x.name.compareToIgnoreCase(y.name);});if(Thread.currentThread().isInterrupted())return;TreeMap<String,Integer> groups=new TreeMap<>((x,y)->{int c=col.compare(x,y);return c!=0?c:x.compareTo(y);});groups.putAll(counts);final int total=matches.size(),a=all,fc=favCount;final ArrayList<Channel> page=new ArrayList<>(matches.subList(0,Math.min(max,total)));
     runOnUiThread(()->{if(closing||token!=viewGeneration||homeVisible||fullscreen||inPip())return;zapOrder=live?matches:Collections.emptyList();renderPage(page,total,groups,a,fc,live,favoriteSection);});
