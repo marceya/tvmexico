@@ -28,6 +28,19 @@ jobs:
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.PrivateHttpTest
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.M3uReaderTest
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.SignalHealthTest
+          python3 - <<'PY'
+          from pathlib import Path
+          main = Path("app/src/main/java/mx/mexicotv/player/MainActivity.java").read_text()
+          manifest = Path("app/src/main/AndroidManifest.xml").read_text()
+          gradle = Path("app/build.gradle").read_text()
+          assert "FUENTES GRATIS" not in main and "selectedCatalogSource" not in main
+          assert "requestPermissions(" not in main and "POST_NOTIFICATIONS" not in manifest
+          assert "RadioPlaybackService" not in main + manifest
+          assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
+          assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
+          assert "versionCode 62" in gradle and "versionName '3.13'" in gradle
+          print("México TV 3.13: catálogo unificado, sin permiso de notificaciones, restauración de reproducción y versión: OK")
+          PY
       - name: Preparar firma privada de publicación
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/fix/2.9.11-xtream-m3u-validation'
         shell: bash
