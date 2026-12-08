@@ -296,7 +296,7 @@ String groupName(String raw){
  }
  void pickAccountsBackupImport(){try{android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);intent.setType("*/*");intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);startActivityForResult(intent,PICK_IMPORT_ACCOUNTS);}catch(Exception e){Toast.makeText(this,"No se pudo abrir el selector de archivos",Toast.LENGTH_LONG).show();}}
  void promptImportAccountsPassword(android.net.Uri uri){
-  EditText pass=xtField(new LinearLayout(this),"Contraseña del respaldo","",129);LinearLayout form=vertical();form.setPadding(dp(18),dp(8),dp(18),dp(8));form.addView(pass);form.addView(text("Las cuentas se agregarán o actualizarán sin borrar los perfiles que ya tienes.",12));
+  LinearLayout form=vertical();form.setPadding(dp(18),dp(8),dp(18),dp(8));EditText pass=xtField(form,"Contraseña del respaldo","",129);form.addView(text("Las cuentas se agregarán o actualizarán sin borrar los perfiles que ya tienes.",12));
   AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Restaurar cuentas").setView(form).setPositiveButton("Descifrar e importar",null).setNegativeButton("Cancelar",null).create();dialog.show();dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.getButton(-1).setOnClickListener(v->{if(pass.length()<8){Toast.makeText(this,"Contraseña no válida",Toast.LENGTH_SHORT).show();return;}char[] password=pass.getText().toString().toCharArray();dialog.dismiss();restoreAccountsBackup(uri,password);});
  }
  void restoreAccountsBackup(android.net.Uri uri,char[] password){
