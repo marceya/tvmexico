@@ -62,7 +62,7 @@ jobs:
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
-          fingerprints = re.findall(r"certificate SHA-256 digest:\\s*([0-9a-fA-F]+)", signed)
+          fingerprints = re.findall(r"certificate SHA-256 digest:\s*([0-9a-fA-F]+)", signed)
           assert len(fingerprints) == 1, "Firma inesperada"
           expected = os.environ.get("MEXICOTV_CERT_SHA256", "")
           if expected:
@@ -74,7 +74,7 @@ jobs:
               assert "assets/private-accounts.json" not in z.namelist(), "Credenciales privadas prohibidas en artefactos públicos"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
           shutil.copy2(path, "dist/MexicoTV-3.9-PREMIUM.apk")
-          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.9-APK" if expected else "MexicoTV-3.9-APK-TEST") + "\\n")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.9-APK" if expected else "MexicoTV-3.9-APK-TEST") + "\n")
           report = f"Mexico TV 3.9 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
