@@ -37,8 +37,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  }
  @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo){return session;}
  @Override public int onStartCommand(Intent intent,int flags,int startId){
-  int result=super.onStartCommand(intent,flags,startId);
-  if(intent==null)return START_STICKY;
+  if(intent==null)return super.onStartCommand(null,flags,startId);
   String action=intent.getAction();
   if(ACTION_STOP.equals(action)){
    player.stop();pauseAllPlayersAndStopSelf();return START_NOT_STICKY;
@@ -52,8 +51,9 @@ public final class RadioPlaybackService extends MediaSessionService {
     if(path!=null&&path.toLowerCase(Locale.ROOT).endsWith(".m3u8"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
     player.setMediaItem(item.build());player.prepare();player.play();
    }
+   return START_STICKY;
   }
-  return START_STICKY;
+  return super.onStartCommand(intent,flags,startId);
  }
  private void acquireCpuLock(){
   if(wakeLock!=null&&wakeLock.isHeld())return;
