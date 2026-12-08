@@ -94,4 +94,4 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"
 
-# Mexico TV 3.9: versionName/versionCode verificados antes de publicar el artefacto.
+# Mexico TV 3.9: versionName/versionCode y huella SHA-256 verificados antes de publicar el artefacto.
