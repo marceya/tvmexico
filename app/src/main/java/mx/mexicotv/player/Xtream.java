@@ -11,6 +11,8 @@ import java.security.KeyStore;
 import java.util.*;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.SecretKeyFactory;
 import org.json.*;
 
 final class Xtream {
@@ -33,6 +35,27 @@ final class Xtream {
  }
  static void save(Context c,List<Profile> profiles)throws Exception{
   JSONArray a=new JSONArray();for(Profile p:profiles)a.put(p.json());Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());byte[] iv=cipher.getIV();if(iv.length!=12)throw new IOException("IV inválido");ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(1);out.write(iv);out.write(cipher.doFinal(a.toString().getBytes("UTF-8")));if(!c.getSharedPreferences("xtream",0).edit().putString(PREF,Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)).commit())throw new IOException("No se pudo guardar");
+ }
+ static byte[] exportBackup(List<Profile> profiles,char[] password)throws Exception{
+  if(password==null||password.length<8)throw new IOException("La contraseña debe tener al menos 8 caracteres");
+  if(profiles==null||profiles.size()>20)throw new IOException("Cantidad de cuentas no válida");
+  JSONArray data=new JSONArray();for(Profile p:profiles)data.put(p.json());
+  byte[] salt=new byte[16];byte[] iv=new byte[12];java.security.SecureRandom random=new java.security.SecureRandom();random.nextBytes(salt);random.nextBytes(iv);
+  PBEKeySpec spec=new PBEKeySpec(password,salt,150000,256);byte[] key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).getEncoded();spec.clearPassword();
+  Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,new javax.crypto.spec.SecretKeySpec(key,"AES"),new GCMParameterSpec(128,iv));cipher.updateAAD("MEXICOTV-ACCOUNTS-1".getBytes("UTF-8"));byte[] encrypted=cipher.doFinal(data.toString().getBytes("UTF-8"));
+  JSONObject envelope=new JSONObject().put("format","MEXICOTV-ACCOUNTS-1").put("kdf","PBKDF2WithHmacSHA1").put("iterations",150000).put("salt",Base64.encodeToString(salt,Base64.NO_WRAP)).put("iv",Base64.encodeToString(iv,Base64.NO_WRAP)).put("data",Base64.encodeToString(encrypted,Base64.NO_WRAP));
+  Arrays.fill(key,(byte)0);return envelope.toString().getBytes("UTF-8");
+ }
+ static ArrayList<Profile> importBackup(InputStream input,char[] password)throws Exception{
+  if(password==null||password.length<8)throw new IOException("Contraseña no válida");
+  ByteArrayOutputStream buffer=new ByteArrayOutputStream();byte[] chunk=new byte[8192];int n,total=0;while((n=input.read(chunk))!=-1){total+=n;if(total>1024*1024)throw new IOException("El respaldo excede el tamaño permitido");buffer.write(chunk,0,n);}
+  JSONObject envelope=new JSONObject(new String(buffer.toByteArray(),"UTF-8"));if(!"MEXICOTV-ACCOUNTS-1".equals(envelope.optString("format"))||envelope.optInt("iterations")!=150000)throw new IOException("Formato de respaldo no compatible");
+  byte[] salt=Base64.decode(envelope.getString("salt"),Base64.NO_WRAP),iv=Base64.decode(envelope.getString("iv"),Base64.NO_WRAP),encrypted=Base64.decode(envelope.getString("data"),Base64.NO_WRAP);if(salt.length!=16||iv.length!=12||encrypted.length>512*1024)throw new IOException("Respaldo inválido");
+  PBEKeySpec spec=new PBEKeySpec(password,salt,150000,256);byte[] key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).getEncoded();spec.clearPassword();
+  byte[] plain;try{Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,new javax.crypto.spec.SecretKeySpec(key,"AES"),new GCMParameterSpec(128,iv));cipher.updateAAD("MEXICOTV-ACCOUNTS-1".getBytes("UTF-8"));plain=cipher.doFinal(encrypted);}finally{Arrays.fill(key,(byte)0);}
+  JSONArray data=new JSONArray(new String(plain,"UTF-8"));if(data.length()>20)throw new IOException("El respaldo supera el límite de 20 cuentas");ArrayList<Profile> profiles=new ArrayList<>();HashSet<String> ids=new HashSet<>();
+  for(int i=0;i<data.length();i++){JSONObject o=data.getJSONObject(i);String id=o.getString("id"),name=o.getString("name"),server=o.getString("server"),format=o.optString("format","m3u8"),user=o.optString("user"),pass=o.optString("password");if(id.trim().isEmpty()||name.trim().isEmpty()||!ids.add(id)||(!format.equals("m3u")&&!format.equals("m3u8")&&!format.equals("ts")))throw new IOException("Perfil inválido en el respaldo");if(format.equals("m3u")){if(!server.startsWith("http://")&&!server.startsWith("https://")&&!server.startsWith("content://"))throw new IOException("URL M3U inválida");}else server=normalizeServer(server);profiles.add(new Profile(id,name,server,user,pass,format));}
+  Arrays.fill(plain,(byte)0);return profiles;
  }
  static String ref(Profile p,String type,String id,String ext){return "xtream://"+p.id+"/"+type+"/"+id+"."+ext;}
  static boolean isRef(String s){return s!=null&&s.startsWith("xtream://");}
