@@ -2,6 +2,10 @@ name: Compilar APK
 
 on: [workflow_dispatch, push, pull_request]
 
+concurrency:
+  group: mexicotv-apk-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
