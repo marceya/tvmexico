@@ -2,6 +2,9 @@ package mx.mexicotv.player;
 
 import android.content.Intent;
 import android.os.PowerManager;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.media3.common.PlaybackException;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -22,6 +25,9 @@ public final class RadioPlaybackService extends MediaSessionService {
  private ExoPlayer player;
  private MediaSession session;
  private PowerManager.WakeLock wakeLock;
+ private final Handler retryHandler=new Handler(Looper.getMainLooper());
+ private int retryCount=0;
+ private Runnable retryTask;
 
  @Override public void onCreate(){
   super.onCreate();
@@ -30,8 +36,13 @@ public final class RadioPlaybackService extends MediaSessionService {
   player.setAudioAttributes(audio,true);
   player.addListener(new Player.Listener(){
    @Override public void onIsPlayingChanged(boolean playing){
-    if(playing)acquireCpuLock();else releaseCpuLock();
+    if(playing)acquireCpuLock();else if(retryTask==null)releaseCpuLock();
    }
+   @Override public void onPlaybackStateChanged(int state){
+    if(state==Player.STATE_READY)retryCount=0;
+    else if(state==Player.STATE_ENDED)scheduleRetry();
+   }
+   @Override public void onPlayerError(PlaybackException error){scheduleRetry();}
   });
   session=new MediaSession.Builder(this,player).build();
  }
@@ -40,6 +51,8 @@ public final class RadioPlaybackService extends MediaSessionService {
   if(intent==null)return START_NOT_STICKY;
   String action=intent.getAction();
   if(ACTION_STOP.equals(action)){
+   if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
+   retryCount=5;
    if(player!=null)player.stop();
    releaseCpuLock();
    pauseAllPlayersAndStopSelf();
@@ -52,10 +65,20 @@ public final class RadioPlaybackService extends MediaSessionService {
    MediaItem.Builder item=new MediaItem.Builder().setUri(url).setMediaMetadata(metadata);
    String path=android.net.Uri.parse(url).getPath();
    if(path!=null&&path.toLowerCase(Locale.ROOT).endsWith(".m3u8"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
+   if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
+   retryCount=0;
    player.setMediaItem(item.build());player.prepare();player.play();
    return START_STICKY;
   }
   return START_NOT_STICKY;
+ }
+ private void scheduleRetry(){
+  if(player==null||retryTask!=null||retryCount>=5)return;
+  retryCount++;
+  long delay=Math.min(30000L,3000L*(1L<<(retryCount-1)));
+  acquireCpuLock();
+  retryTask=()->{retryTask=null;if(player!=null){player.prepare();player.play();}};
+  retryHandler.postDelayed(retryTask,delay);
  }
  private void acquireCpuLock(){
   if(wakeLock!=null&&wakeLock.isHeld())return;
@@ -64,6 +87,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  }
  private void releaseCpuLock(){if(wakeLock!=null&&wakeLock.isHeld())wakeLock.release();}
  @Override public void onDestroy(){
+  if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
   releaseCpuLock();
   if(session!=null){session.release();session=null;}
   if(player!=null){player.release();player=null;}
