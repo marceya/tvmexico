@@ -7,8 +7,8 @@ android {
   applicationId 'mx.mexicotv.player'
   minSdk 24
   targetSdk 35
-  versionCode 62
-  versionName '3.13'
+  versionCode 63
+  versionName '3.14'
   if (privateAssets) { applicationIdSuffix '.privateedition'; versionNameSuffix '-Private' }
  }
  if (privateAssets) { sourceSets { main { assets.srcDir privateAssets } } }
@@ -43,6 +43,7 @@ dependencies {
  implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
  implementation 'androidx.media3:media3-exoplayer-dash:1.5.1'
  implementation 'androidx.media3:media3-ui:1.5.1'
+ implementation 'androidx.media3:media3-session:1.5.1'
  implementation 'com.google.android.gms:play-services-cast-framework:22.2.0'
  implementation 'androidx.mediarouter:mediarouter:1.8.0'
  implementation 'androidx.appcompat:appcompat:1.7.0'
