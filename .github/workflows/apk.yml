@@ -38,6 +38,8 @@ jobs:
           assert "RadioPlaybackService" in main + manifest
           service = Path("app/src/main/java/mx/mexicotv/player/RadioPlaybackService.java").read_text()
           assert "MediaSessionService" in service and "PARTIAL_WAKE_LOCK" in service
+          assert "onPlayerError" in service and "retryCount>=5" in service
+          assert "reconexión "+attempt+"/5" in main and "setBufferDurationsMs(15000,45000,2500,6000)" in main
           assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
           assert "MAX_OPEN_LIVE_PER_FEED=6000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
@@ -118,3 +120,4 @@ jobs:
 
 # Mexico TV 3.14: versionName/versionCode y huella SHA-256 verificados antes de publicar el artefacto.
 # Build after catalog consolidation: all public TV/VOD feeds remain in the unified catalog; test-signed if permanent key is unavailable.
+# 3.14: foreground radio MediaSession, background reconnection, expanded public playlist ingestion and progressive catalog rendering.
