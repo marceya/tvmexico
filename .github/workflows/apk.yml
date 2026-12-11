@@ -48,7 +48,7 @@ jobs:
           dlna = Path("app/src/main/java/mx/mexicotv/player/DlnaManager.java").read_text()
           assert "MediaSessionService" in service and "setWakeMode(C.WAKE_MODE_NETWORK)" in service and "setAllowCrossProtocolRedirects(true)" in service and "resolvePlaylist(url)" in service
           assert "super.onStartCommand(intent,flags,startId)" in service and "stablePlaybackReset" in service
-          assert "validStreamUrl(savedUrl)" in service and "startRadio(savedUrl,savedTitle)" in service
+          assert "validStreamUrl(savedUrl)" in service and "startRadio(savedUrl,savedTitle,false)" in service
           assert "authorized(intent)" in service and "EXTRA_AUTH_TOKEN" in service and "radioServiceToken()" in main
           assert 'getBoolean("playing",false)' in service and 'putBoolean("playing",false)' in service
           assert "PowerManager.WakeLock" not in service
@@ -156,7 +156,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 64 and item["versionName"] == "3.16"
+          assert item["versionCode"] == 65 and item["versionName"] == "3.16"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
