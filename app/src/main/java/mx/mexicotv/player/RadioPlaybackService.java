@@ -21,6 +21,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  public static final String ACTION_STOP="mx.mexicotv.player.action.STOP_RADIO";
  public static final String EXTRA_URL="radio_url";
  public static final String EXTRA_TITLE="radio_title";
+ public static final String EXTRA_AUTH_TOKEN="auth_token";
  private ExoPlayer player;
  private MediaSession session;
  private final Handler retryHandler=new Handler(Looper.getMainLooper());
