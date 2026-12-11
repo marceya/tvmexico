@@ -448,6 +448,7 @@ String groupName(String raw){
  // Cargar IPTV-org México de forma independiente: un fallo en la lista en español no debe impedir
  // que aparezcan los canales mexicanos. Se conservan enlaces alternativos de distintas fuentes.
  boolean loadIptvOrgMexico(){
+  long last=getPreferences(0).getLong("iptv_org_mx_updated",0L);if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return true;
   try{
    ArrayList<Entry> entries=readPlaylist("https://iptv-org.github.io/iptv/countries/mx.m3u",12000);
    if(entries.isEmpty())return false;
@@ -464,8 +465,9 @@ String groupName(String raw){
     if(group.equals("Otros"))group="General";
     additions.add(new Channel(e.name,e.url,group,"mx","live","es","IPTV-org México · Fuente gratuita",""));
    }
-   if(additions.isEmpty())return false;
+   if(additions.isEmpty()){runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});return true;}
    publishLive(additions,"IPTV-org México · catálogo actualizado",false,Collections.singleton("mx"));
+   runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});
    return true;
   }catch(Exception ignored){return false;}
  }
