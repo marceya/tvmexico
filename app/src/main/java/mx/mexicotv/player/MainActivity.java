@@ -469,13 +469,15 @@ String groupName(String raw){
   }catch(Exception ignored){return false;}
  }
  boolean loadInternational(){
-  ArrayList<Channel> spanish=new ArrayList<>();HashSet<String> urls=new HashSet<>(),origins=new HashSet<>();HashMap<String,String> meta=categoryMetadata();
+  ArrayList<Channel> spanish=new ArrayList<>();HashSet<String> urls=new HashSet<>(),origins=new HashSet<>();HashMap<String,String> meta=categoryMetadata();ArrayList<String> completedCountryKeys=new ArrayList<>();long countryNow=System.currentTimeMillis();
   try{for(Entry e:readPlaylist("https://iptv-org.github.io/iptv/languages/spa.m3u")){if("!".equals(meta.get(e.id)))continue;urls.add(e.url);String co=originCode(e.id);origins.add(co);spanish.add(new Channel(e.name,e.url,channelGroup(e,meta),co,"live","es","",""));}if(spanish.isEmpty())throw new IOException("Lista vacía");
    publishLive(spanish,"Lista en español cargada",true,Collections.emptySet());
   }catch(Exception e){runOnUiThread(()->{if(!closing)updateInfo.setText("No se pudo obtener el catálogo en español; se conserva la copia anterior.");});return false;}
   ArrayList<Channel> batch=new ArrayList<>();HashSet<String> updated=new HashSet<>();int n=0;boolean complete=true;
-  ArrayList<String> prioritized=new ArrayList<>(Arrays.asList(countryCodes));prioritized.remove("mx");prioritized.add(0,"mx");for(String co:prioritized){if(closing)return false;if(!foreground){complete=false;break;}if(co.length()!=2)continue;try{ArrayList<Entry> entries=readPlaylist("https://iptv-org.github.io/iptv/countries/"+co+".m3u");if(entries.isEmpty()){complete=false;continue;}for(Entry e:entries){if("!".equals(meta.get(e.id)))continue;batch.add(new Channel(e.name,e.url,channelGroup(e,meta),co,"live",urls.contains(e.url)?"es":"other","",""));}for(Channel c:spanish)if(c.country.equals(co))batch.add(c);updated.add(co);if(co.equals("mx")||++n%5==0){publishLive(batch,"Actualizando países",false,updated);batch.clear();updated.clear();}}catch(Exception ignored){complete=false;}}
-  if(!batch.isEmpty())publishLive(batch,"Catálogo internacional actualizado",false,updated);return complete;
+  ArrayList<String> prioritized=new ArrayList<>(Arrays.asList(countryCodes));prioritized.remove("mx");prioritized.add(0,"mx");for(String co:prioritized){if(closing)return false;if(!foreground){complete=false;break;}if(co.length()!=2)continue;String countryKey="iptv_country_updated_"+co;long countryLast=getPreferences(0).getLong(countryKey,0L);if(!forceCatalogRefresh&&countryLast>0&&countryNow-countryLast<24L*60L*60L*1000L)continue;try{ArrayList<Entry> entries=readPlaylist("https://iptv-org.github.io/iptv/countries/"+co+".m3u",12000,4000,6000);if(entries.isEmpty()){complete=false;continue;}for(Entry e:entries){if("!".equals(meta.get(e.id)))continue;batch.add(new Channel(e.name,e.url,channelGroup(e,meta),co,"live",urls.contains(e.url)?"es":"other","",""));}for(Channel item:spanish)if(item.country.equals(co))batch.add(item);updated.add(co);completedCountryKeys.add(countryKey);if(co.equals("mx")||++n%5==0){publishLive(batch,"Actualizando países",false,updated);batch.clear();updated.clear();}}catch(Exception ignored){complete=false;}}
+  if(!batch.isEmpty())publishLive(batch,"Catálogo internacional actualizado",false,updated);
+  if(!completedCountryKeys.isEmpty()){final ArrayList<String> keys=new ArrayList<>(completedCountryKeys);runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:keys)stamp.putLong(key,System.currentTimeMillis());stamp.apply();});}
+  return complete;
  }
  final ArrayList<Channel> officialChannels=new ArrayList<>();
  final SignalHealth signalHealth=new SignalHealth(); long freeRefreshStarted=0,xtRefreshStarted=0;
