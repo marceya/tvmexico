@@ -109,7 +109,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
   player.addListener(new Player.Listener(){
    @Override public void onPlaybackStateChanged(int state){if(selected==null||closing)return;if(state==Player.STATE_BUFFERING){showSignal("Conectando…");armTimeout();}else if(state==Player.STATE_READY){if(signalHealth.success(selected.url)){saveSignalHealth();render();}retries=0;autoSteps=0;cancelRetry();xtDiagnostic="";showSignal("");}else if(state==Player.STATE_ENDED){if(selected.kind.equals("live"))signalLost();else showSignal("Reproducción finalizada");}refreshPip();}
-   @Override public void onPlayerError(PlaybackException error){if(selected!=null&&!closing){if(Xtream.isRef(selected.url))xtPlaybackError(error);else{int code=xtHttpStatus(error);if(code==401||code==403||code==429){cancelRetry();showUnavailable("HTTP "+code+" · Acceso rechazado o límite del servidor",false);}else if(SignalHealth.channelHttpFailure(code)){cancelRetry();markSignalFailed();showUnavailable("HTTP "+code,true);}else if(code==0&&(error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED||error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)){signalLost();}else signalLost();}}}
+   @Override public void onPlayerError(PlaybackException error){if(selected!=null&&!closing){if(Xtream.isRef(selected.url))xtPlaybackError(error);else{int code=xtHttpStatus(error);if(code==401||code==403){cancelRetry();showUnavailable("HTTP "+code+" · Acceso rechazado",false);}else if(code==429){signalLost();}else if(SignalHealth.channelHttpFailure(code)){cancelRetry();markSignalFailed();showUnavailable("HTTP "+code,true);}else if(code==0&&(error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED||error.errorCode==PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)){signalLost();}else signalLost();}}}
    @Override public void onIsPlayingChanged(boolean playing){refreshPip();updatePipAudioOverlay();}
    @Override public void onPlayWhenReadyChanged(boolean ready,int reason){refreshPip();updatePipAudioOverlay();}
    @Override public void onTracksChanged(Tracks tracks){refreshPip();updatePipAudioOverlay();}
@@ -677,10 +677,11 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void signalLost(){
   if(closing||selected==null||player==null)return;
   if(!foreground&&!inPip())return;
+  if(retryTask!=null)return;
   if(Xtream.isRef(selected.url)&&xtAlternative())return;
   if(retries>=5){markSignalFailed();showUnavailable("No se pudo recuperar la transmisión tras 5 intentos",true);return;}
   int attempt=++retries;long delay=Math.min(30000L,3000L*(1L<<(attempt-1)));showUnavailable("Señal inestable · reconexión "+attempt+"/5…",false);final int token=generation;
-  retryTask=()->{if(token==generation&&!closing&&player!=null&&(foreground||inPip())){showSignal("Reconectando señal…");player.prepare();player.play();}};catalogHandler.postDelayed(retryTask,delay);
+  retryTask=()->{retryTask=null;if(token==generation&&!closing&&player!=null&&(foreground||inPip())){showSignal("Reconectando señal…");player.prepare();player.play();}};catalogHandler.postDelayed(retryTask,delay);
  }
  void play(Channel c){
   if(closing||player==null)return;
