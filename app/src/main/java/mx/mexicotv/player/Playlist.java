@@ -8,6 +8,7 @@ import java.util.*;
 import java.util.regex.*;
 import java.security.MessageDigest;
 
+@androidx.media3.common.util.UnstableApi
 final class Playlist {
  static boolean network(String raw){try{URI u=new URI(raw);return ("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))&&u.getHost()!=null&&u.getRawUserInfo()==null;}catch(Exception e){return false;}}
  static final Map<String,Pattern> ATTRIBUTES=new HashMap<>();
