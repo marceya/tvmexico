@@ -774,14 +774,14 @@ void launchCinePlatform(int platform){if(closing||destroyed||inPip())return;try{
   else {getWindow().getDecorView().setSystemUiVisibility(fullscreen&&!floating?5894:0);shell.setPadding(compact?0:dp(5),compact?0:dp(5),compact?0:dp(5),compact?0:dp(5));}
  }
  boolean canFloat(){return !homeVisible&&!closing&&maussanWeb==null&&supportsPip()&&selected!=null&&player!=null&&player.getPlayWhenReady()&&player.getPlayerError()==null&&player.getPlaybackState()!=Player.STATE_ENDED&&player.getPlaybackState()!=Player.STATE_IDLE;}
- PictureInPictureParams pipParams(){
+ @androidx.annotation.RequiresApi(26) PictureInPictureParams pipParams(){
   PictureInPictureParams.Builder b=new PictureInPictureParams.Builder().setAspectRatio(new Rational(16,9));
   Rect bounds=new Rect();if(stage.getGlobalVisibleRect(bounds))b.setSourceRectHint(bounds);
   if(Build.VERSION.SDK_INT>=31){b.setAutoEnterEnabled(autoPip&&canFloat());if(selected!=null)b.setTitle(selected.name);}
   return b.build();
  }
- void refreshPip(){if(!closing&&!destroyed&&supportsPip()&&!inPip()&&video!=null)try{setPictureInPictureParams(pipParams());}catch(RuntimeException ignored){}}
- boolean enterFloating(){if(!canFloat())return false;try{return enterPictureInPictureMode(pipParams());}catch(RuntimeException e){return false;}}
+ void refreshPip(){if(Build.VERSION.SDK_INT>=26&&!closing&&!destroyed&&supportsPip()&&!inPip()&&video!=null)try{setPictureInPictureParams(pipParams());}catch(RuntimeException ignored){}}
+ boolean enterFloating(){if(Build.VERSION.SDK_INT<26||!canFloat())return false;try{return enterPictureInPictureMode(pipParams());}catch(RuntimeException e){return false;}}
  @Override public void onUserLeaveHint(){super.onUserLeaveHint();if(Build.VERSION.SDK_INT<31&&autoPip&&supportsPip()&&!inPip())enterFloating();}
  @Override public void onPictureInPictureModeChanged(boolean active,Configuration config){super.onPictureInPictureModeChanged(active,config);if(closing||destroyed)return;if(active){if(nextTask!=null){catalogHandler.removeCallbacks(nextTask);nextTask=null;}viewGeneration++;if(viewTask!=null)viewTask.cancel(true);}layoutMode();applyVideoLimit();if(active)updatePipAudioOverlay();else{showSignal("");render();refreshPip();}}
  @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);layoutMode();render();}
