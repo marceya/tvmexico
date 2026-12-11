@@ -18,9 +18,11 @@ final class Playlist {
  static boolean media(String url){if(!network(url))return false;Uri u=Uri.parse(url);String host=u.getHost(),path=u.getPath();if(host==null||path==null)return false;String p=path.toLowerCase(Locale.ROOT),h=host.toLowerCase(Locale.ROOT);return !h.equals("youtube.com")&&!h.endsWith(".youtube.com")&&!h.equals("youtu.be")&&!p.matches(".*\\.(jpg|jpeg|png|gif|svg|html|htm|pdf|txt|xml)$");}
  static void add(Xtream.Profile p,Xtream.Result r,Set<String> seen,String name,String group,String url,boolean hls)throws Exception{
   if(!media(url)||!seen.add(url))return;
-  String path=Uri.parse(url).getPath().toLowerCase(Locale.ROOT),kind=path.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$")?"movie":"live";
-  if(path.contains("/movie/"))kind="movie";else if(path.contains("/series/"))kind="episode";
-  if(kind.equals("episode"))kind="movie"; // Flat M3U items have no reliable series/episode hierarchy.
+  String path=Uri.parse(url).getPath().toLowerCase(Locale.ROOT),groupKey=group.toLowerCase(Locale.ROOT);
+  boolean seriesGroup=groupKey.contains("series")||groupKey.contains("serie")||groupKey.contains("episod")||groupKey.contains("season")||groupKey.contains("temporada");
+  boolean movieGroup=groupKey.contains("movie")||groupKey.contains("pel")||groupKey.contains("cine")||groupKey.contains("film");
+  String kind=path.contains("/series/")||seriesGroup?"series":path.contains("/movie/")||movieGroup||path.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$")?"movie":"live";
+  // Las listas planas no agrupan temporadas, pero sí conservan las series en su sección.
   if((kind.equals("live")?r.live.size():r.vod.size())>=Xtream.MAX_ITEMS){r.truncated=true;return;}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
   String ref="xtream://"+p.id+"/playlist/"+token(url)+(hls||path.endsWith(".m3u8")?".m3u8":path.endsWith(".mpd")?".mpd":".media");r.media.put(ref,url);
   MainActivity.Channel c=new MainActivity.Channel(name,ref,group,"Otros",kind,"other","M3U · "+p.name,"");
