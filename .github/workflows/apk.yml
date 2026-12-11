@@ -109,7 +109,7 @@ jobs:
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
-          assert "versionCode 65" in gradle and "versionName '3.16'" in gradle and "media3Version = '1.11.1'" in gradle
+          assert "versionCode 65" in gradle and "versionName '3.16'" in gradle and "media3Version = '1.8.0'" in gradle
           print("México TV 3.16: radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
           PY
       - name: Preparar firma privada de publicación
