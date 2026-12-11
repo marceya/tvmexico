@@ -38,7 +38,7 @@ jobs:
           assert "RadioPlaybackService" in main + manifest
           service = Path("app/src/main/java/mx/mexicotv/player/RadioPlaybackService.java").read_text()
           assert "MediaSessionService" in service and "PARTIAL_WAKE_LOCK" in service
-          assert "super.onStartCommand(intent,flags,startId)" in service
+          assert "super.onStartCommand(intent,flags,startId)" in service and "stablePlaybackReset" in service
           assert "onPlayerError" in service and "retryCount>=5" in service
           assert 'reconexión "+attempt+"/5' in main and "setBufferDurationsMs(15000,45000,2500,6000)" in main
           assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
@@ -48,6 +48,8 @@ jobs:
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
+          assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
+          assert "Leer catálogos persistidos en segundo plano" in main
           assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
