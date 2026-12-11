@@ -91,6 +91,8 @@ jobs:
           assert "Todos los idiomas" in main and 'getBoolean("all_languages",true)' in main
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_city_schema"' in main
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
+          assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
+          assert 'stopService(new android.content.Intent(MainActivity.this,RadioPlaybackService.class))' in main
           assert "kind.equals(\"radio\")?isPlayableAudio(c):directMedia(url)" in main
           assert "releaseResources(false)" in main and "releaseResources(true)" in main
           assert "FLAG_KEEP_SCREEN_ON" not in main and "updateKeepScreenOn()" in main
