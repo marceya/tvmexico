@@ -1,6 +1,12 @@
 package mx.mexicotv.player;
 
 import android.content.Intent;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -35,6 +41,8 @@ public final class RadioPlaybackService extends MediaSessionService {
  public static final String EXTRA_TITLE="radio_title";
  public static final String EXTRA_AUTH_TOKEN="auth_token";
  private static final String PREFS="radio_playback";
+ private static final String CHANNEL_ID="mexicotv_radio_playback";
+ private static final int NOTIFICATION_ID=31701;
  private static final long WATCHDOG_INTERVAL_MS=15000L;
  private static final long BUFFER_STALL_MS=45000L;
  private static final long RETRY_STALL_MS=60000L;
@@ -115,6 +123,33 @@ public final class RadioPlaybackService extends MediaSessionService {
   handler.postDelayed(watchdog,WATCHDOG_INTERVAL_MS);
  }
  @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo){return session;}
+ @Override public void onUpdateNotification(MediaSession mediaSession,boolean startInForegroundRequired){
+  if(desiredPlaying&&!startInForegroundRequired){
+   ensureRadioForegroundNotification();
+   return;
+  }
+  super.onUpdateNotification(mediaSession,startInForegroundRequired);
+ }
+ private void ensureRadioForegroundNotification(){
+  try{
+   NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+   if(Build.VERSION.SDK_INT>=26&&manager!=null&&manager.getNotificationChannel(CHANNEL_ID)==null)
+    manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID,"Radio de México TV",NotificationManager.IMPORTANCE_LOW));
+   Intent stop=new Intent(this,RadioPlaybackService.class).setAction(ACTION_STOP)
+     .putExtra(EXTRA_AUTH_TOKEN,getSharedPreferences(PREFS,MODE_PRIVATE).getString("service_token",""));
+   PendingIntent stopPending=PendingIntent.getService(this,NOTIFICATION_ID,stop,
+     PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
+   Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL_ID):new Notification.Builder(this);
+   builder.setSmallIcon(R.drawable.ic_mexico_tv).setContentTitle(getSharedPreferences(PREFS,MODE_PRIVATE).getString("title","Radio"))
+     .setContentText("México TV · Reproducción en segundo plano")
+     .setCategory(Notification.CATEGORY_TRANSPORT).setVisibility(Notification.VISIBILITY_PUBLIC)
+     .setOngoing(true).setOnlyAlertOnce(true)
+     .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"Detener",stopPending).build());
+   Notification notification=builder.build();
+   if(Build.VERSION.SDK_INT>=29)startForeground(NOTIFICATION_ID,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+   else startForeground(NOTIFICATION_ID,notification);
+  }catch(RuntimeException error){saveError("FOREGROUND_NOTIFICATION_"+error.getClass().getSimpleName());}
+ }
 
  @Override public int onStartCommand(Intent intent,int flags,int startId){
   int baseResult=super.onStartCommand(intent,flags,startId);
@@ -147,6 +182,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    getSharedPreferences(PREFS,MODE_PRIVATE).edit()
      .putString("url",url).putString("title",title==null?"Radio":title)
      .putBoolean("playing",true).putInt("retry_count",0).apply();
+   triggerNotificationUpdate();
    startRadio(url,title,true);
    return START_STICKY;
   }
