@@ -115,6 +115,14 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon
       - name: Pruebas Android y análisis estático
         run: gradle :app:testReleaseUnitTest :app:lintRelease --no-daemon
+      - name: Publicar informe de Lint para diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MexicoTV-3.15-Lint-Report
+          path: app/build/reports/lint-results-release.html
+          if-no-files-found: warn
+          retention-days: 7
       - name: Verificar firma, version y peso
         shell: bash
         run: |
