@@ -48,7 +48,10 @@ public final class RadioPlaybackService extends MediaSessionService {
  }
  @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo){return session;}
  @Override public int onStartCommand(Intent intent,int flags,int startId){
-  if(intent==null)return START_NOT_STICKY;
+  // MediaSessionService must receive every start intent so it can manage media-button
+  // events, crash recovery and the foreground media notification lifecycle.
+  int baseResult=super.onStartCommand(intent,flags,startId);
+  if(intent==null)return baseResult;
   String action=intent.getAction();
   if(ACTION_STOP.equals(action)){
    if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
@@ -64,13 +67,14 @@ public final class RadioPlaybackService extends MediaSessionService {
    MediaMetadata metadata=new MediaMetadata.Builder().setTitle(title==null?"Radio":title).setArtist("México TV · Radio").build();
    MediaItem.Builder item=new MediaItem.Builder().setUri(url).setMediaMetadata(metadata);
    String path=android.net.Uri.parse(url).getPath();
-   if(path!=null&&path.toLowerCase(Locale.ROOT).endsWith(".m3u8"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
+   String lower=path==null?"":path.toLowerCase(Locale.ROOT);
+   if(lower.endsWith(".m3u8")||lower.endsWith(".m3u"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
    if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
    retryCount=0;
    player.setMediaItem(item.build());player.prepare();player.play();
    return START_STICKY;
   }
-  return START_NOT_STICKY;
+  return baseResult;
  }
  private void scheduleRetry(){
   if(player==null||retryTask!=null||retryCount>=5)return;
@@ -83,7 +87,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  private void acquireCpuLock(){
   if(wakeLock!=null&&wakeLock.isHeld())return;
   PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);
-  if(pm!=null){wakeLock=pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"MexicoTV:RadioPlayback");wakeLock.setReferenceCounted(false);wakeLock.acquire(12L*60L*60L*1000L);}
+  if(pm!=null){wakeLock=pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"MexicoTV:RadioPlayback");wakeLock.setReferenceCounted(false);wakeLock.acquire();}
  }
  private void releaseCpuLock(){if(wakeLock!=null&&wakeLock.isHeld())wakeLock.release();}
  @Override public void onDestroy(){
