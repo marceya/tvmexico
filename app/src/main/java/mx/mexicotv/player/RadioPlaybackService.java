@@ -185,7 +185,8 @@ public final class RadioPlaybackService extends MediaSessionService {
    if(player==null||player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED||player.getPlayerError()!=null)startRadio(savedUrl,savedTitle,false);
    else if(!player.getPlayWhenReady())player.play();
    return START_STICKY;
-  }\n  if(ACTION_PLAY.equals(action)){
+  }
+  if(ACTION_PLAY.equals(action)){
    String url=intent.getStringExtra(EXTRA_URL),title=intent.getStringExtra(EXTRA_TITLE);
    if(!validStreamUrl(url))return START_NOT_STICKY;
    desiredPlaying=true;
