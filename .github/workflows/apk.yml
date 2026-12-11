@@ -70,7 +70,7 @@ jobs:
           assert "saveLiveCache(Runnable onSaved)" in main and ".commit()" in main
           assert "liveFeedKeys" in main and "vodFeedKeys" in main and "cacheSaved" in main
           assert "if(directMedia(line)&&seen.add(canonicalChannelUrl(line)))" in main
-          assert "validM3u" in main and "validHeader" in main
+          assert "validM3u" in main and "validHeader" in main and "fallbackStreamName" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
           assert "allLanguages=true" in main and "!allLanguages&&spanish==other" in main
           assert "spanishCountryCodes" in main and "Lista española no disponible; se continúa" in main
@@ -170,6 +170,7 @@ jobs:
 # Cache entries are stamped only after a successful local commit; failed sources retry independently.
 # The foreground radio service can restore its last station after an OS process restart.
 # Video reconnect attempts reset only after 30 seconds of actual playback.
+# M3U sources without EXTINF titles remain visible with a safe generated display name.
 # Screen wake is limited to active video; radio and Home do not keep the display awake.
 # Full user-data export is still a separate required safety feature before test-signed upgrades.
 # Public M3U items are parsed by quoted attributes and grouped into live/movie/series sections.
