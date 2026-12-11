@@ -158,6 +158,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    String savedTitle=getSharedPreferences(PREFS,MODE_PRIVATE).getString("title","Radio");
    if(validStreamUrl(savedUrl)&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("playing",false)){
     desiredPlaying=true;
+    triggerNotificationUpdate();
     startRadio(savedUrl,savedTitle,false);
     return START_STICKY;
    }
