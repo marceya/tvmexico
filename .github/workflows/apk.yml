@@ -49,6 +49,7 @@ jobs:
           assert "sameLocalDevice" in dlna and "readBounded(in,524288)" in dlna and "setInstanceFollowRedirects(false)" in dlna
           assert "onPlayerError" in service and "retryCount>=5" in service
           assert "if(retryTask!=null)return;" in main and "retryTask=null;if(token==generation" in main
+          assert "postDelayed(stablePlaybackReset,30000L)" in main and "postDelayed(stablePlaybackReset,30000L)" in service
           assert "return code==404||code==410||code==415||code==422;" in health
           assert "seriesGroup" in playlist and "movieGroup" in playlist
           assert "Single-quoted tvg-id" in m3u_test
@@ -168,6 +169,7 @@ jobs:
 
 # Cache entries are stamped only after a successful local commit; failed sources retry independently.
 # The foreground radio service can restore its last station after an OS process restart.
+# Video reconnect attempts reset only after 30 seconds of actual playback.
 # Screen wake is limited to active video; radio and Home do not keep the display awake.
 # Full user-data export is still a separate required safety feature before test-signed upgrades.
 # Public M3U items are parsed by quoted attributes and grouped into live/movie/series sections.
