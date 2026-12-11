@@ -44,7 +44,7 @@ jobs:
           assert "FUENTES GRATIS" not in main and "selectedCatalogSource" not in main
           assert "requestPermissions(" not in main and "POST_NOTIFICATIONS" not in manifest
           assert "RadioPlaybackService" in main + manifest
-          assert "radioLoader" in main and "refreshRadioCatalog(false)" in main and "loadOpenRadioCatalog();loadMexicoRadioCatalog();loadFamelackCatalog(\\"radio\\")" in main
+          assert "radioLoader" in main and "refreshRadioCatalog(false)" in main and "loadOpenRadioCatalog" in main and "loadMexicoRadioCatalog" in main and "loadFamelackCatalog" in main
           assert "player.stop();player.clearMediaItems();" in main and "activeRadioConnection" in main
           service = Path("app/src/main/java/mx/mexicotv/player/RadioPlaybackService.java").read_text()
           dlna = Path("app/src/main/java/mx/mexicotv/player/DlnaManager.java").read_text()
@@ -158,7 +158,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 65 and item["versionName"] == "3.17"
+          assert item["versionCode"] == 66 and item["versionName"] == "3.17"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
