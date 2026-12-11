@@ -47,7 +47,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  Channel selected; boolean energySaver=false; final HashMap<String,View> tiles=new HashMap<>();
  int generation=0,retries=0,themeIndex=0; volatile boolean foreground=false; boolean otherLanguages=false,allLanguages=true,firstRefresh=true;
  long lastErrorRefresh=0; Runnable retryTask,timeoutTask,stablePlaybackReset;
- TextView signalOverlay,playingTitleOverlay; Button radioStopButton; Runnable titleHideTask; boolean autoPip=true; android.webkit.WebView maussanWeb; static final String MAUSSAN_URL="https://maussantelevision.com/tv-en-vivo/"; String maussanVideoId="zb9trM0YERc"; Button languageButton,countryButton,categoryButton,cityButton,searchButton; String selectedCity="Todos"; final Handler searchHandler=new Handler(Looper.getMainLooper()); Runnable searchUpdateTask;
+ TextView signalOverlay,playingTitleOverlay; Button radioStopButton; Runnable titleHideTask; boolean autoPip=true; int aboutLogoTapCount=0; long aboutLogoLastTap=0; android.webkit.WebView maussanWeb; static final String MAUSSAN_URL="https://maussantelevision.com/tv-en-vivo/"; String maussanVideoId="zb9trM0YERc"; Button languageButton,countryButton,categoryButton,cityButton,searchButton; String selectedCity="Todos"; final Handler searchHandler=new Handler(Looper.getMainLooper()); Runnable searchUpdateTask;
  final int[][] colors={{0xff0b1525,0xff172c46,0xff294c75},{0xff101114,0xff202329,0xff444850},{0xff0d201c,0xff183a30,0xff28684e},{0xff1b1329,0xff302243,0xff60457f},{0xff241418,0xff3e242c,0xff743c4a},{0xff1b2634,0xff32445b,0xff516c8b},{0xff0a1824,0xff133b4b,0xff237b90},{0xff17191f,0xff35313c,0xff8a5c9d},{0xff211c13,0xff3b3021,0xff87613a},{0xff121e20,0xff274244,0xff497c73},{0xff151828,0xff25345b,0xff4c72ad},{0xff222029,0xff3a2f42,0xff865d75},{0xff100c20,0xff211b36,0xff7545a6},{0xff091823,0xff183341,0xff207b99},{0xff170f13,0xff34232c,0xffa34c76},{0xff171209,0xff30251b,0xff95652c},{0xff111318,0xff282b32,0xffd5ad62},{0xffeef2f7,0xffdce5ef,0xff245a9b},{0xff0c211b,0xff174238,0xff45c49a},{0xff0b1730,0xff1c376b,0xff4e91ff}};
  final String[] themeNames={"Azul marino","Negro elegante","Verde petróleo","Violeta oscuro","Rojo vino","Gris azulado","Azul turquesa","Grafito y lavanda","Café y ámbar","Jade y grafito","Azul índigo","Ciruela y rosa","Premium violeta y oro","Premium océano","Premium rubí","Premium ámbar","Negro titanio y oro","Marfil y azul","Esmeralda premium","Cobalto eléctrico"};
  static final ThreadLocal<java.text.Collator> SPANISH_COLLATOR=new ThreadLocal<java.text.Collator>(){@Override protected java.text.Collator initialValue(){java.text.Collator c=java.text.Collator.getInstance(new Locale("es","MX"));c.setStrength(java.text.Collator.PRIMARY);return c;}};
@@ -238,11 +238,31 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  }
  void showThemePicker(boolean premium){int from=premium?12:0,to=premium?colors.length:12;String[] options=Arrays.copyOfRange(themeNames,from,to);int selectedIndex=themeIndex>=from&&themeIndex<to?themeIndex-from:-1;new AlertDialog.Builder(this).setTitle(premium?"COLORES PREMIUM":"COLORES BÁSICOS").setSingleChoiceItems(options,selectedIndex,(dialog,which)->{themeIndex=from+which;getPreferences(0).edit().putInt("theme",themeIndex).apply();applyTheme();dialog.dismiss();Toast.makeText(this,"Tema aplicado: "+themeNames[themeIndex],Toast.LENGTH_SHORT).show();}).setNegativeButton("Cerrar",null).show();}
  void applyTheme(){shell.setBackground(premiumBackground());retheme(shell);categorySignature="";refreshCategories();render();}
+ void privateToolsDialog(){
+  LinearLayout panel=vertical();panel.setPadding(dp(14),dp(8),dp(14),dp(10));
+  panel.addView(text("Herramientas de administración local. El acceso se abre con siete toques sobre el logotipo en Acerca de México TV.",12));
+  addXtreamMenuHeading(panel,"CUENTAS Y RESPALDOS");
+  addXtreamMenuButton(panel,"Administrar cuentas M3U / Xtream",()->xtreamMenu(),new AlertDialog[1]);
+  addXtreamMenuButton(panel,"Exportar respaldo cifrado",()->backupAccountsDialog(),new AlertDialog[1]);
+  addXtreamMenuButton(panel,"Importar respaldo cifrado",()->pickAccountsBackupImport(),new AlertDialog[1]);
+  addXtreamMenuHeading(panel,"DIAGNÓSTICO");
+  addXtreamMenuButton(panel,"Resumen de cuentas y catálogo",()->showPrivateToolsSummary(),new AlertDialog[1]);
+  if(xtActive!=null)addXtreamMenuButton(panel,"Diagnóstico de importación de la cuenta activa",()->showImportDiagnostic(),new AlertDialog[1]);
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("HERRAMIENTAS PRIVADAS").setView(panel).setNegativeButton("Cerrar",null).create();dialog.show();
+ }
+ void showPrivateToolsSummary(){
+  String active=xtActive==null?"Ninguna":xtActive.name+" ("+(xtActive.format.equals("m3u")?"M3U":"Xtream")+")";
+  String status=xtActive==null?"No hay una cuenta activa.":(xtBusy?"Actualizando: "+xtStage:(xtLast>0?"Última actualización: "+new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm",Locale.getDefault()).format(new Date(xtLast)):"Sin actualización confirmada"));
+  String message="Perfiles guardados: "+xtProfiles.size()+" de 20\nCuenta activa: "+active+"\n"+status;
+  if(xtActive!=null)message+="\nTV: "+xtLive.size()+"\nPelículas y series: "+xtVod.size()+"\nRadio: no se administra desde la cuenta Xtream.";
+  message+="\n\nLa fecha de alta, vencimiento y conexiones máximas solo se mostrarán si el proveedor las entrega. M3U normalmente no incluye esos datos. No se inventan ni se estiman.";
+  new AlertDialog.Builder(this).setTitle("Resumen privado").setMessage(message).setPositiveButton("Cerrar",null).show();
+ }
  void aboutDialog(){
   String version="Versión no disponible";int code=0;
   try{android.content.pm.PackageInfo pi=getPackageManager().getPackageInfo(getPackageName(),0);version=pi.versionName==null?"Versión no disponible":pi.versionName;code=Build.VERSION.SDK_INT>=28?(int)pi.getLongVersionCode():pi.versionCode;}catch(Exception ignored){}
   LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(dp(22),dp(24),dp(22),dp(24));card.setBackground(panel(accent(),bg(),18));
-  ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_mexico_tv);card.addView(logo,new LinearLayout.LayoutParams(dp(92),dp(92)));
+  ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_mexico_tv);logo.setFocusable(true);logo.setContentDescription("Logotipo de México TV");logo.setOnClickListener(v->{long now=android.os.SystemClock.elapsedRealtime();if(now-aboutLogoLastTap>1800)aboutLogoTapCount=0;aboutLogoLastTap=now;aboutLogoTapCount++;if(aboutLogoTapCount>=7){aboutLogoTapCount=0;new Handler(Looper.getMainLooper()).postDelayed(()->{if(!isFinishing()&&!isDestroyed())privateToolsDialog();},120);}});card.addView(logo,new LinearLayout.LayoutParams(dp(92),dp(92)));
   TextView brand=text("MÉXICO TV",28);brand.setGravity(Gravity.CENTER);brand.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(brand);
   TextView ver=text(("VERSIÓN "+version+" PREMIUM  •  2026").toUpperCase(Locale.ROOT),14);ver.setGravity(Gravity.CENTER);ver.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(ver);
   TextView build=text("Código de versión: "+code,12);build.setGravity(Gravity.CENTER);card.addView(build);
