@@ -520,7 +520,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  void loadOpenLiveCatalog(){
   long now=System.currentTimeMillis();
   // Una fuente caída no debe impedir reintentar las demás durante seis horas.
-  ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();ArrayList<String> completedFeedKeys=new ArrayList<>();boolean anyFeedLoaded=false,allFeedsSucceeded=true;
+  ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();ArrayList<String> completedFeedKeys=new ArrayList<>();boolean allFeedsSucceeded=true;
   // El merge final en UI elimina duplicados contra el resto de catálogos sin leer listas mutables desde este hilo.
   String[][] feeds={
    {NEXONIC_VERIFIED,"Nexonic IPTV","other","","","tv_nexonic"},
@@ -540,7 +540,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    if(additions.size()>=MAX_OPEN_LIVE_TOTAL){allFeedsSucceeded=false;break;}
    String feedKey="open_live_feed_updated_"+feed[5];long feedLast=getPreferences(0).getLong(feedKey,0L);
    if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L)continue;
-   try{ArrayList<Entry> entries=readPlaylist(feed[0],MAX_OPEN_LIVE_PER_FEED);anyFeedLoaded=true;completedFeedKeys.add(feedKey);for(Entry e:entries){if(additions.size()>=MAX_OPEN_LIVE_TOTAL)break;String key=canonicalChannelUrl(e.url);if(!seen.add(key))continue;String co=feed[3].isEmpty()?originCode(e.id):feed[3];String group=feed[4].isEmpty()?groupName(e.group):feed[4];if(group.equals("Otros")||group.equals("General"))group=groupName(e.name);if(group.equals("Otros"))group="General";if(!feed[4].isEmpty())group=feed[4];String lang=co.equals("mx")?"es":feed[2];additions.add(new Channel(e.name,e.url,group,co,"live",lang,feed[1]+" · Catálogo gratuito",""));}}catch(Exception ignored){allFeedsSucceeded=false;}
+   try{ArrayList<Entry> entries=readPlaylist(feed[0],MAX_OPEN_LIVE_PER_FEED);completedFeedKeys.add(feedKey);for(Entry e:entries){if(additions.size()>=MAX_OPEN_LIVE_TOTAL)break;String key=canonicalChannelUrl(e.url);if(!seen.add(key))continue;String co=feed[3].isEmpty()?originCode(e.id):feed[3];String group=feed[4].isEmpty()?groupName(e.group):feed[4];if(group.equals("Otros")||group.equals("General"))group=groupName(e.name);if(group.equals("Otros"))group="General";if(!feed[4].isEmpty())group=feed[4];String lang=co.equals("mx")?"es":feed[2];additions.add(new Channel(e.name,e.url,group,co,"live",lang,feed[1]+" · Catálogo gratuito",""));}}catch(Exception ignored){allFeedsSucceeded=false;}
   }
   final boolean allLiveFeedsSucceeded=allFeedsSucceeded;final ArrayList<String> liveFeedKeys=new ArrayList<>(completedFeedKeys);
   if(additions.isEmpty()){if(!liveFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:liveFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allLiveFeedsSucceeded)stamp.putLong("open_live_updated",System.currentTimeMillis()).putInt("open_live_schema",3);stamp.apply();}return;}
