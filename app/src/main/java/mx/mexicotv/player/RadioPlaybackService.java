@@ -78,7 +78,7 @@ public final class RadioPlaybackService extends MediaSessionService {
     .setReadTimeoutMs(30000)
     .setAllowCrossProtocolRedirects(true);
   DefaultLoadControl loadControl=new DefaultLoadControl.Builder()
-    .setBufferDurationsMs(20000,60000,4000,8000)
+    .setBufferDurationsMs(8000,30000,1500,3000)
     .setPrioritizeTimeOverSizeThresholds(true)
     .build();
   player=new ExoPlayer.Builder(this)
@@ -87,6 +87,7 @@ public final class RadioPlaybackService extends MediaSessionService {
     .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http))
     .build();
   player.setAudioAttributes(audio,true);
+  player.setHandleAudioBecomingNoisy(true);
   player.addListener(new Player.Listener(){
    @Override public void onPlaybackStateChanged(int state){
     if(state==Player.STATE_BUFFERING){if(bufferingSinceMs==0L)bufferingSinceMs=SystemClock.elapsedRealtime();}
@@ -135,7 +136,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    getSharedPreferences(PREFS,MODE_PRIVATE).edit().clear().putBoolean("playing",false).apply();
    cancelRetry();
    retryCount=0;
-   if(player!=null)player.stop();
+   if(player!=null){try{player.stop();player.clearMediaItems();}catch(RuntimeException ignored){}}
    pauseAllPlayersAndStopSelf();
    return START_NOT_STICKY;
   }
@@ -171,7 +172,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  private void startRadio(String url,String title,boolean resetRetries){
   if(player==null||!desiredPlaying)return;
   cancelRetry();
-  if(player!=null)player.stop();
+  try{player.stop();}catch(RuntimeException ignored){}
   bufferingSinceMs=0L;
   readyButStoppedSinceMs=0L;
   if(resetRetries)retryCount=0;
@@ -185,14 +186,14 @@ public final class RadioPlaybackService extends MediaSessionService {
   handler.post(()->{
    if(player!=null&&desiredPlaying&&token==resolveGeneration)player.setPlayWhenReady(true);
   });
-  resolver.execute(()->{
+  try{resolver.execute(()->{
    ResolvedStream resolved;
    try{resolved=resolvePlaylist(url);}catch(Exception e){resolved=new ResolvedStream(url,false);}
    final ResolvedStream result=resolved;
    handler.post(()->{
     if(player!=null&&desiredPlaying&&token==resolveGeneration)playResolved(result.url,stationTitle,result.hls,token);
    });
-  });
+  });}catch(java.util.concurrent.RejectedExecutionException error){scheduleRetry("resolver_unavailable");}
  }
  private boolean isPlaylistReference(String url){
   String path=android.net.Uri.parse(url).getPath();
@@ -296,7 +297,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   resolveGeneration++;
   resolver.shutdownNow();
   if(session!=null){session.release();session=null;}
-  if(player!=null){player.release();player=null;}
+  if(player!=null){try{player.release();}catch(RuntimeException ignored){}player=null;}
   super.onDestroy();
  }
 }
