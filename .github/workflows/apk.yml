@@ -48,6 +48,7 @@ jobs:
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
+          assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
@@ -91,7 +92,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 63 and item["versionName"] == "3.15"
+          assert item["versionCode"] == 64 and item["versionName"] == "3.15"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
