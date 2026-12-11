@@ -86,7 +86,6 @@ public final class RadioPlaybackService extends MediaSessionService {
   if(retryCount>=5)return;
   retryCount++;
   long delay=Math.min(30000L,3000L*(1L<<(retryCount-1)));
-  acquireCpuLock();
   retryTask=()->{retryTask=null;if(player!=null){player.prepare();player.play();}};
   retryHandler.postDelayed(retryTask,delay);
  }
