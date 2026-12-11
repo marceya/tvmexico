@@ -38,15 +38,20 @@ jobs:
           assert "RadioPlaybackService" in main + manifest
           service = Path("app/src/main/java/mx/mexicotv/player/RadioPlaybackService.java").read_text()
           assert "MediaSessionService" in service and "PARTIAL_WAKE_LOCK" in service
+          assert "super.onStartCommand(intent,flags,startId)" in service
           assert "onPlayerError" in service and "retryCount>=5" in service
           assert 'reconexión "+attempt+"/5' in main and "setBufferDurationsMs(15000,45000,2500,6000)" in main
           assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
-          assert "MAX_OPEN_LIVE_PER_FEED=6000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
+          assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=6000" in main
+          assert "MAX_OPEN_VOD_TOTAL=25000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
           assert "BB_CANALES_M3U,6000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
-          assert "movies.length()>8000000" in main and "raw.length()>8000000" in main
+          assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
+          assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
+          assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
+          assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
           assert "versionCode 63" in gradle and "versionName '3.14'" in gradle
           print("México TV 3.14: catálogo unificado, radio en segundo plano sin solicitud de permiso, restauración de reproducción y versión: OK")
           PY
@@ -72,6 +77,8 @@ jobs:
           printf 'MEXICOTV_KEYSTORE_PATH=%s\nMEXICOTV_KEYSTORE_PASSWORD=%s\nMEXICOTV_CERT_SHA256=%s\n' "$RUNNER_TEMP/mexicotv-release.p12" "$KEY_PASSWORD" "$CERT_SHA256" >> "$GITHUB_ENV"
       - name: Compilar APK Premium
         run: gradle :app:assembleRelease --no-daemon
+      - name: Pruebas Android y análisis estático
+        run: gradle :app:testReleaseUnitTest :app:lintRelease --no-daemon
       - name: Verificar firma, version y peso
         shell: bash
         run: |
@@ -120,8 +127,8 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"
 
-# Mexico TV 3.14: versionName/versionCode y huella SHA-256 verificados antes de publicar el artefacto.
+# Mexico TV 3.15: revisión de radio, catálogo progresivo, caché ampliada y análisis estático.
 # Build after catalog consolidation: all public TV/VOD feeds remain in the unified catalog; test-signed if permanent key is unavailable.
-# 3.14: foreground radio MediaSession, background reconnection, expanded public playlist ingestion and progressive catalog rendering.
+# 3.15: call through MediaSessionService lifecycle, independent feed retries, M3U metadata parsing, extensionless streams, and cache limits.
 
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
