@@ -13,8 +13,6 @@ public final class M3uReaderTest {
   String body="\uFEFF#EXTM3U\n#EXTINF:-1 tvg-name=\"News\" group-title=\"News, local\",News One\nhttps://example.invalid/live/a/b/123.ts\n#EXTINF:-1 tvg-name=\"Movie\",Movie One\n#EXTGRP:Movies\nmedia/movie.mp4\n#EXTINF:-1,Extensionless\nhttps://example.invalid/live/a/b/124\n";
   check(M3uReader.title("#EXTINF:-1 tvg-name='Alt Name' group-title='News, local',Channel, One").equals("Channel, One"),"Quoted commas in channel title");
   check(M3uReader.attr("#EXTINF:-1 tvg-name='Alt Name' group-title='News, local',Channel",M3uReader.GROUP).equals("News, local"),"Single-quoted group metadata");
-  check(M3uReader.title("#EXTINF:-1 tvg-name='Alt Name' group-title='News, local',Channel, One").equals("Channel, One"),"Quoted commas in channel title");
-  check(M3uReader.attr("#EXTINF:-1 tvg-name='Alt Name' group-title='News, local',Channel",M3uReader.GROUP).equals("News, local"),"Single-quoted group metadata");
   List<String> entries=new ArrayList<>();M3uReader.Sink collect=(n,g,u,h)->entries.add(n+"|"+g+"|"+u+"|"+h);
   HttpServer mock=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
   mock.createContext("/get.php",e->{ByteArrayOutputStream b=new ByteArrayOutputStream();try(GZIPOutputStream zip=new GZIPOutputStream(b)){zip.write(body.getBytes(StandardCharsets.UTF_8));}byte[] bytes=b.toByteArray();e.getResponseHeaders().set("Content-Encoding","gzip");e.sendResponseHeaders(200,bytes.length);e.getResponseBody().write(bytes);e.close();});
