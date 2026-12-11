@@ -47,6 +47,7 @@ jobs:
           assert "MediaSessionService" in service and "setWakeMode(C.WAKE_MODE_NETWORK)" in service
           assert "super.onStartCommand(intent,flags,startId)" in service and "stablePlaybackReset" in service
           assert "validStreamUrl(savedUrl)" in service and "startRadio(savedUrl,savedTitle)" in service
+          assert "authorized(intent)" in service and "EXTRA_AUTH_TOKEN" in service and "radioServiceToken()" in main
           assert 'getBoolean("playing",false)' in service and 'putBoolean("playing",false)' in service
           assert "PowerManager.WakeLock" not in service
           assert "sameLocalDevice" in dlna and "readBounded(in,524288)" in dlna and "setInstanceFollowRedirects(false)" in dlna
@@ -61,6 +62,7 @@ jobs:
           assert "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
           assert 'SuppressLint("RestrictedApi")' in main and "persistFavorites(){getPreferences(0).edit().putStringSet(\"favorites\",new HashSet<>(favorites)).apply();}" in main
           assert "Build.VERSION.SDK_INT>=33&&selected!=null" in main
+          assert "setOrientation(1)" not in main and "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
           assert "Single-quoted tvg-id" in m3u_test
           assert 'reconexión "+attempt+"/5' in main and "setBufferDurationsMs(15000,45000,2500,6000)" in main
           assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
