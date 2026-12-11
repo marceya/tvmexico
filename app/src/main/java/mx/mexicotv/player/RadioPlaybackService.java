@@ -37,6 +37,7 @@ import java.util.concurrent.Executors;
 public final class RadioPlaybackService extends MediaSessionService {
  public static final String ACTION_PLAY="mx.mexicotv.player.action.PLAY_RADIO";
  public static final String ACTION_STOP="mx.mexicotv.player.action.STOP_RADIO";
+ public static final String ACTION_RESUME="mx.mexicotv.player.action.RESUME_RADIO";
  public static final String EXTRA_URL="radio_url";
  public static final String EXTRA_TITLE="radio_title";
  public static final String EXTRA_AUTH_TOKEN="auth_token";
@@ -165,7 +166,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    return baseResult;
   }
   String action=intent.getAction();
-  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action))&&!authorized(intent))return START_NOT_STICKY;
+  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action)||ACTION_RESUME.equals(action))&&!authorized(intent))return START_NOT_STICKY;
   if(ACTION_STOP.equals(action)){
    desiredPlaying=false;
    resolveGeneration++;
@@ -176,7 +177,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    pauseAllPlayersAndStopSelf();
    return START_NOT_STICKY;
   }
-  if(ACTION_PLAY.equals(action)){
+  if(ACTION_RESUME.equals(action)){\n   String savedUrl=getSharedPreferences(PREFS,MODE_PRIVATE).getString("url",intent.getStringExtra(EXTRA_URL));\n   String savedTitle=getSharedPreferences(PREFS,MODE_PRIVATE).getString("title",intent.getStringExtra(EXTRA_TITLE));\n   if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("playing",false)||!validStreamUrl(savedUrl))return START_NOT_STICKY;\n   desiredPlaying=true;ensureRadioForegroundNotification();\n   if(player==null||player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED||player.getPlayerError()!=null)startRadio(savedUrl,savedTitle,false);\n   else if(!player.getPlayWhenReady())player.play();\n   return START_STICKY;\n  }\n  if(ACTION_PLAY.equals(action)){
    String url=intent.getStringExtra(EXTRA_URL),title=intent.getStringExtra(EXTRA_TITLE);
    if(!validStreamUrl(url))return START_NOT_STICKY;
    desiredPlaying=true;
