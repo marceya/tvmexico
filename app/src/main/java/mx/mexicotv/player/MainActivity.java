@@ -80,7 +80,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  @Override public void onCreate(Bundle b){
   super.onCreate(b);
   trimOversizedCatalogCaches();restoreUnifiedPublicSources();
-  autoNext=getPreferences(0).getBoolean("auto_next",false);autoPip=getPreferences(0).getBoolean("auto_pip",true);energySaver=getPreferences(0).getBoolean("energy_saver",false);
+  autoNext=getPreferences(0).getBoolean("auto_next",false);autoPip=getPreferences(0).getBoolean("auto_pip",true);energySaver=getPreferences(0).getBoolean("energy_saver",false);allLanguages=getPreferences(0).getBoolean("all_languages",true);otherLanguages=getPreferences(0).getBoolean("other_languages",false);
   themeIndex=Math.max(0,Math.min(colors.length-1,getPreferences(0).getInt("theme",12)));if(!getPreferences(0).getBoolean("premium_theme_initialized",false)){themeIndex=12;getPreferences(0).edit().putInt("theme",themeIndex).putBoolean("premium_theme_initialized",true).apply();}
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   favorites.addAll(getPreferences(0).getStringSet("favorites",Collections.emptySet()));readXtream();
