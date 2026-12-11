@@ -490,7 +490,7 @@ String groupName(String raw){
  boolean hideFailed=false;
  static final long REFRESH_MS=3*60*60*1000L, FAILURE_MS=30*60*1000L;
  void trimOversizedCatalogCaches(){
-  try{android.content.SharedPreferences prefs=getPreferences(0);String live=prefs.getString("open_live_catalog",""),movies=prefs.getString("open_vod_catalog","");android.content.SharedPreferences.Editor edit=prefs.edit();boolean changed=false;if(live.length()>24000000){edit.remove("open_live_catalog");changed=true;}if(movies.length()>24000000){edit.remove("open_vod_catalog");changed=true;}if(changed)edit.apply();}catch(RuntimeException ignored){}
+  try{android.content.SharedPreferences prefs=getPreferences(0);String live=prefs.getString("open_live_catalog",""),movies=prefs.getString("open_vod_catalog","");android.content.SharedPreferences.Editor edit=prefs.edit();boolean changed=false,liveTooBig=false,vodTooBig=false;if(live.length()>24000000){edit.remove("open_live_catalog").remove("open_live_updated");liveTooBig=true;changed=true;}if(movies.length()>24000000){edit.remove("open_vod_catalog").remove("open_vod_updated");vodTooBig=true;changed=true;}if(liveTooBig||vodTooBig)for(String key:prefs.getAll().keySet()){if(liveTooBig&&key.startsWith("open_live_feed_updated_"))edit.remove(key);if(vodTooBig&&key.startsWith("open_vod_feed_updated_"))edit.remove(key);}if(changed)edit.apply();}catch(RuntimeException ignored){}
  }
  void clearLegacyVoice(){for(String name:new String[]{"whisper-tiny-q5_1.bin","whisper-tiny.part"})new File(getFilesDir(),name).delete();getPreferences(0).edit().remove("cc_mode").remove("cc_enabled").apply();}
  static final String FREE_TV_MX="https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_mexico.m3u8";
