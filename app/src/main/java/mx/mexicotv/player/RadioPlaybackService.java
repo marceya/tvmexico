@@ -1,7 +1,6 @@
 package mx.mexicotv.player;
 
 import android.content.Intent;
-import android.os.PowerManager;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.media3.common.PlaybackException;
@@ -24,7 +23,6 @@ public final class RadioPlaybackService extends MediaSessionService {
  public static final String EXTRA_TITLE="radio_title";
  private ExoPlayer player;
  private MediaSession session;
- private PowerManager.WakeLock wakeLock;
  private final Handler retryHandler=new Handler(Looper.getMainLooper());
  private int retryCount=0;
  private Runnable retryTask;
@@ -33,18 +31,17 @@ public final class RadioPlaybackService extends MediaSessionService {
  @Override public void onCreate(){
   super.onCreate();
   AudioAttributes audio=new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build();
-  player=new ExoPlayer.Builder(this).build();
+  // ExoPlayer administra CPU + Wi-Fi locks solo mientras reproduce o mantiene el búfer.
+  player=new ExoPlayer.Builder(this).setWakeMode(C.WAKE_MODE_NETWORK).build();
   player.setAudioAttributes(audio,true);
   player.addListener(new Player.Listener(){
    @Override public void onIsPlayingChanged(boolean playing){
     if(playing){
-     acquireCpuLock();
      if(stablePlaybackReset!=null)retryHandler.removeCallbacks(stablePlaybackReset);
      stablePlaybackReset=()->{if(player!=null&&player.isPlaying())retryCount=0;};
      retryHandler.postDelayed(stablePlaybackReset,30000L);
     }else{
      if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
-     if(retryTask==null)releaseCpuLock();
     }
    }
    @Override public void onPlaybackStateChanged(int state){
@@ -65,7 +62,6 @@ public final class RadioPlaybackService extends MediaSessionService {
    if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
    retryCount=5;
    if(player!=null)player.stop();
-   releaseCpuLock();
    pauseAllPlayersAndStopSelf();
    return START_NOT_STICKY;
   }
@@ -87,23 +83,16 @@ public final class RadioPlaybackService extends MediaSessionService {
  }
  private void scheduleRetry(){
   if(player==null||retryTask!=null)return;
-  if(retryCount>=5){releaseCpuLock();return;}
+  if(retryCount>=5)return;
   retryCount++;
   long delay=Math.min(30000L,3000L*(1L<<(retryCount-1)));
   acquireCpuLock();
   retryTask=()->{retryTask=null;if(player!=null){player.prepare();player.play();}};
   retryHandler.postDelayed(retryTask,delay);
  }
- private void acquireCpuLock(){
-  if(wakeLock!=null&&wakeLock.isHeld())return;
-  PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);
-  if(pm!=null){wakeLock=pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"MexicoTV:RadioPlayback");wakeLock.setReferenceCounted(false);wakeLock.acquire();}
- }
- private void releaseCpuLock(){if(wakeLock!=null&&wakeLock.isHeld())wakeLock.release();}
  @Override public void onDestroy(){
   if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
   if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
-  releaseCpuLock();
   if(session!=null){session.release();session=null;}
   if(player!=null){player.release();player=null;}
   super.onDestroy();
