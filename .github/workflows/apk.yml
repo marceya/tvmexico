@@ -61,6 +61,8 @@ jobs:
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "iptv_country_updated_" in main and "iptv_channel_meta_cache" in main
+          assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
+          assert "edit.remove(key)" in main and "MAX_OPEN_VOD_TOTAL=35000" in main
           assert "famelack_tv_updated" in main and "official_catalog_updated" in main and "vod_catalog_updated" in main
           assert "readPlaylist(source,maxEntries,8000,10000)" in main
           assert "readPlaylist(\"https://iptv-org.github.io/iptv/countries/\"+co+\".m3u\",12000,4000,6000)" in main
@@ -78,6 +80,7 @@ jobs:
           assert "kind.equals(\"radio\")?isPlayableAudio(c):directMedia(url)" in main
           assert "releaseResources(false)" in main and "releaseResources(true)" in main
           assert "FLAG_KEEP_SCREEN_ON" not in main and "updateKeepScreenOn()" in main
+          assert "video.setKeepScreenOn(keep)" in main
           assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
           assert "Leer catálogos persistidos en segundo plano" in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
@@ -166,6 +169,7 @@ jobs:
 # Cache entries are stamped only after a successful local commit; failed sources retry independently.
 # The foreground radio service can restore its last station after an OS process restart.
 # Screen wake is limited to active video; radio and Home do not keep the display awake.
+# Full user-data export is still a separate required safety feature before test-signed upgrades.
 # Public M3U items are parsed by quoted attributes and grouped into live/movie/series sections.
 # IPTV-org metadata and country feeds are cached to avoid repeated full catalog downloads.
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
