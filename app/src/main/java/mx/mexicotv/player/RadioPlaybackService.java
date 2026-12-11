@@ -37,10 +37,12 @@ public final class RadioPlaybackService extends MediaSessionService {
   player.addListener(new Player.Listener(){
    @Override public void onIsPlayingChanged(boolean playing){
     if(playing){
+     getSharedPreferences("radio_playback",MODE_PRIVATE).edit().putBoolean("playing",true).apply();
      if(stablePlaybackReset!=null)retryHandler.removeCallbacks(stablePlaybackReset);
      stablePlaybackReset=()->{if(player!=null&&player.isPlaying())retryCount=0;};
      retryHandler.postDelayed(stablePlaybackReset,30000L);
     }else{
+     if(player!=null&&!player.getPlayWhenReady())getSharedPreferences("radio_playback",MODE_PRIVATE).edit().putBoolean("playing",false).apply();
      if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
     }
    }
@@ -58,7 +60,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   int baseResult=super.onStartCommand(intent,flags,startId);
   if(intent==null){
    String savedUrl=getSharedPreferences("radio_playback",MODE_PRIVATE).getString("url",""),savedTitle=getSharedPreferences("radio_playback",MODE_PRIVATE).getString("title","Radio");
-   if(validStreamUrl(savedUrl)){startRadio(savedUrl,savedTitle);return START_STICKY;}
+   if(validStreamUrl(savedUrl)&&getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false)){startRadio(savedUrl,savedTitle);return START_STICKY;}
    return baseResult;
   }
   String action=intent.getAction();
@@ -73,7 +75,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   if(ACTION_PLAY.equals(action)){
    String url=intent.getStringExtra(EXTRA_URL),title=intent.getStringExtra(EXTRA_TITLE);
    if(!validStreamUrl(url))return START_NOT_STICKY;
-   getSharedPreferences("radio_playback",MODE_PRIVATE).edit().putString("url",url).putString("title",title==null?"Radio":title).apply();
+   getSharedPreferences("radio_playback",MODE_PRIVATE).edit().putString("url",url).putString("title",title==null?"Radio":title).putBoolean("playing",true).apply();
    startRadio(url,title);
    return START_STICKY;
   }
