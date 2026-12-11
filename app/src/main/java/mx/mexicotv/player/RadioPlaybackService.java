@@ -78,6 +78,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    String lower=path==null?"":path.toLowerCase(Locale.ROOT);
    if(lower.endsWith(".m3u8")||lower.endsWith(".m3u"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
    if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
+   if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
    retryCount=0;
    player.setMediaItem(item.build());player.prepare();player.play();
    return START_STICKY;
