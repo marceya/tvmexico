@@ -177,7 +177,15 @@ public final class RadioPlaybackService extends MediaSessionService {
    pauseAllPlayersAndStopSelf();
    return START_NOT_STICKY;
   }
-  if(ACTION_RESUME.equals(action)){\n   String savedUrl=getSharedPreferences(PREFS,MODE_PRIVATE).getString("url",intent.getStringExtra(EXTRA_URL));\n   String savedTitle=getSharedPreferences(PREFS,MODE_PRIVATE).getString("title",intent.getStringExtra(EXTRA_TITLE));\n   if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("playing",false)||!validStreamUrl(savedUrl))return START_NOT_STICKY;\n   desiredPlaying=true;ensureRadioForegroundNotification();\n   if(player==null||player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED||player.getPlayerError()!=null)startRadio(savedUrl,savedTitle,false);\n   else if(!player.getPlayWhenReady())player.play();\n   return START_STICKY;\n  }\n  if(ACTION_PLAY.equals(action)){
+  if(ACTION_RESUME.equals(action)){
+   String savedUrl=getSharedPreferences(PREFS,MODE_PRIVATE).getString("url",intent.getStringExtra(EXTRA_URL));
+   String savedTitle=getSharedPreferences(PREFS,MODE_PRIVATE).getString("title",intent.getStringExtra(EXTRA_TITLE));
+   if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("playing",false)||!validStreamUrl(savedUrl))return START_NOT_STICKY;
+   desiredPlaying=true;ensureRadioForegroundNotification();
+   if(player==null||player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED||player.getPlayerError()!=null)startRadio(savedUrl,savedTitle,false);
+   else if(!player.getPlayWhenReady())player.play();
+   return START_STICKY;
+  }\n  if(ACTION_PLAY.equals(action)){
    String url=intent.getStringExtra(EXTRA_URL),title=intent.getStringExtra(EXTRA_TITLE);
    if(!validStreamUrl(url))return START_NOT_STICKY;
    desiredPlaying=true;
