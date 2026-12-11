@@ -15,6 +15,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.SecretKeyFactory;
 import org.json.*;
 
+@androidx.media3.common.util.UnstableApi
 final class Xtream {
  static final String ALIAS="MexicoTV_Xtream_v1", PREF="xtream_encrypted";
  static final int MAX_ITEMS=100000, MAX_BYTES=24*1024*1024;
