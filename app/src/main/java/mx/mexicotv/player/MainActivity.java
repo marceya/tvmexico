@@ -437,7 +437,7 @@ String groupName(String raw){
    if(incoming.isEmpty())return;
    if(mediaType.equals("tv")){
     publishLive(incoming,"Famelack México · catálogo TV actualizado",false,Collections.singleton("mx"));
-    runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();getPreferences(0).edit().putLong(updatedKey,System.currentTimeMillis()).apply();});
+    runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong(updatedKey,System.currentTimeMillis()).apply();});});
    }else{
     runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel item:radioChannels)merged.putIfAbsent(canonicalChannelUrl(item.url),item);for(Channel item:incoming)merged.putIfAbsent(canonicalChannelUrl(item.url),item);radioChannels.clear();radioChannels.addAll(merged.values());
      try{org.json.JSONArray saved=new org.json.JSONArray();for(Channel item:radioChannels){org.json.JSONObject entry=new org.json.JSONObject();entry.put("name",item.name);entry.put("url",item.url);entry.put("category",item.category);entry.put("country",item.country);entry.put("language",item.language);saved.put(entry);}getPreferences(0).edit().putString("tdt_radio_catalog",saved.toString()).putLong(updatedKey,System.currentTimeMillis()).apply();}catch(Exception ignored){}
@@ -467,9 +467,9 @@ String groupName(String raw){
     if(group.equals("Otros"))group="General";
     additions.add(new Channel(e.name,e.url,group,"mx","live","es","IPTV-org México · Fuente gratuita",""));
    }
-   if(additions.isEmpty()){runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});return true;}
+   if(additions.isEmpty()){runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});});return true;}
    publishLive(additions,"IPTV-org México · catálogo actualizado",false,Collections.singleton("mx"));
-   runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});
+   runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});});
    return true;
   }catch(Exception ignored){return false;}
  }
@@ -481,7 +481,7 @@ String groupName(String raw){
   ArrayList<Channel> batch=new ArrayList<>();HashSet<String> updated=new HashSet<>();int n=0;boolean complete=true;
   ArrayList<String> prioritized=new ArrayList<>(Arrays.asList(countryCodes));prioritized.remove("mx");prioritized.add(0,"mx");for(String co:prioritized){if(closing)return false;if(!foreground){complete=false;break;}if(co.length()!=2)continue;String countryKey="iptv_country_updated_"+co;long countryLast=getPreferences(0).getLong(countryKey,0L);if(!forceCatalogRefresh&&countryLast>0&&countryNow-countryLast<24L*60L*60L*1000L)continue;try{ArrayList<Entry> entries=readPlaylist("https://iptv-org.github.io/iptv/countries/"+co+".m3u",12000,4000,6000);if(entries.isEmpty()){complete=false;continue;}for(Entry e:entries){if("!".equals(meta.get(e.id)))continue;batch.add(new Channel(e.name,e.url,channelGroup(e,meta),co,"live",urls.contains(e.url)?"es":"other","",""));}for(Channel item:spanish)if(item.country.equals(co))batch.add(item);updated.add(co);completedCountryKeys.add(countryKey);if(co.equals("mx")||++n%5==0){publishLive(batch,"Actualizando países",false,updated);batch.clear();updated.clear();}}catch(Exception ignored){complete=false;}}
   if(!batch.isEmpty())publishLive(batch,"Catálogo internacional actualizado",false,updated);
-  if(!completedCountryKeys.isEmpty()){final ArrayList<String> keys=new ArrayList<>(completedCountryKeys);runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:keys)stamp.putLong(key,System.currentTimeMillis());stamp.apply();});}
+  if(!completedCountryKeys.isEmpty()){final ArrayList<String> keys=new ArrayList<>(completedCountryKeys);runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(closing||destroyed)return;android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:keys)stamp.putLong(key,System.currentTimeMillis());stamp.apply();});});}
   return complete;
  }
  final ArrayList<Channel> officialChannels=new ArrayList<>();
