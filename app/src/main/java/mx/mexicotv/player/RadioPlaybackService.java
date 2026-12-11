@@ -56,9 +56,14 @@ public final class RadioPlaybackService extends MediaSessionService {
   // MediaSessionService must receive every start intent so it can manage media-button
   // events, crash recovery and the foreground media notification lifecycle.
   int baseResult=super.onStartCommand(intent,flags,startId);
-  if(intent==null)return baseResult;
+  if(intent==null){
+   String savedUrl=getSharedPreferences("radio_playback",MODE_PRIVATE).getString("url",""),savedTitle=getSharedPreferences("radio_playback",MODE_PRIVATE).getString("title","Radio");
+   if(validStreamUrl(savedUrl)){startRadio(savedUrl,savedTitle);return START_STICKY;}
+   return baseResult;
+  }
   String action=intent.getAction();
   if(ACTION_STOP.equals(action)){
+   getSharedPreferences("radio_playback",MODE_PRIVATE).edit().clear().apply();
    if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
    retryCount=5;
    if(player!=null)player.stop();
@@ -67,19 +72,22 @@ public final class RadioPlaybackService extends MediaSessionService {
   }
   if(ACTION_PLAY.equals(action)){
    String url=intent.getStringExtra(EXTRA_URL),title=intent.getStringExtra(EXTRA_TITLE);
-   if(url==null||!(url.startsWith("https://")||url.startsWith("http://")))return START_NOT_STICKY;
-   MediaMetadata metadata=new MediaMetadata.Builder().setTitle(title==null?"Radio":title).setArtist("México TV · Radio").build();
-   MediaItem.Builder item=new MediaItem.Builder().setUri(url).setMediaMetadata(metadata);
-   String path=android.net.Uri.parse(url).getPath();
-   String lower=path==null?"":path.toLowerCase(Locale.ROOT);
-   if(lower.endsWith(".m3u8")||lower.endsWith(".m3u"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
-   if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
-   if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
-   retryCount=0;
-   player.setMediaItem(item.build());player.prepare();player.play();
+   if(!validStreamUrl(url))return START_NOT_STICKY;
+   getSharedPreferences("radio_playback",MODE_PRIVATE).edit().putString("url",url).putString("title",title==null?"Radio":title).apply();
+   startRadio(url,title);
    return START_STICKY;
   }
   return baseResult;
+ }
+ private boolean validStreamUrl(String url){try{android.net.Uri u=android.net.Uri.parse(url);String scheme=u.getScheme();return ("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme))&&u.getHost()!=null&&u.getUserInfo()==null;}catch(Exception e){return false;}}
+ private void startRadio(String url,String title){
+  MediaMetadata metadata=new MediaMetadata.Builder().setTitle(title==null?"Radio":title).setArtist("México TV · Radio").build();
+  MediaItem.Builder item=new MediaItem.Builder().setUri(url).setMediaMetadata(metadata);
+  String path=android.net.Uri.parse(url).getPath();String lower=path==null?"":path.toLowerCase(Locale.ROOT);
+  if(lower.endsWith(".m3u8")||lower.endsWith(".m3u"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
+  if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
+  if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
+  retryCount=0;player.setMediaItem(item.build());player.prepare();player.play();
  }
  private void scheduleRetry(){
   if(player==null||retryTask!=null)return;
