@@ -44,6 +44,7 @@ jobs:
           assert "MediaSessionService" in service and "setWakeMode(C.WAKE_MODE_NETWORK)" in service
           assert "super.onStartCommand(intent,flags,startId)" in service and "stablePlaybackReset" in service
           assert "validStreamUrl(savedUrl)" in service and "startRadio(savedUrl,savedTitle)" in service
+          assert 'getBoolean("playing",false)' in service and 'putBoolean("playing",false)' in service
           assert "PowerManager.WakeLock" not in service
           assert "sameLocalDevice" in dlna and "readBounded(in,524288)" in dlna and "setInstanceFollowRedirects(false)" in dlna
           assert "onPlayerError" in service and "retryCount>=5" in service
@@ -53,6 +54,7 @@ jobs:
           assert "Single-quoted tvg-id" in m3u_test
           assert 'reconexión "+attempt+"/5' in main and "setBufferDurationsMs(15000,45000,2500,6000)" in main
           assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
+          assert 'android:stopWithTask="false"' in manifest
           assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=6000" in main
           assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
           assert "BB_CANALES_M3U,6000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
@@ -75,6 +77,7 @@ jobs:
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
           assert "kind.equals(\"radio\")?isPlayableAudio(c):directMedia(url)" in main
           assert "releaseResources(false)" in main and "releaseResources(true)" in main
+          assert "FLAG_KEEP_SCREEN_ON" not in main and "updateKeepScreenOn()" in main
           assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
           assert "Leer catálogos persistidos en segundo plano" in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
@@ -162,6 +165,7 @@ jobs:
 
 # Cache entries are stamped only after a successful local commit; failed sources retry independently.
 # The foreground radio service can restore its last station after an OS process restart.
+# Screen wake is limited to active video; radio and Home do not keep the display awake.
 # Public M3U items are parsed by quoted attributes and grouped into live/movie/series sections.
 # IPTV-org metadata and country feeds are cached to avoid repeated full catalog downloads.
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
