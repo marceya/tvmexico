@@ -158,7 +158,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    String savedTitle=getSharedPreferences(PREFS,MODE_PRIVATE).getString("title","Radio");
    if(validStreamUrl(savedUrl)&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("playing",false)){
     desiredPlaying=true;
-    triggerNotificationUpdate();
+    ensureRadioForegroundNotification();
     startRadio(savedUrl,savedTitle,false);
     return START_STICKY;
    }
@@ -183,7 +183,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    getSharedPreferences(PREFS,MODE_PRIVATE).edit()
      .putString("url",url).putString("title",title==null?"Radio":title)
      .putBoolean("playing",true).putInt("retry_count",0).apply();
-   triggerNotificationUpdate();
+   ensureRadioForegroundNotification();
    startRadio(url,title,true);
    return START_STICKY;
   }
