@@ -64,6 +64,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    return baseResult;
   }
   String action=intent.getAction();
+  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action))&&!authorized(intent))return START_NOT_STICKY;
   if(ACTION_STOP.equals(action)){
    getSharedPreferences("radio_playback",MODE_PRIVATE).edit().clear().apply();
    if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
@@ -81,6 +82,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   }
   return baseResult;
  }
+ private boolean authorized(Intent intent){String expected=getSharedPreferences("radio_playback",MODE_PRIVATE).getString("service_token",""),supplied=intent.getStringExtra(EXTRA_AUTH_TOKEN);return !expected.isEmpty()&&expected.equals(supplied);}
  private boolean validStreamUrl(String url){try{android.net.Uri u=android.net.Uri.parse(url);String scheme=u.getScheme();return ("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme))&&u.getHost()!=null&&u.getUserInfo()==null;}catch(Exception e){return false;}}
  private void startRadio(String url,String title){
   MediaMetadata metadata=new MediaMetadata.Builder().setTitle(title==null?"Radio":title).setArtist("México TV · Radio").build();
