@@ -518,10 +518,9 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  };
 
  void loadOpenLiveCatalog(){
-  long last=getPreferences(0).getLong("open_live_updated",0L);int schema=getPreferences(0).getInt("open_live_schema",0);
-  // Al actualizar la app, volver a consultar las fuentes nuevas sin borrar el catálogo guardado.
-  if(!forceCatalogRefresh&&schema>=2&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
-  ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();boolean anyFeedLoaded=false;
+  long now=System.currentTimeMillis();
+  // Una fuente caída no debe impedir reintentar las demás durante seis horas.
+  ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();boolean anyFeedLoaded=false,allFeedsSucceeded=true;
   for(Channel c:channels)seen.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)seen.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)seen.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)seen.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)seen.add(canonicalChannelUrl(c.url));
   String[][] feeds={
    {NEXONIC_VERIFIED,"Nexonic IPTV","other","","","tv_nexonic"},
@@ -534,14 +533,16 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    {"https://iptv-org.github.io/iptv/categories/kids.m3u","IPTV-org · Infantil","other","","Infantil","tv_kids"},
    {"https://iptv-org.github.io/iptv/categories/animation.m3u","IPTV-org · Animación","other","","Animación","tv_animation"},
    {"https://www.tdtchannels.com/lists/tv.m3u8","TDTChannels · TV M3U8","es","","","tv_tdt"},
-   {"https://www.tdtchannels.com/lists/tv_mpd.m3u8","TDTChannels · TV M3U8 + MPD","es","","","tv_tdt"}
+   {"https://www.tdtchannels.com/lists/tv_mpd.m3u8","TDTChannels · TV M3U8 + MPD","es","","","tv_tdt_mpd"}
   };
   for(String[] feed:feeds){
-   if(closing||Thread.currentThread().isInterrupted()||additions.size()>=MAX_OPEN_LIVE_TOTAL)break;
-   
-   try{ArrayList<Entry> entries=readPlaylist(feed[0],MAX_OPEN_LIVE_PER_FEED);anyFeedLoaded=true;for(Entry e:entries){if(additions.size()>=MAX_OPEN_LIVE_TOTAL)break;String key=canonicalChannelUrl(e.url);if(!seen.add(key))continue;String co=feed[3].isEmpty()?originCode(e.id):feed[3];String group=feed[4].isEmpty()?groupName(e.group):feed[4];if(group.equals("Otros")||group.equals("General"))group=groupName(e.name);if(group.equals("Otros"))group="General";if(!feed[4].isEmpty())group=feed[4];String lang=co.equals("mx")?"es":feed[2];additions.add(new Channel(e.name,e.url,group,co,"live",lang,feed[1]+" · Catálogo gratuito",""));}}catch(Exception ignored){}
+   if(closing||Thread.currentThread().isInterrupted())break;
+   if(additions.size()>=MAX_OPEN_LIVE_TOTAL){allFeedsSucceeded=false;break;}
+   String feedKey="open_live_feed_updated_"+feed[5];long feedLast=getPreferences(0).getLong(feedKey,0L);
+   if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L)continue;
+   try{ArrayList<Entry> entries=readPlaylist(feed[0],MAX_OPEN_LIVE_PER_FEED);anyFeedLoaded=true;getPreferences(0).edit().putLong(feedKey,System.currentTimeMillis()).apply();for(Entry e:entries){if(additions.size()>=MAX_OPEN_LIVE_TOTAL)break;String key=canonicalChannelUrl(e.url);if(!seen.add(key))continue;String co=feed[3].isEmpty()?originCode(e.id):feed[3];String group=feed[4].isEmpty()?groupName(e.group):feed[4];if(group.equals("Otros")||group.equals("General"))group=groupName(e.name);if(group.equals("Otros"))group="General";if(!feed[4].isEmpty())group=feed[4];String lang=co.equals("mx")?"es":feed[2];additions.add(new Channel(e.name,e.url,group,co,"live",lang,feed[1]+" · Catálogo gratuito",""));}}catch(Exception ignored){allFeedsSucceeded=false;}
   }
-  if(anyFeedLoaded)getPreferences(0).edit().putLong("open_live_updated",System.currentTimeMillis()).putInt("open_live_schema",2).apply();
+  if(anyFeedLoaded&&allFeedsSucceeded)getPreferences(0).edit().putLong("open_live_updated",System.currentTimeMillis()).putInt("open_live_schema",3).apply();
   if(additions.isEmpty())return;
   runOnUiThread(()->{if(closing||destroyed)return;HashSet<String> current=new HashSet<>();for(Channel c:openLiveChannels)current.add(canonicalChannelUrl(c.url));for(Channel c:additions)if(current.add(canonicalChannelUrl(c.url))&&openLiveChannels.size()<MAX_OPEN_LIVE_TOTAL)openLiveChannels.add(c);try{org.json.JSONArray a=new org.json.JSONArray();for(Channel c:openLiveChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("name",c.name);o.put("url",c.url);o.put("category",c.category);o.put("country",c.country);o.put("language",c.language);o.put("description",c.description);a.put(o);}getPreferences(0).edit().putString("open_live_catalog",a.toString()).putLong("open_live_updated",System.currentTimeMillis()).apply();}catch(Exception ignored){}render();});
  }
@@ -566,11 +567,14 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  }
 
  void loadOpenVodCatalog(){
-  long last=getPreferences(0).getLong("open_vod_updated",0L);if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();for(Channel c:vod)seen.add(canonicalChannelUrl(c.url));
-  for(String spec:OPEN_VOD_FEEDS){if(closing||Thread.currentThread().isInterrupted()||additions.size()>=MAX_OPEN_VOD_TOTAL)break;String[] parts=spec.split("\\|",4);if(parts.length!=4)continue;String url=parts[0],forced=parts[1],source=parts[2];java.net.HttpURLConnection c=null;
-   try{c=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=c;c.setConnectTimeout(12000);c.setReadTimeout(20000);c.setUseCaches(false);c.setRequestProperty("User-Agent","MexicoTV/2.9.12");if(c.getResponseCode()<200||c.getResponseCode()>=300)throw new IOException("HTTP "+c.getResponseCode());try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,title="",group="",kind=forced,language="other";int count=0;while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&count<MAX_OPEN_VOD_PER_FEED&&additions.size()<MAX_OPEN_VOD_TOTAL){line=line.trim();if(line.startsWith("#EXTINF:")){int comma=line.indexOf(',');title=comma>=0?line.substring(comma+1).trim():playlistMeta(line,"tvg-name");String explicit=playlistMeta(line,"tvg-type").toLowerCase(Locale.ROOT);kind=explicit.equals("movie")||explicit.equals("series")?explicit:forced;group=playlistMeta(line,"group-title");String lang=playlistMeta(line,"tvg-language").toLowerCase(Locale.ROOT);language=lang.contains("spanish")||lang.equals("es")||lang.contains("español")?"es":"other";}else if(!title.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){if(safeUrl(line)&&directMedia(line)&&seen.add(canonicalChannelUrl(line))){String clean=group.replaceFirst("(?i)^(movies?|series)\\s*:\\s*","").trim();String category=groupName(clean);if(category.equals("Otros"))category=kind.equals("series")?"Series":"Cine";additions.add(new Channel(title,line,category,"Otros",kind,language,source+" · VOD gratuito",""));count++;}title="";}}}
-   }catch(Exception ignored){}finally{if(c!=null)c.disconnect();if(activeConnection==c)activeConnection=null;}
+  long now=System.currentTimeMillis();ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();for(Channel c:vod)seen.add(canonicalChannelUrl(c.url));boolean anyFeedLoaded=false,allFeedsSucceeded=true;
+  for(String spec:OPEN_VOD_FEEDS){if(closing||Thread.currentThread().isInterrupted())break;if(additions.size()>=MAX_OPEN_VOD_TOTAL){allFeedsSucceeded=false;break;}String[] parts=spec.split("\\|",4);if(parts.length!=4)continue;String url=parts[0],forced=parts[1],source=parts[2],feedKey="open_vod_feed_updated_"+parts[3];long feedLast=getPreferences(0).getLong(feedKey,0L);if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L)continue;java.net.HttpURLConnection c=null;boolean feedSuccess=false;
+   try{c=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=c;c.setConnectTimeout(12000);c.setReadTimeout(20000);c.setUseCaches(false);c.setRequestProperty("User-Agent","MexicoTV/2.9.12");if(c.getResponseCode()<200||c.getResponseCode()>=300)throw new IOException("HTTP "+c.getResponseCode());try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,title="",group="",kind=forced,language="other";int count=0;while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&count<MAX_OPEN_VOD_PER_FEED&&additions.size()<MAX_OPEN_VOD_TOTAL){line=line.trim();if(line.startsWith("#EXTINF:")){title=M3uReader.title(line);if(title.isEmpty())title=M3uReader.attr(line,M3uReader.NAME);String explicit=playlistMeta(line,"tvg-type").toLowerCase(Locale.ROOT);kind=explicit.equals("movie")||explicit.equals("series")?explicit:forced;group=M3uReader.attr(line,M3uReader.GROUP);String lang=playlistMeta(line,"tvg-language").toLowerCase(Locale.ROOT);language=lang.contains("spanish")||lang.equals("es")||lang.contains("español")?"es":"other";}else if(!title.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){if(safeUrl(line)&&directMedia(line)&&seen.add(canonicalChannelUrl(line))){String clean=group.replaceFirst("(?i)^(movies?|series)\\s*:\\s*","").trim();String category=groupName(clean);if(category.equals("Otros"))category=kind.equals("series")?"Series":"Cine";additions.add(new Channel(title,line,category,"Otros",kind,language,source+" · VOD gratuito",""));count++;}title="";}}}
+    feedSuccess=true;
+   }catch(Exception ignored){allFeedsSucceeded=false;}finally{if(c!=null)c.disconnect();if(activeConnection==c)activeConnection=null;}
+   if(feedSuccess){anyFeedLoaded=true;getPreferences(0).edit().putLong(feedKey,System.currentTimeMillis()).apply();}
   }
+  if(anyFeedLoaded&&allFeedsSucceeded)getPreferences(0).edit().putLong("open_vod_updated",System.currentTimeMillis()).apply();
   if(additions.isEmpty())return;
   runOnUiThread(()->{if(closing||destroyed)return;HashSet<String> current=new HashSet<>();for(Channel c:vod)current.add(c.url);for(Channel c:additions)if(current.add(c.url)&&vod.size()<MAX_OPEN_VOD_TOTAL+5000)vod.add(c);try{org.json.JSONArray a=new org.json.JSONArray();int saved=0;for(Channel c:additions){if(saved++>=MAX_OPEN_VOD_TOTAL)break;org.json.JSONObject o=new org.json.JSONObject();o.put("title",c.name);o.put("url",c.url);o.put("genre",c.category);o.put("kind",c.kind);o.put("language",c.language);o.put("source",c.description);a.put(o);}getPreferences(0).edit().putString("open_vod_catalog",a.toString()).putLong("open_vod_updated",System.currentTimeMillis()).apply();}catch(Exception ignored){}refreshCategories();render();});
  }
