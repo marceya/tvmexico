@@ -132,7 +132,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   if(ACTION_STOP.equals(action)){
    desiredPlaying=false;
    resolveGeneration++;
-   getSharedPreferences(PREFS,MODE_PRIVATE).edit().clear().apply();
+   getSharedPreferences(PREFS,MODE_PRIVATE).edit().clear().putBoolean("playing",false).apply();
    cancelRetry();
    retryCount=0;
    if(player!=null)player.stop();
@@ -171,6 +171,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  private void startRadio(String url,String title,boolean resetRetries){
   if(player==null||!desiredPlaying)return;
   cancelRetry();
+  if(player!=null)player.stop();
   bufferingSinceMs=0L;
   readyButStoppedSinceMs=0L;
   if(resetRetries)retryCount=0;
@@ -219,7 +220,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    if(status<200||status>=300)return new ResolvedStream(source,false);
    String finalUrl=connection.getURL().toString();
    String type=connection.getContentType();
-   if(type!=null&&(type.toLowerCase(Locale.ROOT).startsWith("audio/")||type.toLowerCase(Locale.ROOT).startsWith("video/")||type.toLowerCase(Locale.ROOT).contains("octet-stream")))return new ResolvedStream(finalUrl,false);
+   if(type!=null){String normalizedType=type.toLowerCase(Locale.ROOT);boolean playlistType=normalizedType.contains("mpegurl")||normalizedType.contains("scpls");if(!playlistType&&(normalizedType.startsWith("audio/")||normalizedType.startsWith("video/")||normalizedType.contains("octet-stream")))return new ResolvedStream(finalUrl,false);}
    StringBuilder body=new StringBuilder();
    try(InputStream in=connection.getInputStream();BufferedReader reader=new BufferedReader(new InputStreamReader(in,StandardCharsets.UTF_8))){
     String line;
