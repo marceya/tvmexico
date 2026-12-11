@@ -37,8 +37,11 @@ jobs:
           assert "requestPermissions(" not in main and "POST_NOTIFICATIONS" not in manifest
           assert "RadioPlaybackService" in main + manifest
           service = Path("app/src/main/java/mx/mexicotv/player/RadioPlaybackService.java").read_text()
-          assert "MediaSessionService" in service and "PARTIAL_WAKE_LOCK" in service
+          dlna = Path("app/src/main/java/mx/mexicotv/player/DlnaManager.java").read_text()
+          assert "MediaSessionService" in service and "setWakeMode(C.WAKE_MODE_NETWORK)" in service
           assert "super.onStartCommand(intent,flags,startId)" in service and "stablePlaybackReset" in service
+          assert "PowerManager.WakeLock" not in service
+          assert "sameLocalDevice" in dlna and "readBounded(in,524288)" in dlna and "setInstanceFollowRedirects(false)" in dlna
           assert "onPlayerError" in service and "retryCount>=5" in service
           assert 'reconexión "+attempt+"/5' in main and "setBufferDurationsMs(15000,45000,2500,6000)" in main
           assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
@@ -47,7 +50,10 @@ jobs:
           assert "BB_CANALES_M3U,6000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
+          assert "validM3u" in main and "validHeader" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
+          assert "allLanguages=true" in main and "!allLanguages&&spanish==other" in main
+          assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
           assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
           assert "Leer catálogos persistidos en segundo plano" in main
           assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
@@ -56,7 +62,7 @@ jobs:
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
           assert "versionCode 64" in gradle and "versionName '3.15'" in gradle
-          print("México TV 3.15: catálogo unificado, radio en segundo plano sin solicitud de permiso, restauración de reproducción y versión: OK")
+          print("México TV 3.15: radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
           PY
       - name: Preparar firma privada de publicación
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/fix/2.9.11-xtream-m3u-validation'
@@ -132,6 +138,6 @@ jobs:
 
 # Mexico TV 3.15: revisión de radio, catálogo progresivo, caché ampliada y análisis estático.
 # Build after catalog consolidation: all public TV/VOD feeds remain in the unified catalog; test-signed if permanent key is unavailable.
-# 3.15: call through MediaSessionService lifecycle, independent feed retries, M3U metadata parsing, extensionless streams, and cache limits.
+# 3.15: Media3-managed CPU/Wi-Fi locks, independent feed retries, M3U metadata parsing, all-language catalog, cache limits, and LAN-only DLNA discovery.
 
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
