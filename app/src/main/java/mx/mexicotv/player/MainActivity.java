@@ -367,7 +367,7 @@ String groupName(String raw){
    catch(RuntimeException e){failure=e.getClass().getSimpleName();}
    finally{forceCatalogRefresh=false;}
    final boolean done=complete;final String error=failure;
-   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){saveLiveCache();if(done&&foreground)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();updateInfo.setText((done?"Última consulta: ":"Consulta parcial · ")+java.text.DateFormat.getDateTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();refreshCategories();render();refreshHome();}});
+   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){if(done&&foreground)saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();});else saveLiveCache();updateInfo.setText((done?"Última consulta: ":"Consulta parcial · ")+java.text.DateFormat.getDateTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();refreshCategories();render();refreshHome();}});
   });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;}
  }
  static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=6000,MAX_OPEN_VOD_TOTAL=25000,MAX_OPEN_VOD_PER_FEED=2500;
