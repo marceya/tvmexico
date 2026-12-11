@@ -28,6 +28,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  private final Handler retryHandler=new Handler(Looper.getMainLooper());
  private int retryCount=0;
  private Runnable retryTask;
+ private Runnable stablePlaybackReset;
 
  @Override public void onCreate(){
   super.onCreate();
@@ -36,11 +37,18 @@ public final class RadioPlaybackService extends MediaSessionService {
   player.setAudioAttributes(audio,true);
   player.addListener(new Player.Listener(){
    @Override public void onIsPlayingChanged(boolean playing){
-    if(playing)acquireCpuLock();else if(retryTask==null)releaseCpuLock();
+    if(playing){
+     acquireCpuLock();
+     if(stablePlaybackReset!=null)retryHandler.removeCallbacks(stablePlaybackReset);
+     stablePlaybackReset=()->{if(player!=null&&player.isPlaying())retryCount=0;};
+     retryHandler.postDelayed(stablePlaybackReset,30000L);
+    }else{
+     if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
+     if(retryTask==null)releaseCpuLock();
+    }
    }
    @Override public void onPlaybackStateChanged(int state){
-    if(state==Player.STATE_READY)retryCount=0;
-    else if(state==Player.STATE_ENDED)scheduleRetry();
+    if(state==Player.STATE_ENDED)scheduleRetry();
    }
    @Override public void onPlayerError(PlaybackException error){scheduleRetry();}
   });
@@ -77,7 +85,8 @@ public final class RadioPlaybackService extends MediaSessionService {
   return baseResult;
  }
  private void scheduleRetry(){
-  if(player==null||retryTask!=null||retryCount>=5)return;
+  if(player==null||retryTask!=null)return;
+  if(retryCount>=5){releaseCpuLock();return;}
   retryCount++;
   long delay=Math.min(30000L,3000L*(1L<<(retryCount-1)));
   acquireCpuLock();
@@ -92,6 +101,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  private void releaseCpuLock(){if(wakeLock!=null&&wakeLock.isHeld())wakeLock.release();}
  @Override public void onDestroy(){
   if(retryTask!=null){retryHandler.removeCallbacks(retryTask);retryTask=null;}
+  if(stablePlaybackReset!=null){retryHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
   releaseCpuLock();
   if(session!=null){session.release();session=null;}
   if(player!=null){player.release();player=null;}
