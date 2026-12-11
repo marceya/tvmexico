@@ -371,7 +371,7 @@ String groupName(String raw){
    runOnUiThread(()->{loading=false;if(!closing&&!destroyed){if(done&&foreground)saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();});else saveLiveCache();updateInfo.setText((done?"Última consulta: ":"Consulta parcial · ")+java.text.DateFormat.getDateTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();refreshCategories();render();refreshHome();}});
   });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;}
  }
- static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=6000,MAX_OPEN_VOD_TOTAL=25000,MAX_OPEN_VOD_PER_FEED=2500;
+ static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=6000,MAX_OPEN_VOD_TOTAL=35000,MAX_OPEN_VOD_PER_FEED=2500;
  ArrayList<Entry> readPlaylist(String source,int maxEntries)throws Exception{return readPlaylist(source,maxEntries,8000,10000);}
  ArrayList<Entry> readPlaylist(String source,int maxEntries,int connectTimeoutMs,int readTimeoutMs)throws Exception{
   ArrayList<Entry> result=new ArrayList<>();java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeConnection=c;
