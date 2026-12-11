@@ -4,6 +4,7 @@ import java.util.*;
 import org.json.*;
 
 // Only reads a local file or an explicitly supplied private-build asset.
+@androidx.media3.common.util.UnstableApi
 final class PrivateProvision {
  static final String ASSET="private-accounts.json";
  static List<Xtream.Profile> read(InputStream raw)throws Exception{
