@@ -93,7 +93,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  }
  private void scheduleRetry(){
   if(player==null||retryTask!=null)return;
-  if(retryCount>=5)return;
+  if(retryCount>=5){player.pause();getSharedPreferences("radio_playback",MODE_PRIVATE).edit().putBoolean("playing",false).apply();return;}
   retryCount++;
   long delay=Math.min(30000L,3000L*(1L<<(retryCount-1)));
   retryTask=()->{retryTask=null;if(player!=null){player.prepare();player.play();}};
