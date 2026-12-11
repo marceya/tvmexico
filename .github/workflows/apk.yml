@@ -57,11 +57,17 @@ jobs:
           assert "BB_CANALES_M3U,6000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
+          assert "iptv_country_updated_" in main and "iptv_channel_meta_cache" in main
+          assert "famelack_tv_updated" in main and "official_catalog_updated" in main and "vod_catalog_updated" in main
+          assert "readPlaylist(source,maxEntries,8000,10000)" in main
+          assert "readPlaylist(\"https://iptv-org.github.io/iptv/countries/\"+co+\".m3u\",12000,4000,6000)" in main
+          assert "saveLiveCache(Runnable onSaved)" in main and ".commit()" in main
           assert "liveFeedKeys" in main and "vodFeedKeys" in main and "cacheSaved" in main
           assert "if(directMedia(line)&&seen.add(canonicalChannelUrl(line)))" in main
           assert "validM3u" in main and "validHeader" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
           assert "allLanguages=true" in main and "!allLanguages&&spanish==other" in main
+          assert "spanishCountryCodes" in main and "Lista española no disponible; se continúa" in main
           assert "hideFailed=false" in main
           assert "Todos los idiomas" in main and 'getBoolean("all_languages",true)' in main
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_city_schema"' in main
@@ -154,4 +160,5 @@ jobs:
 
 # Cache entries are stamped only after a successful local commit; failed sources retry independently.
 # Public M3U items are parsed by quoted attributes and grouped into live/movie/series sections.
+# IPTV-org metadata and country feeds are cached to avoid repeated full catalog downloads.
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
