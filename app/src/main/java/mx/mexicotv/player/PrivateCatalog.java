@@ -8,6 +8,7 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import org.json.*;
 
+@androidx.media3.common.util.UnstableApi
 final class PrivateCatalog {
  static final int MAX=64*1024*1024;
  static final class Snapshot {
