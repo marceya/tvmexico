@@ -429,10 +429,12 @@ String groupName(String raw){
    }
    if(incoming.isEmpty())return;
    if(mediaType.equals("tv")){
-    LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel c:channels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);for(Channel c:incoming)merged.putIfAbsent(canonicalChannelUrl(c.url),c);channels.clear();channels.addAll(merged.values());
+    publishLive(incoming,"Famelack México · catálogo TV actualizado",false,Collections.singleton("mx"));
    }else{
-    LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel c:radioChannels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);for(Channel c:incoming)merged.putIfAbsent(canonicalChannelUrl(c.url),c);radioChannels.clear();radioChannels.addAll(merged.values());
-    try{org.json.JSONArray saved=new org.json.JSONArray();for(Channel c:radioChannels){org.json.JSONObject item=new org.json.JSONObject();item.put("name",c.name);item.put("url",c.url);item.put("category",c.category);item.put("country",c.country);item.put("language",c.language);saved.put(item);}getPreferences(0).edit().putString("tdt_radio_catalog",saved.toString()).apply();}catch(Exception ignored){}
+    runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel item:radioChannels)merged.putIfAbsent(canonicalChannelUrl(item.url),item);for(Channel item:incoming)merged.putIfAbsent(canonicalChannelUrl(item.url),item);radioChannels.clear();radioChannels.addAll(merged.values());
+     try{org.json.JSONArray saved=new org.json.JSONArray();for(Channel item:radioChannels){org.json.JSONObject entry=new org.json.JSONObject();entry.put("name",item.name);entry.put("url",item.url);entry.put("category",item.category);entry.put("country",item.country);entry.put("language",item.language);saved.put(entry);}getPreferences(0).edit().putString("tdt_radio_catalog",saved.toString()).apply();}catch(Exception ignored){}
+     refreshCategories();render();
+    });
    }
   }catch(Exception ignored){
   }finally{if(connection!=null)connection.disconnect();activeConnection=null;}
@@ -457,11 +459,7 @@ String groupName(String raw){
     additions.add(new Channel(e.name,e.url,group,"mx","live","es","IPTV-org México · Fuente gratuita",""));
    }
    if(additions.isEmpty())return false;
-   LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();
-   for(Channel c:channels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);
-   for(Channel c:additions)merged.putIfAbsent(canonicalChannelUrl(c.url),c);
-   channels.clear();channels.addAll(merged.values());
-   reofferSignals(additions,freeRefreshStarted);
+   publishLive(additions,"IPTV-org México · catálogo actualizado",false,Collections.singleton("mx"));
    return true;
   }catch(Exception ignored){return false;}
  }
