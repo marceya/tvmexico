@@ -371,10 +371,11 @@ String groupName(String raw){
   });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;}
  }
  static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=6000,MAX_OPEN_VOD_TOTAL=25000,MAX_OPEN_VOD_PER_FEED=2500;
- ArrayList<Entry> readPlaylist(String source,int maxEntries)throws Exception{
+ ArrayList<Entry> readPlaylist(String source,int maxEntries)throws Exception{return readPlaylist(source,maxEntries,8000,10000);}
+ ArrayList<Entry> readPlaylist(String source,int maxEntries,int connectTimeoutMs,int readTimeoutMs)throws Exception{
   ArrayList<Entry> result=new ArrayList<>();java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeConnection=c;
   boolean validM3u=false;
-  try{if(closing)throw new IOException("Cerrado");c.setConnectTimeout(8000);c.setReadTimeout(10000);c.setRequestProperty("User-Agent","MexicoTV/3.15");c.setUseCaches(true);
+  try{if(closing)throw new IOException("Cerrado");c.setConnectTimeout(connectTimeoutMs);c.setReadTimeout(readTimeoutMs);c.setRequestProperty("User-Agent","MexicoTV/3.15");c.setUseCaches(true);
    try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,name="",id="",group="";int cap=Math.max(1,Math.min(12000,maxEntries));while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&result.size()<cap){line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();if(line.equalsIgnoreCase("#EXTM3U")){validM3u=true;continue;}if(line.startsWith("#EXTINF:")){validM3u=true;name=M3uReader.title(line);if(name.isEmpty())name=M3uReader.attr(line,M3uReader.NAME);id=M3uReader.attr(line,M3uReader.ID).split("@",2)[0];group=M3uReader.attr(line,M3uReader.GROUP);}else if(!name.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){String g=group.toLowerCase(Locale.ROOT);if(!g.contains("adult")&&!g.contains("xxx")&&directMedia(line))result.add(new Entry(id,name,line,group));name="";}}}
   }finally{c.disconnect();if(activeConnection==c)activeConnection=null;}
   if(!validM3u)throw new IOException("La fuente no devolvió una lista M3U válida");return result;
