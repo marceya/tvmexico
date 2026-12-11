@@ -122,8 +122,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEY_B64" && -z "$KEY_PASSWORD" && -z "$CERT_SHA256" ]]; then
-            echo "::error::Falta configurar la firma permanente de México TV; se cancela la publicación para evitar entregar un APK incompatible."
-            exit 1
+            echo "::warning::Sin firma permanente: se compilará y probará un APK TEST, no apto para actualizar una instalación existente."
+            exit 0
           fi
           if [[ -z "$KEY_B64" || -z "$KEY_PASSWORD" || -z "$CERT_SHA256" ]]; then
             echo "::error::Configuración de firma incompleta."
