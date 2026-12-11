@@ -87,7 +87,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   try(BufferedReader r=new BufferedReader(new InputStreamReader(getAssets().open("channels.txt"),"UTF-8"))){
    String line,name="";while((line=r.readLine())!=null){line=line.trim();if(line.isEmpty())continue;if(line.startsWith("http://")||line.startsWith("https://"))channels.add(new Channel(name,line));else name=line;}
   }catch(IOException ignored){}
-  baseChannels.addAll(channels);readOfficialCache();clearLegacyVoice();hideFailed=getPreferences(0).getBoolean("hide_failed",true);readSignalHealth();
+  baseChannels.addAll(channels);readOfficialCache();clearLegacyVoice();hideFailed=getPreferences(0).getBoolean("hide_failed",false);readSignalHealth();
   shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackground(premiumBackground());
   root=new LinearLayout(this);root.setOrientation(1);
   shell.addView(root,new LinearLayout.LayoutParams(-1,-1));setContentView(shell);
@@ -474,7 +474,7 @@ String groupName(String raw){
  }
  final ArrayList<Channel> officialChannels=new ArrayList<>();
  final SignalHealth signalHealth=new SignalHealth(); long freeRefreshStarted=0,xtRefreshStarted=0;
- boolean hideFailed=true;
+ boolean hideFailed=false;
  static final long REFRESH_MS=3*60*60*1000L, FAILURE_MS=30*60*1000L;
  void trimOversizedCatalogCaches(){
   try{android.content.SharedPreferences prefs=getPreferences(0);String live=prefs.getString("open_live_catalog",""),movies=prefs.getString("open_vod_catalog","");android.content.SharedPreferences.Editor edit=prefs.edit();boolean changed=false;if(live.length()>24000000){edit.remove("open_live_catalog");changed=true;}if(movies.length()>24000000){edit.remove("open_vod_catalog");changed=true;}if(changed)edit.apply();}catch(RuntimeException ignored){}
