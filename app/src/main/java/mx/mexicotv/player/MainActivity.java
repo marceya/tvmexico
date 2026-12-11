@@ -214,7 +214,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  }
  void clearPublicCatalogCache(){
   android.content.SharedPreferences.Editor edit=getPreferences(0).edit();
-  for(String key:new String[]{"live_catalog_v21","vod_catalog","official_catalog","free_tv_mx","open_live_catalog","open_vod_catalog","tdt_radio_catalog","bb_canales_catalog","catalog_updated","free_tv_updated","open_live_updated","open_vod_updated","tdt_radio_updated","cuautlaweb_catalog_updated"})edit.remove(key);
+  for(String key:new String[]{"live_catalog_v21","vod_catalog","official_catalog","free_tv_mx","open_live_catalog","open_vod_catalog","tdt_radio_catalog","mexico_radio_catalog","bb_canales_catalog","catalog_updated","free_tv_updated","open_live_updated","open_vod_updated","tdt_radio_updated","mexico_radio_updated","mexico_radio_city_schema","cuautlaweb_catalog_updated"})edit.remove(key);
   edit.apply();
   channels.clear();channels.addAll(baseChannels);officialChannels.clear();freeTvChannels.clear();bbCanalesChannels.clear();openLiveChannels.clear();radioChannels.clear();vod.clear();
   country="Todos";category="Todos";selectedCity="Todos";otherLanguages=false;allLanguages=true;getPreferences(0).edit().putBoolean("all_languages",true).putBoolean("other_languages",false).apply();only=false;limit=60;search.setText("");categorySignature="";
