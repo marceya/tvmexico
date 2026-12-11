@@ -50,13 +50,17 @@ jobs:
           assert "BB_CANALES_M3U,6000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
+          assert "liveFeedKeys" in main and "vodFeedKeys" in main and "cacheSaved" in main
+          assert "if(directMedia(line)&&seen.add(canonicalChannelUrl(line)))" in main
           assert "validM3u" in main and "validHeader" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
           assert "allLanguages=true" in main and "!allLanguages&&spanish==other" in main
+          assert "Todos los idiomas" in main and 'getBoolean("all_languages",true)' in main
+          assert '"mexico_radio_catalog"' in main and '"mexico_radio_city_schema"' in main
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
+          assert "kind.equals(\"radio\")?isPlayableAudio(c):directMedia(url)" in main
           assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
           assert "Leer catálogos persistidos en segundo plano" in main
-          assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
@@ -140,4 +144,5 @@ jobs:
 # Build after catalog consolidation: all public TV/VOD feeds remain in the unified catalog; test-signed if permanent key is unavailable.
 # 3.15: Media3-managed CPU/Wi-Fi locks, independent feed retries, M3U metadata parsing, all-language catalog, cache limits, and LAN-only DLNA discovery.
 
+# Cache entries are stamped only after a successful local commit; failed sources retry independently.
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
