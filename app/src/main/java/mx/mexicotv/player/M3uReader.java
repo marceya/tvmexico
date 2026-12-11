@@ -8,6 +8,9 @@ final class M3uReader {
  interface Sink {void accept(String name,String group,String url,boolean hls)throws Exception;}
  static final Pattern GROUP=Pattern.compile("(?:^|\\s)group-title\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))",Pattern.CASE_INSENSITIVE);
  static final Pattern NAME=Pattern.compile("(?:^|\\s)tvg-name\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))",Pattern.CASE_INSENSITIVE);
+ static final Pattern ID=Pattern.compile("(?:^|\\s)tvg-id\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))",Pattern.CASE_INSENSITIVE);
+ static final Pattern TYPE=Pattern.compile("(?:^|\\s)tvg-type\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))",Pattern.CASE_INSENSITIVE);
+ static final Pattern LANGUAGE=Pattern.compile("(?:^|\\s)tvg-language\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))",Pattern.CASE_INSENSITIVE);
  static String attr(String line,Pattern p){Matcher m=p.matcher(line);if(!m.find())return "";return m.group(1)!=null?m.group(1):m.group(2)!=null?m.group(2):m.group(3);}
  static String title(String line){char quote=0;for(int i=0;i<line.length();i++){char c=line.charAt(i);if(quote!=0){if(c==quote)quote=0;}else if(c=='"'||c=='\'')quote=c;else if(c==',')return line.substring(i+1).trim();}return "";}
  static boolean network(String raw){try{URI u=new URI(raw);return ("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))&&u.getHost()!=null&&u.getRawUserInfo()==null;}catch(Exception e){return false;}}
