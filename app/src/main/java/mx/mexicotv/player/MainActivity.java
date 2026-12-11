@@ -402,6 +402,7 @@ String groupName(String raw){
  }
  void loadFamelackCatalog(String mediaType){
   if(closing||!Arrays.asList("tv","radio").contains(mediaType))return;
+  String updatedKey="famelack_"+mediaType+"_updated";long last=getPreferences(0).getLong(updatedKey,0L);if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
   String endpoint="https://raw.githubusercontent.com/famelack/famelack-data/main/"+mediaType+"/countries/mx.json";
   java.net.HttpURLConnection connection=null;
   ArrayList<Channel> incoming=new ArrayList<>();HashSet<String> seen=new HashSet<>();
@@ -436,9 +437,10 @@ String groupName(String raw){
    if(incoming.isEmpty())return;
    if(mediaType.equals("tv")){
     publishLive(incoming,"Famelack México · catálogo TV actualizado",false,Collections.singleton("mx"));
+    runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache();getPreferences(0).edit().putLong(updatedKey,System.currentTimeMillis()).apply();});
    }else{
     runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel item:radioChannels)merged.putIfAbsent(canonicalChannelUrl(item.url),item);for(Channel item:incoming)merged.putIfAbsent(canonicalChannelUrl(item.url),item);radioChannels.clear();radioChannels.addAll(merged.values());
-     try{org.json.JSONArray saved=new org.json.JSONArray();for(Channel item:radioChannels){org.json.JSONObject entry=new org.json.JSONObject();entry.put("name",item.name);entry.put("url",item.url);entry.put("category",item.category);entry.put("country",item.country);entry.put("language",item.language);saved.put(entry);}getPreferences(0).edit().putString("tdt_radio_catalog",saved.toString()).apply();}catch(Exception ignored){}
+     try{org.json.JSONArray saved=new org.json.JSONArray();for(Channel item:radioChannels){org.json.JSONObject entry=new org.json.JSONObject();entry.put("name",item.name);entry.put("url",item.url);entry.put("category",item.category);entry.put("country",item.country);entry.put("language",item.language);saved.put(entry);}getPreferences(0).edit().putString("tdt_radio_catalog",saved.toString()).putLong(updatedKey,System.currentTimeMillis()).apply();}catch(Exception ignored){}
      refreshCategories();render();
     });
    }
