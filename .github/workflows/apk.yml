@@ -39,6 +39,8 @@ jobs:
           private_catalog = Path("app/src/main/java/mx/mexicotv/player/PrivateCatalog.java").read_text()
           xtream = Path("app/src/main/java/mx/mexicotv/player/Xtream.java")
           manifest_rules = Path("app/src/main/res/xml/data_extraction_rules.xml").read_text()
+          legacy_backup_rules = Path("app/src/main/res/xml/backup_rules.xml").read_text()
+          private_provision = Path("app/src/main/java/mx/mexicotv/player/PrivateProvision.java").read_text()
           assert "FUENTES GRATIS" not in main and "selectedCatalogSource" not in main
           assert "requestPermissions(" not in main and "POST_NOTIFICATIONS" not in manifest
           assert "RadioPlaybackService" in main + manifest
@@ -58,6 +60,7 @@ jobs:
           assert "seriesGroup" in playlist and "movieGroup" in playlist
           assert "@androidx.media3.common.util.UnstableApi" in playlist and "@androidx.media3.common.util.UnstableApi" in private_catalog
           assert "@androidx.media3.common.util.UnstableApi" in xtream.read_text()
+          assert "@androidx.media3.common.util.UnstableApi" in private_provision
           assert "LinearLayout.VERTICAL" in main and "setOrientation(1)" not in main
           assert "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
           assert 'SuppressLint("RestrictedApi")' in main and "persistFavorites(){getPreferences(0).edit().putStringSet(\"favorites\",new HashSet<>(favorites)).apply();}" in main
@@ -68,6 +71,9 @@ jobs:
           assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
           assert 'android:required="false"' in manifest and 'android:dataExtractionRules="@xml/data_extraction_rules"' in manifest
           assert "cloud-backup" in manifest_rules and "device-transfer" in manifest_rules
+          assert 'android:fullBackupContent="@xml/backup_rules"' in manifest and "full-backup-content" in legacy_backup_rules
+          assert 'android:name=".RadioPlaybackService" android:exported="false"' in manifest
+          assert "Build.VERSION.SDK_INT>=21" not in main
           assert 'android:stopWithTask="false"' in manifest
           assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=6000" in main
           assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
