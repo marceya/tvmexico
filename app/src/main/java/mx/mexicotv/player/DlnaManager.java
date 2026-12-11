@@ -24,7 +24,7 @@ public final class DlnaManager {
   try{
    if(sender==null||sender.isLoopbackAddress()||sender.isAnyLocalAddress()||sender.isMulticastAddress()||!(sender.isSiteLocalAddress()||sender.isLinkLocalAddress()))return false;
    String protocol=url.getProtocol();if(!("http".equalsIgnoreCase(protocol)||"https".equalsIgnoreCase(protocol))||url.getHost()==null||url.getUserInfo()!=null||url.getRef()!=null)return false;
-   for(InetAddress resolved:InetAddress.getAllByName(url.getHost()))if(sender.equals(resolved))return true;
+   InetAddress[] resolved=InetAddress.getAllByName(url.getHost());if(resolved.length==0)return false;for(InetAddress address:resolved)if(!sender.equals(address))return false;return true;
   }catch(Exception ignored){}
   return false;
  }
