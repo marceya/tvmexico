@@ -103,6 +103,9 @@ jobs:
           assert "hideFailed=false" in main
           assert "Todos los idiomas" in main and 'getBoolean("all_languages",true)' in main
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_city_schema"' in main
+          assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
+          assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
+          assert "count-published[0]>=1000" in playlist and "versionCode 68" in gradle and "versionName '3.19'" in gradle
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
           assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
           assert 'stopService(new android.content.Intent(MainActivity.this,RadioPlaybackService.class))' in main
@@ -116,11 +119,11 @@ jobs:
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
-          assert "versionCode 67" in gradle and "versionName '3.18'" in gradle and "media3Version = '1.8.0'" in gradle
-          print("México TV 3.18: radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
+          assert "versionCode 68" in gradle and "versionName '3.19'" in gradle and "media3Version = '1.8.0'" in gradle
+          print("México TV 3.19: radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
           PY
       - name: Preparar firma privada de publicación
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/fix/3.18-radio-stability-rebuild'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/fix/3.19-radio-stability-rebuild'
         shell: bash
         env:
           KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
@@ -147,7 +150,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MexicoTV-3.18-Lint-Report
+          name: MexicoTV-3.19-Lint-Report
           path: app/build/reports/lint-results-release.html
           if-no-files-found: warn
           retention-days: 7
@@ -163,7 +166,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 67 and item["versionName"] == "3.18"
+          assert item["versionCode"] == 67 and item["versionName"] == "3.19"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
@@ -178,9 +181,9 @@ jobs:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert "assets/private-accounts.json" not in z.namelist(), "Credenciales privadas prohibidas en artefactos públicos"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoTV-3.18-PREMIUM.apk")
-          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.18-APK" if expected else "MexicoTV-3.18-APK-TEST") + "\n")
-          report = f"Mexico TV 3.18 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          shutil.copy2(path, "dist/MexicoTV-3.19-PREMIUM.apk")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.19-APK" if expected else "MexicoTV-3.19-APK-TEST") + "\n")
+          report = f"Mexico TV 3.19 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
@@ -188,7 +191,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoTV-3.18-PREMIUM.apk
+          path: dist/MexicoTV-3.19-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -199,9 +202,9 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"
 
-# Mexico TV 3.18: revisión de radio, catálogo progresivo, caché ampliada y análisis estático.
+# Mexico TV 3.19: revisión de radio, catálogo progresivo, caché ampliada y análisis estático.
 # Build after catalog consolidation: all public TV/VOD feeds remain in the unified catalog; test-signed if permanent key is unavailable.
-# 3.18: Media3-managed CPU/Wi-Fi locks, independent feed retries, M3U metadata parsing, all-language catalog, cache limits, and LAN-only DLNA discovery.
+# 3.19: Media3-managed CPU/Wi-Fi locks, independent feed retries, M3U metadata parsing, all-language catalog, cache limits, and LAN-only DLNA discovery.
 
 # Cache entries are stamped only after a successful local commit; failed sources retry independently.
 # The foreground radio service can restore its last station after an OS process restart.
