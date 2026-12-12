@@ -585,7 +585,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    for(int i=0;i<a.length()&&i<5000;i++){
     org.json.JSONObject o=a.getJSONObject(i);String n=o.optString("name"),u=o.optString("url");
     String group=o.optString("category","Radio"),co=o.optString("country","mx"),lang=o.optString("language","es"),description=o.optString("description","TDTChannels · Radio gratuita");
-    if(!n.isEmpty()&&directAudio(u)&&seen.add(canonicalChannelUrl(u)))radioChannels.add(new Channel(n,u,group,co,"radio",lang,description,"",o.optString("city","")));
+    if(!n.isEmpty()&&(directAudio(u)||famelackAudioUrl(u))&&seen.add(canonicalChannelUrl(u)))radioChannels.add(new Channel(n,u,group,co,"radio",lang,description,"",o.optString("city","")));
    }
   }catch(Exception ignored){}
  }
