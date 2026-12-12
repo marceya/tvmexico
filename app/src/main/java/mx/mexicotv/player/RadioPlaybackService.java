@@ -44,7 +44,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  private static final String PREFS="radio_playback";
  private static final String CHANNEL_ID="mexicotv_radio_playback";
  private static final int NOTIFICATION_ID=31701;
- private static final long WATCHDOG_INTERVAL_MS=15000L;
+ private static final long WATCHDOG_INTERVAL_MS=30000L;
  private static final long BUFFER_STALL_MS=45000L;
  private static final long RETRY_STALL_MS=60000L;
  private ExoPlayer player;
