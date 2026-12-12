@@ -202,6 +202,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"
 
+# Mexico TV 3.19: radio catalog isolation, metadata preservation, and lower-overhead playlist imports.
 # Mexico TV 3.19: revisión de radio, catálogo progresivo, caché ampliada y análisis estático.
 # Build after catalog consolidation: all public TV/VOD feeds remain in the unified catalog; test-signed if permanent key is unavailable.
 # 3.19: Media3-managed CPU/Wi-Fi locks, independent feed retries, M3U metadata parsing, all-language catalog, cache limits, and LAN-only DLNA discovery.
