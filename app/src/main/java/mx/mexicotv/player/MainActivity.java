@@ -214,6 +214,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  }
  void clearPublicCatalogCache(){
   // Reconstrucción segura: forzar todas las fuentes sin borrar primero la última copia válida.
+  // Se fuerzan también las marcas por fuente (por ejemplo famelack_tv_updated) mediante forceCatalogRefresh.
   // Si una fuente está caída o no hay conexión, el catálogo anterior permanece disponible.
   country="Todos";category="Todos";selectedCity="Todos";otherLanguages=false;allLanguages=true;getPreferences(0).edit().putBoolean("all_languages",true).putBoolean("other_languages",false).apply();only=false;limit=60;search.setText("");categorySignature="";
   if(languageButton!=null)languageButton.setText("Todos los idiomas");if(countryButton!=null)countryButton.setText("Países");if(categoryButton!=null)categoryButton.setText("Categorías");if(cityButton!=null)cityButton.setText("Ciudad");
