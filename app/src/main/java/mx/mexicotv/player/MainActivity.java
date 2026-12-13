@@ -360,7 +360,7 @@ String groupName(String raw){
   boolean radioPlaying=getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false);if(radioPlaying&&!force)return;
   if(!foreground&&!force)return;
   forceRadioCatalogRefresh=force;radioCatalogLoading=true;
-  try{radioLoader.execute(()->{try{loadOpenRadioCatalog();loadMexicoRadioCatalog();loadFamelackCatalog("radio");}catch(RuntimeException ignored){}finally{forceRadioCatalogRefresh=false;radioCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed){updateInfo.setText("Radio · "+radioChannels.size()+" estaciones · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(section.equals("Radio")){refreshCategories();render();}refreshHome();}});if(pendingRadioCatalogRefresh&&!closing){pendingRadioCatalogRefresh=false;refreshRadioCatalog(true);}});}
+  try{radioLoader.execute(()->{try{loadOpenRadioCatalog();loadMexicoRadioCatalog();loadFamelackCatalog("radio");}catch(RuntimeException ignored){}finally{forceRadioCatalogRefresh=false;radioCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed){updateInfo.setText("Radio · "+radioChannels.size()+" estaciones · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(section.equals("Radio")){refreshCategories();render();}refreshHome();}});if(pendingRadioCatalogRefresh&&!closing){pendingRadioCatalogRefresh=false;refreshRadioCatalog(true);}}});}
   catch(java.util.concurrent.RejectedExecutionException ignored){forceRadioCatalogRefresh=false;radioCatalogLoading=false;}
  }
  void refreshCatalog(){refreshCatalog(false);}
