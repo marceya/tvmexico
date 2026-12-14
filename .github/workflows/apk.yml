@@ -105,7 +105,7 @@ jobs:
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_city_schema"' in main
           assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
           assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
-          assert "count-published[0]>=1000" in playlist and "versionCode 70" in gradle and "versionName '3.22'" in gradle
+          assert "count-published[0]>=1000" in playlist and "versionCode 71" in gradle and "versionName '3.22'" in gradle
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
           assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
           assert 'stopService(new android.content.Intent(MainActivity.this,RadioPlaybackService.class))' in main
@@ -119,7 +119,7 @@ jobs:
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
-          assert "versionCode 70" in gradle and "versionName '3.22'" in gradle and "media3Version = '1.8.0'" in gradle
+          assert "versionCode 71" in gradle and "versionName '3.22'" in gradle and "media3Version = '1.8.0'" in gradle
           print("México TV 3.22: radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
           PY
       - name: Preparar firma privada de publicación
