@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class CineWebActivity extends Activity {
- private String start,name;
+ private String start,name;\n private boolean sports;\n private String sectionName;
  private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","RTVE Play","Tubi","Canela.TV","Google"};
  private static final String[] LABELS={"GNULA · Navegador web","Pluto TV · TV y películas","ViX · Catálogo gratuito y con anuncios","Plex · Cine online","RTVE Play · Acceso internacional limitado","Tubi · Cine gratis en México","Canela.TV · Cine y series en español","Google · Búsqueda y navegación web"};
  private static final String[] DESCRIPTIONS={"Portal de cine y televisión","Canales en vivo y contenido bajo demanda","Películas y series con anuncios","Cine y canales gratuitos","Contenidos sujetos a región","Películas y series gratis","Entretenimiento en español","Busca páginas, películas y contenido en la web"};
@@ -23,8 +23,8 @@ public final class CineWebActivity extends Activity {
  static String[] menuNames(){return NAMES.clone();}
  static String[] menuDescriptions(){return DESCRIPTIONS.clone();}
  static String[] menuGlyphs(){return GLYPHS.clone();}
- static int[] menuIcons(){return new int[]{android.R.drawable.ic_media_play,android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_search,android.R.drawable.ic_menu_gallery,android.R.drawable.ic_menu_recent_history,android.R.drawable.ic_menu_slideshow,android.R.drawable.ic_menu_info_details,android.R.drawable.ic_menu_search};}
- private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/es-es/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/","https://www.google.com/?igu=1"};
+ static int[] menuIcons(){return new int[]{android.R.drawable.ic_media_play,android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_search,android.R.drawable.ic_menu_gallery,android.R.drawable.ic_menu_recent_history,android.R.drawable.ic_menu_slideshow,android.R.drawable.ic_menu_info_details,android.R.drawable.ic_menu_search};}\n static String[] sportsMenuNames(){return SPORT_NAMES.clone();}\n static String[] sportsMenuLabels(){return SPORT_LABELS.clone();}\n static String[] sportsMenuDescriptions(){return SPORT_DESCRIPTIONS.clone();}\n static int[] sportsMenuIcons(){int[] a=new int[SPORT_NAMES.length];java.util.Arrays.fill(a,android.R.drawable.ic_media_play);return a;}
+ private static final String[] URLS={"https://ver.gnula.one/","https://pluto.tv/","https://vix.com/es-es/","https://watch.plex.tv/","https://www.rtve.es/play/","https://tubitv.com/es-mx/","https://canela.tv/","https://www.google.com/?igu=1"};\n private static final String[] SPORT_NAMES=["Fútbol Libre Hoy","Pelota Libres","Tarjeta Roja Live","Tarjeta Roja MBA","Pirlo TV LA","Pirlo TV BAR","Roja Directa","FCTV 33 HD","FCTV 33 GO","DamiTV","Fútbol Para Todos","Fútbol 24 TV","Fútbol en Vivo TV"];\n private static final String[] SPORT_LABELS=["Fútbol Libre Hoy · Deportes web","Pelota Libres · Deportes web","Tarjeta Roja Live · Deportes web","Tarjeta Roja MBA · Deportes web","Pirlo TV LA · Deportes web","Pirlo TV BAR · Deportes web","Roja Directa · Deportes web","FCTV 33 HD · Deportes web","FCTV 33 GO · Deportes web","DamiTV · Deportes web","Fútbol Para Todos · Deportes web","Fútbol 24 TV · Deportes web","Fútbol en Vivo TV · Deportes web"];\n private static final String[] SPORT_DESCRIPTIONS=["Portal de fútbol y deportes","Portal de partidos y deportes","Portal deportivo externo","Portal deportivo externo","Portal de fútbol en vivo","Portal de fútbol y deportes","Portal de fútbol","Portal de fútbol y deportes","Portal deportivo en español","Fútbol y otros deportes","Portal de fútbol","Portal de fútbol y deportes","Portal de fútbol y deportes"];\n private static final String[] SPORT_URLS=["https://futbollibrehoy.org/","https://pelotalibres.si/","https://tarjetarojalive.com/","https://tarjetaroja.mba/","https://pirlotv.la/","https://pirlotv.bar/","https://rojadirecta.cloud/","https://www.fctv33hd.fit/","https://www.fctv33go.beauty/es","https://damitv.pro/","https://futbolparatodos.io/","https://futbol24tv.lol/","https://futbolenvivo-tv.com/"];
  private int platform;
  private FrameLayout frame;
  private LinearLayout layout,toolbar;
@@ -49,10 +49,10 @@ public final class CineWebActivity extends Activity {
  }
 @Override public void onCreate(Bundle state){
   super.onCreate(state);
-  platform=getIntent().getIntExtra("platform",0);if(platform<0||platform>=URLS.length)platform=0;start=URLS[platform];name=NAMES[platform];
+  sports=getIntent().getBooleanExtra("sports",false);sectionName=sports?"Deportes online":"Cine online";String[] activeUrls=sports?SPORT_URLS:URLS;String[] activeNames=sports?SPORT_NAMES:NAMES;platform=getIntent().getIntExtra("platform",0);if(platform<0||platform>=activeUrls.length)platform=0;start=activeUrls[platform];name=activeNames[platform];
   frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff100c20);frame.addView(layout,new FrameLayout.LayoutParams(-1,-1));setContentView(frame);
   if(Build.VERSION.SDK_INT>=30)frame.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(x.left,x.top,x.right,x.bottom);return i;});
-  TextView heading=new TextView(this);heading.setText("🎬  CINE WEB  ·  "+name);heading.setTextColor(0xffffd36a);heading.setTextSize(isTvDevice()?18:16);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(12),dp(8),dp(12),dp(5));layout.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+  TextView heading=new TextView(this);heading.setText((sports?"⚽  DEPORTES WEB  ·  ":"🎬  CINE WEB  ·  ")+name);heading.setTextColor(0xffffd36a);heading.setTextSize(isTvDevice()?18:16);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(12),dp(8),dp(12),dp(5));layout.addView(heading,new LinearLayout.LayoutParams(-1,-2));
   HorizontalScrollView toolbarScroll=new HorizontalScrollView(this);toolbarScroll.setHorizontalScrollBarEnabled(false);toolbarScroll.setFillViewport(isTvDevice());toolbarScroll.setBackgroundColor(0xff171126);layout.addView(toolbarScroll,new LinearLayout.LayoutParams(-1,dp(54)));
   toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setPadding(dp(5),dp(3),dp(5),dp(3));toolbarScroll.addView(toolbar,new HorizontalScrollView.LayoutParams(isTvDevice()?-1:-2,-1));
   control("Atrás",android.R.drawable.ic_media_previous,()->{if(web!=null&&web.canGoBack())web.goBack();else finish();});
@@ -61,7 +61,7 @@ public final class CineWebActivity extends Activity {
   control("Bajar",android.R.drawable.arrow_down_float,()->scrollPage(1));
   control("Puntero",android.R.drawable.ic_menu_mylocation,this::togglePointer);
   control("Volver",android.R.drawable.ic_menu_revert,this::returnToApp);
-  status=new TextView(this);status.setTextColor(0xfff0e9ff);status.setTextSize(12);status.setMaxLines(2);status.setEllipsize(android.text.TextUtils.TruncateAt.END);status.setPadding(dp(12),dp(7),dp(12),dp(7));status.setBackgroundColor(0xff211a31);status.setText("Cine online  ·  "+name+"  ·  Cargando…");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
+  status=new TextView(this);status.setTextColor(0xfff0e9ff);status.setTextSize(12);status.setMaxLines(2);status.setEllipsize(android.text.TextUtils.TruncateAt.END);status.setPadding(dp(12),dp(7),dp(12),dp(7));status.setBackgroundColor(0xff211a31);status.setText(sectionName+"  ·  "+name+"  ·  Cargando…");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
 try{
    web=new WebView(this);web.setBackgroundColor(Color.BLACK);web.setFocusable(true);web.setFocusableInTouchMode(true);
    pointerEnabled=true;
@@ -75,8 +75,8 @@ try{
 
     @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){if(!request.isForMainFrame())return false;return !allowed(request.getUrl());}
     @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return !allowed(Uri.parse(url));}
-    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){if(!allowed(Uri.parse(url))){view.stopLoading();notice("Redirección externa bloqueada");return;}status.setText("Cine online · Cargando…");}
-    @Override public void onPageFinished(WebView view,String url){installPopupProtection();status.setText(name+"  ·  "+(Uri.parse(url).getHost()==null?"Cine online":Uri.parse(url).getHost())+"  ·  Protección activa");if(pointerEnabled&&web!=null){if(toolbar.findFocus()==null)web.requestFocus();updatePointer();}}
+    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){if(!allowed(Uri.parse(url))){view.stopLoading();notice("Redirección externa bloqueada");return;}status.setText(sectionName+" · Cargando…");}
+    @Override public void onPageFinished(WebView view,String url){installPopupProtection();status.setText(name+"  ·  "+(Uri.parse(url).getHost()==null?sectionName:Uri.parse(url).getHost())+"  ·  Protección activa");if(pointerEnabled&&web!=null){if(toolbar.findFocus()==null)web.requestFocus();updatePointer();}}
     @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())status.setText("No se pudo cargar la página · Recargar o Cerrar");}
     @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){if(view==web)web=null;if(custom!=null){frame.removeView(custom);custom=null;customCallback=null;layout.setVisibility(View.VISIBLE);}if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();status.setText("Navegador sin memoria o interrumpido · Cierra y vuelve a abrir");return true;}
    });
@@ -87,7 +87,7 @@ try{
     @Override public void onShowCustomView(View view,CustomViewCallback callback){if(custom!=null){callback.onCustomViewHidden();return;}custom=view;customCallback=callback;layout.setVisibility(View.GONE);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(5894);}
     @Override public void onHideCustomView(){exitVideo();}
    });
-   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));createPointer();web.post(()->{positionPointerAtContentCenter();if(pointerEnabled)web.requestFocus();});if(platform==4){TextView info=new TextView(this);info.setText("RTVE Play: algunos contenidos no están disponibles fuera de España. RTVE Play+ requiere suscripción.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}if(state!=null&&web.restoreState(state)==null)web.loadUrl(start);else if(state==null)web.loadUrl(start);
+   layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));createPointer();web.post(()->{positionPointerAtContentCenter();if(pointerEnabled)web.requestFocus();});if(!sports&&platform==4){TextView info=new TextView(this);info.setText("RTVE Play: algunos contenidos no están disponibles fuera de España. RTVE Play+ requiere suscripción.");info.setTextColor(0xffe1d9f5);info.setPadding(dp(8),dp(4),dp(8),dp(4));layout.addView(info,2,new LinearLayout.LayoutParams(-1,-2));}if(state!=null&&web.restoreState(state)==null)web.loadUrl(start);else if(state==null)web.loadUrl(start);
    web.requestFocus();
   }catch(RuntimeException e){closeWeb();status.setText("Navegador no disponible en este dispositivo");}
  }
