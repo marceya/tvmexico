@@ -58,6 +58,26 @@ final class Xtream {
   for(int i=0;i<data.length();i++){JSONObject o=data.getJSONObject(i);String id=o.getString("id"),name=o.getString("name"),server=o.getString("server"),format=o.optString("format","m3u8"),user=o.optString("user"),pass=o.optString("password");if(id.trim().isEmpty()||name.trim().isEmpty()||!ids.add(id)||(!format.equals("m3u")&&!format.equals("m3u8")&&!format.equals("ts")))throw new IOException("Perfil inválido en el respaldo");if(format.equals("m3u")){if(!server.startsWith("http://")&&!server.startsWith("https://")&&!server.startsWith("content://"))throw new IOException("URL M3U inválida");}else server=normalizeServer(server);profiles.add(new Profile(id,name,server,user,pass,format));}
   Arrays.fill(plain,(byte)0);return profiles;
  }
+ static byte[] exportPlainBackup(List<Profile> profiles)throws Exception{
+  if(profiles==null||profiles.size()>20)throw new IOException("Cantidad de cuentas no válida");
+  JSONArray accounts=new JSONArray();for(Profile p:profiles)accounts.put(p.json());
+  JSONObject root=new JSONObject().put("format","MEXICOTV-ACCOUNTS-PLAIN-1").put("version",1).put("accounts",accounts);
+  return root.toString(2).getBytes("UTF-8");
+ }
+ static ArrayList<Profile> importPlainBackup(InputStream input)throws Exception{
+  ByteArrayOutputStream buffer=new ByteArrayOutputStream();byte[] chunk=new byte[8192];int n,total=0;
+  while((n=input.read(chunk))!=-1){total+=n;if(total>1024*1024)throw new IOException("El respaldo excede el tamaño permitido");buffer.write(chunk,0,n);}
+  JSONObject root=new JSONObject(new String(buffer.toByteArray(),"UTF-8"));
+  if(!"MEXICOTV-ACCOUNTS-PLAIN-1".equals(root.optString("format"))||root.optInt("version")!=1)throw new IOException("Formato de respaldo no compatible");
+  JSONArray data=root.getJSONArray("accounts");if(data.length()>20)throw new IOException("El respaldo supera el límite de 20 cuentas");
+  ArrayList<Profile> profiles=new ArrayList<>();HashSet<String> ids=new HashSet<>();
+  for(int i=0;i<data.length();i++){JSONObject o=data.getJSONObject(i);String id=o.getString("id"),name=o.getString("name"),server=o.getString("server"),format=o.optString("format","m3u8"),user=o.optString("user"),pass=o.optString("password");
+   if(id.trim().isEmpty()||name.trim().isEmpty()||!ids.add(id)||(!format.equals("m3u")&&!format.equals("m3u8")&&!format.equals("ts")))throw new IOException("Perfil inválido en el respaldo");
+   if(format.equals("m3u")){if(!server.startsWith("http://")&&!server.startsWith("https://")&&!server.startsWith("content://"))throw new IOException("URL M3U inválida");}else server=normalizeServer(server);
+   profiles.add(new Profile(id,name,server,user,pass,format));
+  }
+  return profiles;
+ }
  static String ref(Profile p,String type,String id,String ext){return "xtream://"+p.id+"/"+type+"/"+id+"."+ext;}
  static boolean isRef(String s){return s!=null&&s.startsWith("xtream://");}
  static String extension(String raw,String fallback){String e=raw.toLowerCase(Locale.ROOT);return e.matches("m3u8|ts|mp4|mkv|webm|mov|avi|m4v|mpg|mpeg|mpd")?e:fallback;}
