@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.view.*;
 import android.webkit.*;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import android.widget.*;
 import java.io.ByteArrayInputStream;
 import java.util.Arrays;
@@ -75,6 +77,10 @@ public final class CineWebActivity extends Activity {
   status=new TextView(this);status.setTextColor(0xfff0e9ff);status.setTextSize(12);status.setMaxLines(2);status.setEllipsize(android.text.TextUtils.TruncateAt.END);status.setPadding(dp(12),dp(7),dp(12),dp(7));status.setBackgroundColor(0xff211a31);status.setText(sectionName+"  ·  "+name+"  ·  Cargando…");layout.addView(status,new LinearLayout.LayoutParams(-1,-2));
 try{
    web=new WebView(this);web.setBackgroundColor(Color.BLACK);web.setFocusable(true);web.setFocusableInTouchMode(true);
+   // Ejecuta el bloqueo antes de los scripts de cada página, incluido GNULA.
+   if(WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)){
+    WebViewCompat.addDocumentStartJavaScript(web,popupProtectionScript(),java.util.Collections.singleton("*"));
+   }
    pointerEnabled=true;
    WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setMediaPlaybackRequiresUserGesture(true);s.setGeolocationEnabled(false);s.setCacheMode(WebSettings.LOAD_DEFAULT);s.setSupportZoom(true);s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
    if(Build.VERSION.SDK_INT>=26)s.setSafeBrowsingEnabled(true);
@@ -110,18 +116,18 @@ try{
   return path.matches(".*(?:^|/)(?:popunder|popup|clickunder|adserver|advertisement|adsystem)(?:/|$).*")
     ||path.contains("/banner-ad/")||path.contains("/ads/serve")||path.contains("/tracking/ad");
  }
- private void installPopupProtection(){
-  if(web==null)return;
-  String script="(function(){try{if(window.__mexicoTvPopupGuard)return;window.__mexicoTvPopupGuard=true;"
+ private String popupProtectionScript(){
+  return "(function(){try{if(window.__mexicoTvPopupGuard)return;window.__mexicoTvPopupGuard=true;"
    +"var deny=function(){return null;};try{Object.defineProperty(window,'open',{value:deny,writable:false,configurable:false});}catch(e){window.open=deny;}"
    +"var stop=function(e){var n=e.target;while(n&&n!==document){if(n.tagName==='A'&&((n.target||'').toLowerCase()==='_blank')){e.preventDefault();e.stopImmediatePropagation();return;}"
    +"if(n.tagName==='FORM'&&((n.target||'').toLowerCase()==='_blank')){e.preventDefault();e.stopImmediatePropagation();return;}n=n.parentNode;}};"
    +"document.addEventListener('click',stop,true);document.addEventListener('submit',stop,true);"
-   +"var clean=function(){document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(n){n.removeAttribute('target');});};clean();"
-   +"new MutationObserver(clean).observe(document.documentElement||document,{childList:true,subtree:true});"
+   +"var clean=function(){try{document.querySelectorAll('a[target=_blank],form[target=_blank]').forEach(function(n){n.removeAttribute('target');});}catch(e){}};"
+   +"var watch=function(){clean();if(document.documentElement)new MutationObserver(clean).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['target']});};"
+   +"if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();"
    +" }catch(e){}})();";
-  web.evaluateJavascript(script,null);
  }
+ private void installPopupProtection(){if(web!=null)web.evaluateJavascript(popupProtectionScript(),null);}
  private void createPointer(){pointer=new View(this);android.graphics.drawable.GradientDrawable ring=new android.graphics.drawable.GradientDrawable();ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);ring.setColor(0x22ffd36a);ring.setStroke(dp(3),0xffffd36a);pointer.setBackground(ring);pointer.setElevation(dp(30));pointer.setVisibility(pointerEnabled?View.VISIBLE:View.GONE);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(28),dp(28));frame.addView(pointer,lp);}
  private void positionPointerAtContentCenter(){if(web==null||pointer==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);pointerX=wl[0]-fl[0]+web.getWidth()/2f;pointerY=wl[1]-fl[1]+web.getHeight()/2f;updatePointer();}
  private void updatePointer(){if(pointer==null||web==null)return;int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float left=wl[0]-fl[0],top=wl[1]-fl[1];pointerX=Math.max(left+dp(14),Math.min(left+web.getWidth()-dp(14),pointerX));pointerY=Math.max(top+dp(14),Math.min(top+web.getHeight()-dp(14),pointerY));pointer.setX(pointerX-dp(14));pointer.setY(pointerY-dp(14));pointer.setVisibility(pointerEnabled?View.VISIBLE:View.GONE);if(pointerEnabled)dispatchPointerHover();}
