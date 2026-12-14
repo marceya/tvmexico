@@ -15,6 +15,7 @@ import java.util.Set;
 
 public final class CineWebActivity extends Activity {
  private String start,name;
+ private String allowedHost;
  private boolean sports;
  private String sectionName;
  private static final String[] NAMES={"GNULA","Pluto TV","ViX","Plex","RTVE Play","Tubi","Canela.TV","Google"};
@@ -59,7 +60,7 @@ public final class CineWebActivity extends Activity {
  }
 @Override public void onCreate(Bundle state){
   super.onCreate(state);
-  sports=getIntent().getBooleanExtra("sports",false);sectionName=sports?"Deportes online":"Cine online";String[] activeUrls=sports?SPORT_URLS:URLS;String[] activeNames=sports?SPORT_NAMES:NAMES;platform=getIntent().getIntExtra("platform",0);if(platform<0||platform>=activeUrls.length)platform=0;start=activeUrls[platform];name=activeNames[platform];
+  sports=getIntent().getBooleanExtra("sports",false);sectionName=sports?"Deportes online":"Cine online";String[] activeUrls=sports?SPORT_URLS:URLS;String[] activeNames=sports?SPORT_NAMES:NAMES;platform=getIntent().getIntExtra("platform",0);if(platform<0||platform>=activeUrls.length)platform=0;start=activeUrls[platform];name=activeNames[platform];allowedHost=baseHost(Uri.parse(start).getHost());
   frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(0xff100c20);frame.addView(layout,new FrameLayout.LayoutParams(-1,-1));setContentView(frame);
   if(Build.VERSION.SDK_INT>=30)frame.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets x=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(x.left,x.top,x.right,x.bottom);return i;});
   TextView heading=new TextView(this);heading.setText((sports?"⚽  DEPORTES WEB  ·  ":"🎬  CINE WEB  ·  ")+name);heading.setTextColor(0xffffd36a);heading.setTextSize(isTvDevice()?18:16);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(12),dp(8),dp(12),dp(5));layout.addView(heading,new LinearLayout.LayoutParams(-1,-2));
@@ -84,7 +85,7 @@ try{
     @Override public WebResourceResponse shouldInterceptRequest(WebView view,String url){if(isAdvertisingResource(Uri.parse(url)))return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));return super.shouldInterceptRequest(view,url);}
 
     @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){if(!request.isForMainFrame())return false;return !allowed(request.getUrl());}
-    @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return !allowed(Uri.parse(url));}
+    @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return false;}
     @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){if(!allowed(Uri.parse(url))){view.stopLoading();notice("Redirección externa bloqueada");return;}status.setText(sectionName+" · Cargando…");}
     @Override public void onPageFinished(WebView view,String url){installPopupProtection();status.setText(name+"  ·  "+(Uri.parse(url).getHost()==null?sectionName:Uri.parse(url).getHost())+"  ·  Protección activa");if(pointerEnabled&&web!=null){if(toolbar.findFocus()==null)web.requestFocus();updatePointer();}}
     @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())status.setText("No se pudo cargar la página · Recargar o Cerrar");}
@@ -133,7 +134,7 @@ try{
   if(pointerEnabled&&web!=null&&getCurrentFocus()==web&&event.getAction()==android.view.KeyEvent.ACTION_DOWN){int step=event.getRepeatCount()>0?dp(18):dp(26);int[] fl=new int[2],wl=new int[2];frame.getLocationOnScreen(fl);web.getLocationOnScreen(wl);float top=wl[1]-fl[1],bottom=top+web.getHeight(),left=wl[0]-fl[0],right=left+web.getWidth();switch(key){case android.view.KeyEvent.KEYCODE_DPAD_UP:if(pointerY<=top+dp(30)){web.scrollBy(0,-step*3);pointerY=top+dp(32);}else pointerY-=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_DOWN:if(pointerY>=bottom-dp(30)){web.scrollBy(0,step*3);pointerY=bottom-dp(32);}else pointerY+=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_LEFT:if(pointerX<=left+dp(30)){web.scrollBy(-step*3,0);pointerX=left+dp(32);}else pointerX-=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:if(pointerX>=right-dp(30)){web.scrollBy(step*3,0);pointerX=right-dp(32);}else pointerX+=step;updatePointer();return true;case android.view.KeyEvent.KEYCODE_DPAD_CENTER:case android.view.KeyEvent.KEYCODE_ENTER:case android.view.KeyEvent.KEYCODE_BUTTON_A:dispatchPointerClick();return true;}}
   return super.dispatchKeyEvent(event);
  }
- private boolean allowed(Uri uri){String scheme=uri.getScheme();String host=uri.getHost();boolean secure=("https".equalsIgnoreCase(scheme))&&host!=null&&uri.getUserInfo()==null&&(uri.getPort()==-1||uri.getPort()==443);boolean ok=secure&&!isAdvertisingResource(uri);if(!ok)notice("Redirección no segura o publicitaria bloqueada");return ok;}
+ private String baseHost(String host){if(host==null)return "";String h=host.toLowerCase(java.util.Locale.ROOT);return h.startsWith("www.")?h.substring(4):h;}\n private boolean allowed(Uri uri){String scheme=uri.getScheme();String host=baseHost(uri.getHost());boolean secure=("https".equalsIgnoreCase(scheme))&&!host.isEmpty()&&uri.getUserInfo()==null&&(uri.getPort()==-1||uri.getPort()==443);boolean sameSite=secure&&(host.equals(allowedHost)||host.endsWith("."+allowedHost));boolean ok=sameSite&&!isAdvertisingResource(uri);if(!ok)notice("Ventana o redirección externa/publicitaria bloqueada");return ok;}
  private static boolean domain(String host,String base){return host.equals(base)||host.endsWith("."+base);}
  private void notice(String message){if(!closing&&status!=null)status.setText(message);}
  private void exitVideo(){if(custom==null)return;View view=custom;custom=null;frame.removeView(view);layout.setVisibility(View.VISIBLE);WebChromeClient.CustomViewCallback callback=customCallback;customCallback=null;if(callback!=null)callback.onCustomViewHidden();if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().show(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(0);}
