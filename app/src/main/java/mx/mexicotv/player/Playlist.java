@@ -27,7 +27,7 @@ final class Playlist {
   // Las listas planas no agrupan temporadas, pero sí conservan las series en su sección.
   if((kind.equals("live")?r.live.size():r.vod.size())>=Xtream.MAX_ITEMS){r.truncated=true;return;}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
   String ref="xtream://"+p.id+"/playlist/"+token(url)+(hls||path.endsWith(".m3u8")?".m3u8":path.endsWith(".mpd")?".mpd":".media");r.media.put(ref,url);
-  String poster=logo;if(!network(poster))poster="";MainActivity.Channel c=new MainActivity.Channel(name,ref,group,"Otros",kind,"other","M3U · "+p.name,"","",poster);
+  String poster=logo;if(poster.length()>2048||!network(poster))poster="";MainActivity.Channel c=new MainActivity.Channel(name,ref,group,"Otros",kind,"other","M3U · "+p.name,"","",poster);
   if(kind.equals("live"))r.live.add(c);else r.vod.add(c);
  }
  static Xtream.Result load(Context ctx,Xtream.Profile p)throws Exception{return load(ctx,p,p.server,null);}
