@@ -18,7 +18,7 @@ final class Playlist {
  static final ThreadLocal<MessageDigest> DIGEST=ThreadLocal.withInitial(()->{try{return MessageDigest.getInstance("SHA-256");}catch(Exception e){throw new IllegalStateException(e);}});
  static String token(String value)throws Exception{MessageDigest digest=DIGEST.get();digest.reset();byte[] b=digest.digest(value.getBytes("UTF-8"));char[] hex="0123456789abcdef".toCharArray(),out=new char[b.length*2];for(int i=0;i<b.length;i++){int x=b[i]&255;out[i*2]=hex[x>>>4];out[i*2+1]=hex[x&15];}return new String(out);}
  static boolean media(String url){if(!network(url))return false;Uri u=Uri.parse(url);String host=u.getHost(),path=u.getPath();if(host==null||path==null)return false;String p=path.toLowerCase(Locale.ROOT),h=host.toLowerCase(Locale.ROOT);return !h.equals("youtube.com")&&!h.endsWith(".youtube.com")&&!h.equals("youtu.be")&&!p.matches(".*\\.(jpg|jpeg|png|gif|svg|html|htm|pdf|txt|xml)$");}
- static void add(Xtream.Profile p,Xtream.Result r,Set<String> seen,String name,String group,String url,boolean hls)throws Exception{
+ static void add(Xtream.Profile p,Xtream.Result r,Set<String> seen,String name,String group,String url,boolean hls,String logo)throws Exception{
   if(!media(url)||!seen.add(url))return;
   String path=Uri.parse(url).getPath().toLowerCase(Locale.ROOT),groupKey=group.toLowerCase(Locale.ROOT);
   boolean seriesGroup=groupKey.contains("series")||groupKey.contains("serie")||groupKey.contains("episod")||groupKey.contains("season")||groupKey.contains("temporada");
@@ -27,13 +27,13 @@ final class Playlist {
   // Las listas planas no agrupan temporadas, pero sí conservan las series en su sección.
   if((kind.equals("live")?r.live.size():r.vod.size())>=Xtream.MAX_ITEMS){r.truncated=true;return;}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
   String ref="xtream://"+p.id+"/playlist/"+token(url)+(hls||path.endsWith(".m3u8")?".m3u8":path.endsWith(".mpd")?".mpd":".media");r.media.put(ref,url);
-  MainActivity.Channel c=new MainActivity.Channel(name,ref,group,"Otros",kind,"other","M3U · "+p.name,"");
+  MainActivity.Channel c=new MainActivity.Channel(name,ref,group,"Otros",kind,"other","M3U · "+p.name,"","",logo);
   if(kind.equals("live"))r.live.add(c);else r.vod.add(c);
  }
  static Xtream.Result load(Context ctx,Xtream.Profile p)throws Exception{return load(ctx,p,p.server,null);}
  static Xtream.Result load(Context ctx,Xtream.Profile p,String source,Xtream.Progress progress)throws Exception{
   Xtream.Result r=new Xtream.Result();r.allowHls=false;r.allowTs=false;Set<String> seen=new HashSet<>();int[] published={0};long[] time={System.currentTimeMillis()};
-  M3uReader.Sink sink=(name,group,url,hls)->{add(p,r,seen,name,group,url,hls);int count=r.live.size()+r.vod.size();if(progress!=null&&count>published[0]&&(published[0]==0||count-published[0]>=1000&&System.currentTimeMillis()-time[0]>=900)){published[0]=count;time[0]=System.currentTimeMillis();Xtream.Result partial=Xtream.copy(r);partial.liveOk=true;partial.movieOk=true;partial.seriesOk=true;partial.incomplete=true;progress.update(partial,"Importando M3U: "+count+" señales…");}};
+  M3uReader.Sink sink=(name,group,url,hls,logo)->{add(p,r,seen,name,group,url,hls,logo);int count=r.live.size()+r.vod.size();if(progress!=null&&count>published[0]&&(published[0]==0||count-published[0]>=1000&&System.currentTimeMillis()-time[0]>=900)){published[0]=count;time[0]=System.currentTimeMillis();Xtream.Result partial=Xtream.copy(r);partial.liveOk=true;partial.movieOk=true;partial.seriesOk=true;partial.incomplete=true;progress.update(partial,"Importando M3U: "+count+" señales…");}};
   try{
    if(source.startsWith("content://")){try(InputStream raw=ctx.getContentResolver().openInputStream(Uri.parse(source))){if(raw==null)throw new PrivateHttp.Failure("Archivo no disponible");M3uReader.read(PrivateHttp.bounded(raw,PrivateHttp.CATALOG_MAX),source,p.name,sink);}}
    else{if(!network(source))throw new PrivateHttp.Failure("URL inválida");try(PrivateHttp.Stream response=PrivateHttp.open(source,PrivateHttp.CATALOG_MAX,"*/*")){M3uReader.read(response.input,response.finalUrl,p.name,sink);}}
