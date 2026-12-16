@@ -16,5 +16,5 @@ final class SignalHealth {
  boolean removeScope(String scope){boolean changed=false;Iterator<String> it=failures.keySet().iterator();while(it.hasNext())if(it.next().startsWith(scope+":")){it.remove();changed=true;}return changed;}
  void prune(long now){Iterator<Long> it=failures.values().iterator();while(it.hasNext()){long time=it.next();if(time>now||now-time>=RETRY_MS)it.remove();}}
  // Authentication, connection limits and network-wide failures do not identify a dead channel.
- static boolean channelHttpFailure(int code){return code==404||code==410||code==415||code==422||code==500||code==502||code==503||code==504;}
+ static boolean channelHttpFailure(int code){return code==404||code==410||code==415||code==422;}
 }

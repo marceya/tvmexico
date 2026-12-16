@@ -2,6 +2,10 @@ name: Compilar APK
 
 on: [workflow_dispatch, push, pull_request]
 
+concurrency:
+  group: mexicotv-apk-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -24,8 +28,104 @@ jobs:
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.PrivateHttpTest
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.M3uReaderTest
           java --add-modules jdk.httpserver -cp build/private-http-test mx.mexicotv.player.SignalHealthTest
+          python3 - <<'PY'
+          from pathlib import Path
+          main = Path("app/src/main/java/mx/mexicotv/player/MainActivity.java").read_text()
+          manifest = Path("app/src/main/AndroidManifest.xml").read_text()
+          gradle = Path("app/build.gradle").read_text()
+          playlist = Path("app/src/main/java/mx/mexicotv/player/Playlist.java").read_text()
+          health = Path("app/src/main/java/mx/mexicotv/player/SignalHealth.java").read_text()
+          m3u_test = Path("tests/M3uReaderTest.java").read_text()
+          private_catalog = Path("app/src/main/java/mx/mexicotv/player/PrivateCatalog.java").read_text()
+          xtream = Path("app/src/main/java/mx/mexicotv/player/Xtream.java")
+          manifest_rules = Path("app/src/main/res/xml/data_extraction_rules.xml").read_text()
+          legacy_backup_rules = Path("app/src/main/res/xml/backup_rules.xml").read_text()
+          private_provision = Path("app/src/main/java/mx/mexicotv/player/PrivateProvision.java").read_text()
+          assert "FUENTES GRATIS" not in main and "selectedCatalogSource" not in main
+          assert "requestPermissions(" not in main and "POST_NOTIFICATIONS" not in manifest
+          assert "RadioPlaybackService" in main + manifest
+          assert "radioLoader" in main and "refreshRadioCatalog(false)" in main and "loadOpenRadioCatalog" in main and "loadMexicoRadioCatalog" in main and "loadFamelackCatalog" in main
+          assert "player.stop();player.clearMediaItems();" in main and "activeRadioConnection" in main
+          service = Path("app/src/main/java/mx/mexicotv/player/RadioPlaybackService.java").read_text()
+          dlna = Path("app/src/main/java/mx/mexicotv/player/DlnaManager.java").read_text()
+          assert "MediaSessionService" in service and "setWakeMode(C.WAKE_MODE_NETWORK)" in service and "setAllowCrossProtocolRedirects(true)" in service and "resolvePlaylist(url)" in service
+          assert "ensureRadioForegroundNotification()" in service and "startForeground(NOTIFICATION_ID" in service and "onUpdateNotification" in service
+          assert "super.onStartCommand(intent,flags,startId)" in service and "stablePlaybackReset" in service
+          assert "validStreamUrl(savedUrl)" in service and "startRadio(savedUrl,savedTitle,false)" in service
+          assert "ACTION_RESUME" in service and "resumeRadioServiceIfNeeded()" in main and "selected.kind.equals(\"radio\")" in main
+          assert "ACTION_RESUME.equals(action)" in service and "if(!player.getPlayWhenReady())player.play()" in service
+          assert "return getSharedPreferences(\"radio_playback\",MODE_PRIVATE).getBoolean(\"playing\",false)" in main
+          assert "player.seekToDefaultPosition();player.prepare();player.play();" in main
+          assert "authorized(intent)" in service and "EXTRA_AUTH_TOKEN" in service and "radioServiceToken()" in main
+          assert 'getBoolean("playing",false)' in service and 'putBoolean("playing",false)' in service
+          assert "PowerManager.WakeLock" not in service
+          assert "sameLocalDevice" in dlna and "readBounded(in,524288)" in dlna and "setInstanceFollowRedirects(false)" in dlna
+          assert "onPlayerError" in service and "WATCHDOG_INTERVAL_MS" in service and "BUFFER_STALL_MS" in service and "retryCount>=5" not in service and "Math.min(60000L" in service
+          assert "if(retryTask!=null)return;" in main and "retryTask=null;if(token==generation" in main
+          assert "postDelayed(stablePlaybackReset,30000L)" in main and "postDelayed(stablePlaybackReset,45000L)" in service
+          assert "return code==404||code==410||code==415||code==422;" in health
+          assert "seriesGroup" in playlist and "movieGroup" in playlist
+          assert "@androidx.media3.common.util.UnstableApi" in playlist and "@androidx.media3.common.util.UnstableApi" in private_catalog
+          assert "@androidx.media3.common.util.UnstableApi" in xtream.read_text()
+          assert "@androidx.media3.common.util.UnstableApi" in private_provision
+          assert "LinearLayout.VERTICAL" in main and "setOrientation(1)" not in main
+          assert "templateSettings" not in main and "templateFor" not in main and "Plantillas y carátulas" not in main
+          assert "hasPrivateArtwork(Channel channel)" in main and "Xtream.isRef(channel.url)" in main
+          assert "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
+          assert 'SuppressLint("RestrictedApi")' in main and "persistFavorites(){getPreferences(0).edit().putStringSet(\"favorites\",new HashSet<>(favorites)).apply();}" in main
+          assert "Build.VERSION.SDK_INT>=33&&selected!=null" in main
+          assert "setOrientation(1)" not in main and "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
+          assert "Single-quoted tvg-id" in m3u_test
+          assert 'reconexión automática "+attempt+"/12' in main and "setBufferDurationsMs(20000,60000,4000,8000)" in main
+          assert "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest and "POST_NOTIFICATIONS" not in manifest
+          assert 'android:required="false"' in manifest and 'android:dataExtractionRules="@xml/data_extraction_rules"' in manifest
+          assert "cloud-backup" in manifest_rules and "device-transfer" in manifest_rules
+          assert 'android:fullBackupContent="@xml/backup_rules"' in manifest and "full-backup-content" in legacy_backup_rules
+          assert 'android:name=".RadioPlaybackService" android:exported="false"' in manifest
+          assert "Build.VERSION.SDK_INT>=21" not in main
+          assert 'android:stopWithTask="false"' in manifest
+          assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=6000" in main
+          assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
+          assert "BB_CANALES_M3U,6000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
+          assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
+          assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
+          assert "iptv_country_updated_" in main and "iptv_channel_meta_cache" in main
+          assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
+          assert "edit.remove(key)" in main and "MAX_OPEN_VOD_TOTAL=35000" in main
+          assert "famelack_tv_updated" in main and "official_catalog_updated" in main and "vod_catalog_updated" in main
+          assert "readPlaylist(source,maxEntries,8000,10000)" in main
+          assert "readPlaylist(\"https://iptv-org.github.io/iptv/countries/\"+co+\".m3u\",12000,4000,6000)" in main
+          assert "saveLiveCache(Runnable onSaved)" in main and ".commit()" in main
+          assert "liveFeedKeys" in main and "vodFeedKeys" in main and "cacheSaved" in main
+          assert "if(directMedia(line)&&seen.add(canonicalChannelUrl(line)))" in main
+          assert "validM3u" in main and "validHeader" in main and "fallbackStreamName" in main
+          assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
+          assert "allLanguages=true" in main and "!allLanguages&&spanish==other" in main
+          assert "spanishCountryCodes" in main and "Lista española no disponible; se continúa" in main
+          assert "hideFailed=false" in main
+          assert "Todos los idiomas" in main and 'getBoolean("all_languages",true)' in main
+          assert '"mexico_radio_catalog"' in main and '"mexico_radio_city_schema"' in main
+          assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
+          assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
+          assert "count-published[0]>=1000" in playlist and "versionCode 75" in gradle and "versionName '3.26'" in gradle
+          assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
+          assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
+          assert 'stopService(new android.content.Intent(MainActivity.this,RadioPlaybackService.class))' in main
+          assert "kind.equals(\"radio\")?isPlayableAudio(c):directMedia(url)" in main
+          assert "releaseResources(false)" in main and "releaseResources(true)" in main
+          assert "FLAG_KEEP_SCREEN_ON" not in main and "updateKeepScreenOn()" in main
+          assert "video.setKeepScreenOn(keep)" in main
+          assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
+          assert "Leer catálogos persistidos en segundo plano" in main
+          assert "Televisión y radio disponibles · Cargando películas y series" in main
+          assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
+          assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
+          assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
+          assert "versionCode 75" in gradle and "versionName '3.26'" in gradle and "media3Version = '1.8.0'" in gradle
+          print("México TV 3.26: plantillas eliminadas, carátulas privadas y radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
+          PY
       - name: Preparar firma privada de publicación
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/fix/3.25-private-artwork-and-tv-stability'
         shell: bash
         env:
           KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
@@ -34,7 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEY_B64" && -z "$KEY_PASSWORD" && -z "$CERT_SHA256" ]]; then
-            echo "::warning::Firma permanente sin configurar; solo se generará un APK de prueba."
+            echo "::warning::Sin firma permanente: se compilará y probará un APK TEST, no apto para actualizar una instalación existente."
             exit 0
           fi
           if [[ -z "$KEY_B64" || -z "$KEY_PASSWORD" || -z "$CERT_SHA256" ]]; then
@@ -44,8 +144,18 @@ jobs:
           umask 077
           printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/mexicotv-release.p12"
           printf 'MEXICOTV_KEYSTORE_PATH=%s\nMEXICOTV_KEYSTORE_PASSWORD=%s\nMEXICOTV_CERT_SHA256=%s\n' "$RUNNER_TEMP/mexicotv-release.p12" "$KEY_PASSWORD" "$CERT_SHA256" >> "$GITHUB_ENV"
-      - name: Compilar APK Lite
+      - name: Compilar APK Premium
         run: gradle :app:assembleRelease --no-daemon
+      - name: Pruebas Android y análisis estático
+        run: gradle :app:testReleaseUnitTest :app:lintRelease --no-daemon
+      - name: Publicar informe de Lint para diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MexicoTV-3.26-Lint-Report
+          path: app/build/reports/lint-results-release.html
+          if-no-files-found: warn
+          retention-days: 7
       - name: Verificar firma, version y peso
         shell: bash
         run: |
@@ -58,7 +168,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 38 and item["versionName"] == "2.9.6"
+          assert item["versionCode"] == 75 and item["versionName"] == "3.26"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
@@ -73,9 +183,9 @@ jobs:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert "assets/private-accounts.json" not in z.namelist(), "Credenciales privadas prohibidas en artefactos públicos"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoTV-2.9.6-Lite.apk")
-          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-APK" if expected else "MexicoTV-APK-TEST") + "\n")
-          report = f"Mexico TV 2.9.6 Lite: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          shutil.copy2(path, "dist/MexicoTV-3.26-PREMIUM.apk")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.26-APK" if expected else "MexicoTV-3.26-APK-TEST") + "\n")
+          report = f"Mexico TV 3.26 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
@@ -83,7 +193,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoTV-2.9.6-Lite.apk
+          path: dist/MexicoTV-3.26-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -93,3 +203,18 @@ jobs:
       - name: Eliminar clave temporal
         if: always()
         run: rm -f "$RUNNER_TEMP/mexicotv-release.p12"
+
+# Mexico TV 3.26: radio catalog isolation, metadata preservation, and lower-overhead playlist imports.
+# Mexico TV 3.26: revisión de radio, catálogo progresivo, caché ampliada y análisis estático.
+# Build after catalog consolidation: all public TV/VOD feeds remain in the unified catalog; test-signed if permanent key is unavailable.
+# 3.26: Media3-managed CPU/Wi-Fi locks, independent feed retries, M3U metadata parsing, all-language catalog, cache limits, and LAN-only DLNA discovery.
+
+# Cache entries are stamped only after a successful local commit; failed sources retry independently.
+# The foreground radio service can restore its last station after an OS process restart.
+# Video reconnect attempts reset only after 30 seconds of actual playback.
+# M3U sources without EXTINF titles remain visible with a safe generated display name.
+# Screen wake is limited to active video; radio and Home do not keep the display awake.
+# Full user-data export is still a separate required safety feature before test-signed upgrades.
+# Public M3U items are parsed by quoted attributes and grouped into live/movie/series sections.
+# IPTV-org metadata and country feeds are cached to avoid repeated full catalog downloads.
+# Keep larger VOD caches so the app does not discard previously loaded movies and series.
