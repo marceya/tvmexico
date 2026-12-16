@@ -7,8 +7,8 @@ android {
   applicationId 'mx.mexicotv.player'
   minSdk 24
   targetSdk 35
-  versionCode 73
-  versionName '3.23.1'
+  versionCode 74
+  versionName '3.23.2'
   if (privateAssets) { applicationIdSuffix '.privateedition'; versionNameSuffix '-Private' }
  }
  if (privateAssets) { sourceSets { main { assets.srcDir privateAssets } } }
