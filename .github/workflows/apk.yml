@@ -69,8 +69,8 @@ jobs:
           assert "@androidx.media3.common.util.UnstableApi" in xtream.read_text()
           assert "@androidx.media3.common.util.UnstableApi" in private_provision
           assert "LinearLayout.VERTICAL" in main and "setOrientation(1)" not in main
-           assert "templateSettings" not in main and "templateFor" not in main and "Plantillas y carátulas" not in main
-           assert "hasPrivateArtwork(Channel channel)" in main and "Xtream.isRef(channel.url)" in main
+          assert "templateSettings" not in main and "templateFor" not in main and "Plantillas y carátulas" not in main
+          assert "hasPrivateArtwork(Channel channel)" in main and "Xtream.isRef(channel.url)" in main
           assert "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
           assert 'SuppressLint("RestrictedApi")' in main and "persistFavorites(){getPreferences(0).edit().putStringSet(\"favorites\",new HashSet<>(favorites)).apply();}" in main
           assert "Build.VERSION.SDK_INT>=33&&selected!=null" in main
