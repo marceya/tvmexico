@@ -18,7 +18,7 @@ import org.json.*;
 @androidx.media3.common.util.UnstableApi
 final class Xtream {
  static final String ALIAS="MexicoTV_Xtream_v1", PREF="xtream_encrypted";
- static final int MAX_ITEMS=100000, MAX_BYTES=24*1024*1024;
+ static final int MAX_ITEMS=6000, MAX_BYTES=12*1024*1024;
  static final class Profile {
   final String id,name,server,user,password,format;
   Profile(String id,String name,String server,String user,String password,String format){this.id=id;this.name=name;this.server=server;this.user=user;this.password=password;this.format=format;}
@@ -107,7 +107,7 @@ final class Xtream {
   rows(p,action,new HashSet<>(Arrays.asList(field,"name","title","category_id","container_extension","stream_icon","cover","cover_big")),o->{String id=value(o,field,"").replaceFirst("\\.0+$",""),name=value(o,"name",value(o,"title","")).trim();if(!numericId(id)||name.isEmpty())return;if(out.size()-start>=MAX_ITEMS){result.truncated=true;return;}if(!seen.add(id))return;
    String category=groups.get(value(o,"category_id",""));if(category==null||category.trim().isEmpty())category="General";
    String ext=kind.equals("live")?liveFormat:kind.equals("series")?"list":extension(value(o,"container_extension",""),"mp4");String route=kind.equals("series")?"show":kind;
-   String poster=value(o,"cover_big",value(o,"cover",value(o,"stream_icon","")));if(!Playlist.network(poster))poster="";out.add(new MainActivity.Channel(name,ref(p,route,id,ext),category,"Otros",kind,"other","Xtream · "+p.name,"","",poster));int count=out.size()-start;long now=android.os.SystemClock.elapsedRealtime();if(progress!=null&&kind.equals("live")&&(count==500||count-published[0]>=500&&now-last[0]>=900)){Result partial=copy(result);partial.liveOk=true;partial.incomplete=true;published[0]=count;last[0]=now;progress.update(partial,"TV disponible: "+count+" · Cargando más canales…");}});
+   String poster=value(o,"cover_big",value(o,"cover",value(o,"stream_icon","")));if(poster.length()>2048||!Playlist.network(poster))poster="";out.add(new MainActivity.Channel(name,ref(p,route,id,ext),category,"Otros",kind,"other","Xtream · "+p.name,"","",poster));int count=out.size()-start;long now=android.os.SystemClock.elapsedRealtime();if(progress!=null&&kind.equals("live")&&(count==500||count-published[0]>=500&&now-last[0]>=900)){Result partial=copy(result);partial.liveOk=true;partial.incomplete=true;published[0]=count;last[0]=now;progress.update(partial,"TV disponible: "+count+" · Cargando más canales…");}});
  }
  static boolean numericId(String id){if(id.isEmpty())return false;for(int i=0;i<id.length();i++)if(id.charAt(i)<'0'||id.charAt(i)>'9')return false;return true;}
  static String issue(String stage,Exception e){return stage+": "+PrivateHttp.safeError(e);}
@@ -127,7 +127,7 @@ final class Xtream {
   if(r.live.isEmpty()&&r.vod.isEmpty())throw new PrivateHttp.Failure("Cuenta aceptada, pero no se recibieron canales ni contenido. "+r.diagnostic);
   if(r.truncated){r.failed++;r.diagnostic+=" Límite de "+MAX_ITEMS+" elementos por tipo alcanzado.";}return r;
  }
- static Result copy(Result source){Result r=new Result();r.live.addAll(source.live);r.vod.addAll(source.vod);r.liveOk=source.liveOk;r.movieOk=source.movieOk;r.seriesOk=source.seriesOk;r.failed=source.failed;r.allowHls=source.allowHls;r.allowTs=source.allowTs;r.truncated=source.truncated;r.incomplete=source.incomplete;r.diagnostic=source.diagnostic;r.media.putAll(source.media);return r;}
+ static Result copy(Result source){Result r=new Result();int liveCount=Math.min(source.live.size(),MAX_ITEMS),vodCount=Math.min(source.vod.size(),2*MAX_ITEMS);r.live.addAll(source.live.subList(0,liveCount));r.vod.addAll(source.vod.subList(0,vodCount));r.liveOk=source.liveOk;r.movieOk=source.movieOk;r.seriesOk=source.seriesOk;r.failed=source.failed;r.allowHls=source.allowHls;r.allowTs=source.allowTs;r.truncated=source.truncated;r.incomplete=source.incomplete;r.diagnostic=source.diagnostic;r.media.putAll(source.media);return r;}
  static ArrayList<MainActivity.Channel> episodes(Profile p,MainActivity.Channel show)throws Exception{
   Uri u=Uri.parse(show.url);List<String> path=u.getPathSegments();if(!p.id.equals(u.getHost())||path.size()!=2||!path.get(0).equals("show")||!path.get(1).matches("[0-9]+\\.list"))throw new IOException("Serie inválida");String id=path.get(1).split("\\.")[0];Object result=request(p,"get_series_info","&series_id="+id);if(!(result instanceof JSONObject))throw new IOException("Serie no disponible");
   Object episodes=((JSONObject)result).opt("episodes");ArrayList<MainActivity.Channel> out=new ArrayList<>();if(episodes instanceof JSONObject){JSONObject seasons=(JSONObject)episodes;Iterator<String> keys=seasons.keys();while(keys.hasNext()){String key=keys.next();addEpisodes(p,show,key,seasons.optJSONArray(key),out);}}else if(episodes instanceof JSONArray){JSONArray seasons=(JSONArray)episodes;for(int i=0;i<seasons.length();i++){JSONArray a=seasons.optJSONArray(i);if(a!=null)addEpisodes(p,show,String.valueOf(i+1),a,out);else if(seasons.optJSONObject(i)!=null){addEpisodes(p,show,"1",seasons,out);break;}}}return out;
