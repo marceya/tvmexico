@@ -10,7 +10,7 @@ public final class M3uReaderTest {
  static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
  static InputStream input(String text){return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));}
  public static void main(String[] args)throws Exception{
-  String body="\uFEFF#EXTM3U\n#EXTINF:-1 tvg-name=\"News\" group-title=\"News, local\",News One\nhttps://example.invalid/live/a/b/123.ts\n#EXTINF:-1 tvg-name=\"Movie\",Movie One\n#EXTGRP:Movies\nmedia/movie.mp4\n#EXTINF:-1,Extensionless\nhttps://example.invalid/live/a/b/124\n";
+  String body="\uFEFF#EXTM3U\n#EXTINF:-1 tvg-name=\"News\" tvg-logo=\"https://img.example/news.png\" group-title=\"News, local\",News One\nhttps://example.invalid/live/a/b/123.ts\n#EXTINF:-1 tvg-name=\"Movie\",Movie One\n#EXTGRP:Movies\nmedia/movie.mp4\n#EXTINF:-1,Extensionless\nhttps://example.invalid/live/a/b/124\n";
   check(M3uReader.title("#EXTINF:-1 tvg-name='Alt Name' group-title='News, local',Channel, One").equals("Channel, One"),"Quoted commas in channel title");
   check(M3uReader.attr("#EXTINF:-1 tvg-name='Alt Name' group-title='News, local',Channel",M3uReader.GROUP).equals("News, local"),"Single-quoted group metadata");
   check(M3uReader.attr("#EXTINF:-1 tvg-id='canal.mx' tvg-type='series' tvg-language='Spanish',Show",M3uReader.ID).equals("canal.mx"),"Single-quoted tvg-id");
