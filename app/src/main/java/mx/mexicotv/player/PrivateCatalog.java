@@ -10,7 +10,7 @@ import org.json.*;
 
 @androidx.media3.common.util.UnstableApi
 final class PrivateCatalog {
- static final int MAX=64*1024*1024;
+ static final int MAX=12*1024*1024;
  static final class Snapshot {
   long updated;
   final Xtream.Result result=new Xtream.Result();
@@ -21,6 +21,11 @@ final class PrivateCatalog {
  static JSONArray encode(List<MainActivity.Channel> list)throws JSONException{JSONArray a=new JSONArray();for(MainActivity.Channel c:list)a.put(new JSONObject().put("n",c.name).put("u",c.url).put("g",c.category).put("k",c.kind).put("p",c.poster));return a;}
  static void decode(JSONArray a,ArrayList<MainActivity.Channel> out,Xtream.Profile p,String kind)throws Exception{if(a==null)return;for(int i=0;i<a.length()&&i<Xtream.MAX_ITEMS;i++){JSONObject x=a.getJSONObject(i);String n=x.getString("n"),u=x.getString("u"),k=x.getString("k");if(!u.startsWith("xtream://"+p.id+"/")||n.isEmpty()||(!k.equals(kind)&&!(kind.equals("movie")&&k.equals("series"))))continue;String poster=x.optString("p","");if(!Playlist.network(poster))poster="";out.add(new MainActivity.Channel(n,u,x.optString("g","General"),"Otros",k,"other",(p.format.equals("m3u")?"M3U":"Xtream")+" · "+p.name,"","",poster));}}
  static void write(Context ctx,Xtream.Profile p,Snapshot snap)throws Exception{
+  if(snap.result.live.size()>Xtream.MAX_ITEMS||snap.result.vod.size()>2*Xtream.MAX_ITEMS||snap.result.media.size()>2*Xtream.MAX_ITEMS)throw new IOException("Catálogo excede los límites seguros");
+  long estimate=0;for(MainActivity.Channel c:snap.result.live){if(c.url.length()>8192||c.poster.length()>2048)throw new IOException("Registro de catálogo demasiado grande");estimate+=c.name.length()+c.url.length()+c.category.length()+c.poster.length()+96L;}
+  for(MainActivity.Channel c:snap.result.vod){if(c.url.length()>8192||c.poster.length()>2048)throw new IOException("Registro VOD demasiado grande");estimate+=c.name.length()+c.url.length()+c.category.length()+c.poster.length()+96L;}
+  for(Map.Entry<String,String> e:snap.result.media.entrySet()){if(e.getKey().length()>8192||e.getValue().length()>8192)throw new IOException("Enlace de lista demasiado grande");estimate+=e.getKey().length()+e.getValue().length()+16L;}
+  if(estimate>MAX/2)throw new IOException("Catálogo excede el tamaño seguro");
   JSONObject root=new JSONObject().put("updated",snap.updated).put("hls",snap.result.allowHls).put("ts",snap.result.allowTs).put("live",encode(snap.result.live)).put("vod",encode(snap.result.vod)).put("media",new JSONObject(snap.result.media));
   byte[] data=root.toString().getBytes("UTF-8");if(data.length>MAX)throw new IOException("Catálogo demasiado grande");
   Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,Xtream.key());cipher.updateAAD(aad(p));byte[] iv=cipher.getIV();if(iv.length!=12)throw new IOException("IV inválido");
@@ -31,7 +36,7 @@ final class PrivateCatalog {
   try(FileInputStream in=f.openRead();ByteArrayOutputStream buf=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(buf.size()+n>MAX+29)throw new IOException("Catálogo demasiado grande");buf.write(b,0,n);}bytes=buf.toByteArray();}
   if(bytes.length<29||bytes[0]!=1)throw new IOException("Formato inválido");Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,Xtream.key(),new GCMParameterSpec(128,Arrays.copyOfRange(bytes,1,13)));cipher.updateAAD(aad(p));JSONObject x=new JSONObject(new String(cipher.doFinal(Arrays.copyOfRange(bytes,13,bytes.length)),"UTF-8"));
   Snapshot s=new Snapshot();s.updated=x.optLong("updated",0);s.result.allowHls=x.optBoolean("hls",true);s.result.allowTs=x.optBoolean("ts",true);s.result.liveOk=true;s.result.movieOk=true;s.result.seriesOk=true;decode(x.optJSONArray("live"),s.result.live,p,"live");decode(x.optJSONArray("vod"),s.result.vod,p,"movie");
-  {JSONObject m=x.optJSONObject("media");if(m!=null){Iterator<String> keys=m.keys();while(keys.hasNext()&&s.result.media.size()<2*Xtream.MAX_ITEMS){String k=keys.next(),u=m.optString(k);if(k.startsWith("xtream://"+p.id+"/playlist/")&&Playlist.media(u))s.result.media.put(k,u);}}}
+  {JSONObject m=x.optJSONObject("media");if(m!=null){Iterator<String> keys=m.keys();while(keys.hasNext()&&s.result.media.size()<2*Xtream.MAX_ITEMS){String k=keys.next(),u=m.optString(k);if(k.length()<=8192&&u.length()<=8192&&k.startsWith("xtream://"+p.id+"/playlist/")&&Playlist.media(u))s.result.media.put(k,u);}}}
   return s;
  }
  static void delete(Context c,String id){try{file(c,id).delete();}catch(Exception ignored){}}
