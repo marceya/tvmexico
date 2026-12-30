@@ -231,3 +231,5 @@ jobs:
 # Public M3U items are parsed by quoted attributes and grouped into live/movie/series sections.
 # IPTV-org metadata and country feeds are cached to avoid repeated full catalog downloads.
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
+
+# Build 4.0.1: verified radio catalog with Mexican state and city metadata.
