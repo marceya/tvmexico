@@ -112,7 +112,7 @@ def canonical_state(raw, city=""):
         # Some station records append the state after a comma in the city field.
         value = city.rsplit(",", 1)[-1].strip() if "," in city else ""
     key = norm(value)
-    key = re.sub(r"\\s+mexico$", "", key).strip()
+    key = re.sub(r"\s+mexico$", "", key).strip()
     return STATES.get(key) or STATE_ABBR.get(key) or (value if value else "Estado no identificado")
 
 def canonical_city(city, state):
