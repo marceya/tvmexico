@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
+@androidx.media3.common.util.UnstableApi
 public final class CineWebActivity extends Activity {
  private String start,name;
  private String allowedHost;
