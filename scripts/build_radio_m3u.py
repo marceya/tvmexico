@@ -165,7 +165,7 @@ def parse_m3u(content, label):
             code = (attrs.get("tvg-countrycode") or attrs.get("country-code") or "").upper()
             country = (attrs.get("tvg-country") or attrs.get("country") or "").strip().casefold()
             # External playlists are accepted only when their metadata explicitly says Mexico.
-            if code == "MX" or country in ("mx", "mexico", "méxico"):
+            if label == "Lista M3U México" or code == "MX" or country in ("mx", "mexico", "méxico"):
                 city = attrs.get("tvg-city", "").strip()
                 state = canonical_state(attrs.get("tvg-state", ""), city)
                 city = canonical_city(city, state)
@@ -199,46 +199,65 @@ def fetch_candidates():
         print(f"AVISO: no se pudo consultar M3U complementaria: {exc}", file=sys.stderr)
     return rows
 
+PROBE_REASONS = {}
+PROBE_LOCK = __import__("threading").Lock()
+
+def probe_reason(reason):
+    with PROBE_LOCK:
+        PROBE_REASONS[reason] = PROBE_REASONS.get(reason, 0) + 1
+
 def probe_once(url):
-    """Return True only for a recognizable audio stream or a usable HLS manifest."""
+    """Return True only for a recognizable audio stream or a reachable HLS media target."""
     try:
-        with S.get(url, headers={"Range": "bytes=0-8191"}, stream=True,
-                   timeout=TIMEOUT, allow_redirects=True) as response:
+        with requests.get(url, headers={"Range": "bytes=0-4095", "Icy-MetaData": "0"},
+                          stream=True, timeout=TIMEOUT, allow_redirects=True) as response:
             if response.status_code < 200 or response.status_code >= 400:
+                probe_reason("HTTP " + str(response.status_code))
                 return False
-            data = response.raw.read(8192, decode_content=True)
+            data = response.raw.read(4096, decode_content=True)
             if not data:
+                probe_reason("respuesta vacía")
                 return False
             ctype = (response.headers.get("Content-Type") or "").casefold()
             prefix = data[:1024].lstrip().casefold()
             if "text/html" in ctype or prefix.startswith((b"<!doctype html", b"<html", b"<head", b"{")):
+                probe_reason("HTML/JSON")
                 return False
             if data.lstrip().startswith(b"#EXTM3U"):
                 text = data.decode("utf-8", "ignore")
                 targets = [x.strip() for x in text.splitlines()
                            if x.strip() and not x.lstrip().startswith("#")]
                 if not targets:
+                    probe_reason("HLS sin segmentos")
                     return False
                 child = urljoin(response.url, targets[0])
-                # Verify that at least the first media segment/variant is reachable.
-                with S.get(child, headers={"Range": "bytes=0-2047"}, stream=True,
-                           timeout=TIMEOUT, allow_redirects=True) as nested:
+                with requests.get(child, headers={"Range": "bytes=0-1023"},
+                                  stream=True, timeout=TIMEOUT, allow_redirects=True) as nested:
                     if nested.status_code < 200 or nested.status_code >= 400:
+                        probe_reason("segmento HLS HTTP " + str(nested.status_code))
                         return False
-                    body = nested.raw.read(2048, decode_content=True)
+                    body = nested.raw.read(1024, decode_content=True)
                     if not body:
+                        probe_reason("segmento HLS vacío")
                         return False
                     nested_type = (nested.headers.get("Content-Type") or "").casefold()
                     nested_prefix = body[:512].lstrip().casefold()
-                    return not ("text/html" in nested_type or nested_prefix.startswith((b"<!doctype html", b"<html", b"{")))
-            # Accept known audio MIME types and common MP3/AAC/Ogg/FLAC/WAV signatures.
+                    ok = not ("text/html" in nested_type or nested_prefix.startswith((b"<!doctype html", b"<html", b"{")))
+                    probe_reason("HLS activo" if ok else "segmento HLS HTML")
+                    return ok
             if any(x in ctype for x in ("audio/", "application/ogg", "application/octet-stream")):
+                probe_reason("audio MIME")
                 return True
-            if data.startswith((b"ID3", b"OggS", b"fLaC", b"RIFF", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
+            if data.startswith((b"ID3", b"OggS", b"fLaC", b"RIFF", b"\\xff\\xfb", b"\\xff\\xf3", b"\\xff\\xf2")):
+                probe_reason("firma de audio")
                 return True
-            # ICY servers sometimes omit or mislabel Content-Type; reject text/error pages.
-            return b"<html" not in prefix and b"access denied" not in prefix and len(data) >= 512
-    except requests.RequestException:
+            if len(data) >= 512 and not any(x in prefix for x in (b"<html", b"access denied", b"not found", b"forbidden", b"error")):
+                probe_reason("binario sin MIME")
+                return True
+            probe_reason("respuesta no reconocida")
+            return False
+    except requests.RequestException as exc:
+        probe_reason(type(exc).__name__)
         return False
 
 def probe(url):
@@ -287,7 +306,9 @@ def main():
                 print(f"Pruebas: {done}/{len(futures)} | señales confirmadas: {len(active)}", flush=True)
 
     if not active:
+        print("Diagnóstico de pruebas: " + repr(PROBE_REASONS), file=sys.stderr)
         raise RuntimeError("Ninguna señal pasó la prueba de audio; no se reemplaza el catálogo existente.")
+    print("Diagnóstico de pruebas: " + repr(PROBE_REASONS), flush=True)
 
     active.sort(key=lambda x: (norm(x["genre"]), norm(x["state"]), norm(x["city"]), norm(x["name"])))
     lines = [
