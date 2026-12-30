@@ -18,7 +18,7 @@ import org.json.*;
 @androidx.media3.common.util.UnstableApi
 final class Xtream {
  static final String ALIAS="MexicoTV_Xtream_v1", PREF="xtream_encrypted";
- static final int MAX_ITEMS=6000, MAX_BYTES=12*1024*1024;
+ static final int MAX_ITEMS=8000, MAX_BYTES=12*1024*1024;
  static final class Profile {
   final String id,name,server,user,password,format;
   Profile(String id,String name,String server,String user,String password,String format){this.id=id;this.name=name;this.server=server;this.user=user;this.password=password;this.format=format;}
