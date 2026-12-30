@@ -160,6 +160,31 @@ def canonical_state(value, country_code="MX"):
     key = norm(raw)
     return MX_STATES.get(key, "Estado no identificado")
 
+CITY_TO_STATE.update({
+    "campeche": "Campeche", "tuxtla gutierrez": "Chiapas", "tapachula": "Chiapas",
+    "comitan": "Chiapas", "comitan de dominguez": "Chiapas",
+    "san cristobal de las casas": "Chiapas", "ciudad juarez": "Chihuahua", "juarez": "Chihuahua",
+    "delicias": "Chihuahua", "saltillo": "Coahuila", "torreon": "Coahuila",
+    "monclova": "Coahuila", "piedras negras": "Coahuila", "gomez palacio": "Durango",
+    "ecatepec": "Estado de México", "naucalpan": "Estado de México",
+    "tlalnepantla": "Estado de México", "nezahualcoyotl": "Estado de México", "metepec": "Estado de México",
+    "celaya": "Guanajuato", "irapuato": "Guanajuato", "silao": "Guanajuato",
+    "chilpancingo": "Guerrero", "iguala": "Guerrero", "tulancingo": "Hidalgo",
+    "zapopan": "Jalisco", "puerto vallarta": "Jalisco", "uruapan": "Michoacán",
+    "zamora": "Michoacán", "cuautla": "Morelos", "san nicolas de los garza": "Nuevo León",
+    "juchitan": "Oaxaca", "salina cruz": "Oaxaca", "tuxtepec": "Oaxaca",
+    "tehuacan": "Puebla", "san juan del rio": "Querétaro", "cancun": "Quintana Roo",
+    "chetumal": "Quintana Roo", "playa del carmen": "Quintana Roo",
+    "ciudad valles": "San Luis Potosí", "san luis": "San Luis Potosí",
+    "culiacan": "Sinaloa", "mazatlan": "Sinaloa", "los mochis": "Sinaloa",
+    "guaymas": "Sonora", "ciudad obregon": "Sonora", "nogales": "Sonora", "navajoa": "Sonora",
+    "cardenas": "Tabasco", "comalcalco": "Tabasco", "tampico": "Tamaulipas",
+    "reynosa": "Tamaulipas", "matamoros": "Tamaulipas", "nuevo laredo": "Tamaulipas",
+    "apizaco": "Tlaxcala", "xalapa": "Veracruz", "coatzacoalcos": "Veracruz",
+    "poza rica": "Veracruz", "cordoba": "Veracruz", "orizaba": "Veracruz",
+    "tuxpan": "Veracruz", "valladolid": "Yucatán", "progreso": "Yucatán", "fresnillo": "Zacatecas",
+})
+
 CITY_LABELS = {
     "aguascalientes": "Aguascalientes", "mexicali": "Mexicali", "tijuana": "Tijuana",
     "ensenada": "Ensenada", "la paz": "La Paz", "san jose del cabo": "San José del Cabo",
