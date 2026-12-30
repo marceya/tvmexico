@@ -1,4 +1,4 @@
-# Build trigger: México TV 3.23.3
+# Build trigger: México TV 3.23.4
 name: Compilar APK
 
 on: [workflow_dispatch, push, pull_request]
@@ -83,9 +83,11 @@ jobs:
           assert 'android:name=".RadioPlaybackService" android:exported="false"' in manifest
           assert "Build.VERSION.SDK_INT>=21" not in main
           assert 'android:stopWithTask="false"' in manifest
-          assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=6000" in main
+          assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=8000" in main
+          user_catalog = Path("app/src/main/assets/mexico-user-channels.m3u").read_text()
+          assert user_catalog.startswith("#EXTM3U") and user_catalog.count("#EXTINF:") >= 200
           assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
-          assert "BB_CANALES_M3U,6000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
+          assert "BB_CANALES_M3U,8000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "iptv_country_updated_" in main and "iptv_channel_meta_cache" in main
@@ -106,7 +108,7 @@ jobs:
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_city_schema"' in main
           assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
           assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
-          assert "count-published[0]>=1000" in playlist and "versionCode 75" in gradle and "versionName '3.23.3'" in gradle
+          assert "count-published[0]>=1000" in playlist and "versionCode 76" in gradle and "versionName '3.23.4'" in gradle
           assert "poster" in main and "hasPrivateArtwork(c)" in main and "Xtream.isRef(c.url)" in main
           assert "stream_icon" in xtream.read_text() and "cover_big" in xtream.read_text() and "tvg-logo" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert 'put("p",c.poster)' in private_catalog and 'x.optString("p","")' in private_catalog
@@ -131,7 +133,7 @@ jobs:
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
-          assert "versionCode 75" in gradle and "versionName '3.23.3'" in gradle and "media3Version = '1.8.0'" in gradle
+          assert "versionCode 76" in gradle and "versionName '3.23.4'" in gradle and "media3Version = '1.8.0'" in gradle
           print("México TV 3.23: radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
           PY
       - name: Preparar firma privada de publicación
@@ -162,7 +164,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MexicoTV-3.23.3-Lint-Report
+          name: MexicoTV-3.23.4-Lint-Report
           path: app/build/reports/lint-results-release.html
           if-no-files-found: warn
           retention-days: 7
@@ -178,7 +180,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 74 and item["versionName"] == "3.23.3"
+          assert item["versionCode"] == 76 and item["versionName"] == "3.23.4"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
@@ -193,8 +195,8 @@ jobs:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert "assets/private-accounts.json" not in z.namelist(), "Credenciales privadas prohibidas en artefactos públicos"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoTV-3.23.3-PREMIUM.apk")
-          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.23.3-APK" if expected else "MexicoTV-3.23.3-APK-TEST") + "\n")
+          shutil.copy2(path, "dist/MexicoTV-3.23.4-PREMIUM.apk")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-3.23.4-APK" if expected else "MexicoTV-3.23.4-APK-TEST") + "\n")
           report = f"Mexico TV 3.23.2 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
@@ -203,7 +205,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoTV-3.23.3-PREMIUM.apk
+          path: dist/MexicoTV-3.23.4-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
