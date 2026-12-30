@@ -1,7 +1,7 @@
 # Build trigger: México TV 3.23.5
 name: Compilar APK
 
-on: [workflow_dispatch, push, pull_request]
+on: [workflow_dispatch]
 
 concurrency:
   group: mexicotv-apk-${{ github.head_ref || github.ref }}
