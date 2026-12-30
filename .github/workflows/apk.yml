@@ -115,7 +115,7 @@ jobs:
           assert "templateSettings" not in main and "templateFor" not in main and "Plantillas y carátulas" not in main
           assert "MAX_ITEMS=8000" in xtream.read_text() and "MAX_BYTES=12*1024*1024" in xtream.read_text()
           assert "getSharedPreferences(\"radio_playback\",MODE_PRIVATE).getBoolean(\"playing\",false)&&!homeVisible&&!inPip()" in main
-          assert "if(!getSharedPreferences(\"radio_playback\",MODE_PRIVATE).getBoolean(\"playing\",false))" in main
+          assert "void stopRadioFromControls()" in main and "setAction(RadioPlaybackService.ACTION_STOP)" in main and "remove(\"resume_playback\")" in main
           assert "estimate>MAX/2" in private_catalog and "Catálogo excede los límites seguros" in private_catalog
           assert "saveProfileMetadataOnly" in main and "old.password.equals(p.password)" in main
           assert "ArrayBlockingQueue<Runnable>(12)" in main and "LruCache<String,android.graphics.Bitmap>(4*1024*1024)" in main
