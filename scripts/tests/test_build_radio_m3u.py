@@ -41,6 +41,10 @@ class RadioCatalogTests(unittest.TestCase):
     def test_unknown_mexican_state_is_not_fabricated(self):
         self.assertEqual(builder.canonical_state("", "MX"), "Estado no identificado")
 
+    def test_explicit_city_in_station_name_is_classified(self):
+        state, city = builder.infer_city_state("Radio Chiapas 93.9 FM Tuxtla Gutiérrez", "Estado no identificado", "", "MX")
+        self.assertEqual((state, city), ("Chiapas", "Tuxtla Gutiérrez"))
+
     def test_m3u_keeps_state_and_city_separate(self):
         source = """#EXTM3U
 #EXTINF:-1 radio="true" tvg-country="México" tvg-countrycode="mx" tvg-state="Chiapas" tvg-city="Comitán" group-title="Regional Mexicano | México | Chiapas",Radio de prueba
