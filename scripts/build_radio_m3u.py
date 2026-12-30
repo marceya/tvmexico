@@ -160,6 +160,60 @@ def canonical_state(value, country_code="MX"):
     key = norm(raw)
     return MX_STATES.get(key, "Estado no identificado")
 
+CITY_LABELS = {
+    "aguascalientes": "Aguascalientes", "mexicali": "Mexicali", "tijuana": "Tijuana",
+    "ensenada": "Ensenada", "la paz": "La Paz", "san jose del cabo": "San José del Cabo",
+    "campeche": "Campeche", "tuxtla gutierrez": "Tuxtla Gutiérrez",
+    "tapachula": "Tapachula", "comitan": "Comitán", "comitan de dominguez": "Comitán",
+    "san cristobal de las casas": "San Cristóbal de las Casas", "chihuahua": "Chihuahua",
+    "ciudad juarez": "Ciudad Juárez", "juarez": "Ciudad Juárez", "delicias": "Delicias",
+    "saltillo": "Saltillo", "torreon": "Torreón", "monclova": "Monclova",
+    "piedras negras": "Piedras Negras", "colima": "Colima", "manzanillo": "Manzanillo",
+    "ciudad de mexico": "Ciudad de México", "mexico city": "Ciudad de México", "cdmx": "Ciudad de México",
+    "durango": "Durango", "gomez palacio": "Gómez Palacio", "toluca": "Toluca",
+    "ecatepec": "Ecatepec", "naucalpan": "Naucalpan", "tlalnepantla": "Tlalnepantla",
+    "nezahualcoyotl": "Nezahualcóyotl", "metepec": "Metepec", "leon": "León",
+    "guanajuato": "Guanajuato", "celaya": "Celaya", "irapuato": "Irapuato",
+    "acapulco": "Acapulco", "chilpancingo": "Chilpancingo", "iguala": "Iguala",
+    "pachuca": "Pachuca", "tulancingo": "Tulancingo", "guadalajara": "Guadalajara",
+    "zapopan": "Zapopan", "puerto vallarta": "Puerto Vallarta", "morelia": "Morelia",
+    "uruapan": "Uruapan", "zamora": "Zamora", "cuernavaca": "Cuernavaca",
+    "cuautla": "Cuautla", "tepic": "Tepic", "monterrey": "Monterrey",
+    "san nicolas de los garza": "San Nicolás de los Garza", "oaxaca": "Oaxaca",
+    "juchitan": "Juchitán", "salina cruz": "Salina Cruz", "puebla": "Puebla",
+    "tehuacan": "Tehuacán", "queretaro": "Querétaro", "san juan del rio": "San Juan del Río",
+    "cancun": "Cancún", "chetumal": "Chetumal", "playa del carmen": "Playa del Carmen",
+    "san luis potosi": "San Luis Potosí", "san luis": "San Luis Potosí",
+    "culiacan": "Culiacán", "mazatlan": "Mazatlán", "los mochis": "Los Mochis",
+    "hermosillo": "Hermosillo", "ciudad obregon": "Ciudad Obregón", "nogales": "Nogales",
+    "villahermosa": "Villahermosa", "tampico": "Tampico", "reynosa": "Reynosa",
+    "matamoros": "Matamoros", "ciudad victoria": "Ciudad Victoria", "tlaxcala": "Tlaxcala",
+    "apizaco": "Apizaco", "veracruz": "Veracruz", "xalapa": "Xalapa",
+    "coatzacoalcos": "Coatzacoalcos", "poza rica": "Poza Rica", "cordoba": "Córdoba",
+    "orizaba": "Orizaba", "merida": "Mérida", "valladolid": "Valladolid",
+    "zacatecas": "Zacatecas", "fresnillo": "Fresnillo",
+}
+
+def infer_city_state(name, state, city, country_code="MX"):
+    if (country_code or "").upper() != "MX":
+        return state, city
+    current_state = state if state and state != "Estado no identificado" else ""
+    city_key = norm(city)
+    if city_key in CITY_TO_STATE:
+        inferred = CITY_TO_STATE[city_key]
+        if not current_state:
+            current_state = inferred
+        return canonical_state(current_state, "MX"), city or CITY_LABELS.get(city_key, city)
+    name_key = norm(name)
+    for alias in sorted(CITY_TO_STATE, key=len, reverse=True):
+        if re.search(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", name_key):
+            inferred = CITY_TO_STATE[alias]
+            if not current_state or current_state == inferred:
+                current_state = inferred
+                city = CITY_LABELS.get(alias, alias.title())
+                break
+    return canonical_state(current_state, "MX"), city
+
 def split_city_state(city, state, country_code="MX"):
     city = (city or "").strip()
     state = (state or "").strip()
@@ -188,6 +242,7 @@ def parse_m3u(content, source_label):
             code = (attrs.get("tvg-countrycode") or attrs.get("countrycode") or ("MX" if source_label == "México" else "")).upper()
             raw_country = attrs.get("tvg-country") or attrs.get("country") or ("México" if source_label == "México" else "")
             state, city = split_city_state(attrs.get("tvg-city", ""), attrs.get("tvg-state", ""), code or ("MX" if norm(raw_country) in ("mexico", "méxico") else ""))
+            state, city = infer_city_state(name, state, city, code or ("MX" if norm(raw_country) in ("mexico", "méxico") else ""))
             rows.append({
                 "name": name or attrs.get("tvg-name") or "Estación sin nombre",
                 "url": clean_url(line),
@@ -211,6 +266,7 @@ def from_rb(station, source):
         return None
     code = (station.get("countrycode") or "").upper()
     state, city = split_city_state(station.get("city") or "", station.get("state") or "", code)
+    state, city = infer_city_state(station.get("name") or "", state, city, code)
     return {
         "name": station.get("name") or "Estación sin nombre",
         "url": url,
