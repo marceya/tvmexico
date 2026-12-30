@@ -439,7 +439,7 @@ def main():
         code = (station.get("countrycode") or "").upper()
         state = station.get("state") or ("Estado no identificado" if code == "MX" else "Ubicación no especificada")
         city = station.get("city") or ""
-        name = safe_attr(station.get("name")) or "Estación"
+        name = re.sub(r'[,\r\n"]+', " ", str(station.get("name") or "Estación")).strip() or "Estación"
         group = safe_attr(f"{g} | {country} | {state}")
         lines.append(
             f'#EXTINF:-1 radio="true" tvg-name="{name}" tvg-country="{safe_attr(country)}" '
