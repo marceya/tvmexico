@@ -110,6 +110,34 @@ MX_STATES = {
     "zac": "Zacatecas",
 }
 
+CITY_TO_STATE = {
+    "aguascalientes": "Aguascalientes", "mexicali": "Baja California",
+    "tijuana": "Baja California", "ensenada": "Baja California",
+    "la paz": "Baja California Sur", "san jose del cabo": "Baja California Sur",
+    "campeche": "Campeche", "tuxtla gutierrez": "Chiapas",
+    "tapachula": "Chiapas", "comitan": "Chiapas", "comitan de dominguez": "Chiapas",
+    "san cristobal de las casas": "Chiapas", "chihuahua": "Chihuahua",
+    "ciudad juarez": "Chihuahua", "saltillo": "Coahuila", "torreon": "Coahuila",
+    "colima": "Colima", "manzanillo": "Colima", "ciudad de mexico": "Ciudad de México",
+    "durango": "Durango", "lerdo": "Durango", "toluca": "Estado de México",
+    "ecatepec": "Estado de México", "naucalpan": "Estado de México",
+    "leon": "Guanajuato", "guanajuato": "Guanajuato", "celaya": "Guanajuato",
+    "acapulco": "Guerrero", "chilpancingo": "Guerrero", "pachuca": "Hidalgo",
+    "tulancingo": "Hidalgo", "guadalajara": "Jalisco", "zapopan": "Jalisco",
+    "puerto vallarta": "Jalisco", "morelia": "Michoacán", "uruapan": "Michoacán",
+    "cuernavaca": "Morelos", "tepic": "Nayarit", "monterrey": "Nuevo León",
+    "san nicolas de los garza": "Nuevo León", "oaxaca": "Oaxaca",
+    "heroica puebla de zaragoza": "Puebla", "puebla": "Puebla",
+    "queretaro": "Querétaro", "cancun": "Quintana Roo", "chetumal": "Quintana Roo",
+    "playa del carmen": "Quintana Roo", "san luis potosi": "San Luis Potosí",
+    "culiacan": "Sinaloa", "mazatlan": "Sinaloa", "los mochis": "Sinaloa",
+    "hermosillo": "Sonora", "ciudad obregon": "Sonora", "villahermosa": "Tabasco",
+    "tampico": "Tamaulipas", "reynosa": "Tamaulipas", "ciudad victoria": "Tamaulipas",
+    "tlaxcala": "Tlaxcala", "veracruz": "Veracruz", "xalapa": "Veracruz",
+    "coatzacoalcos": "Veracruz", "poza rica": "Veracruz", "merida": "Yucatán",
+    "valladolid": "Yucatán", "zacatecas": "Zacatecas",
+}
+
 def norm(value):
     value = unicodedata.normalize("NFKD", str(value or "").casefold())
     return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in value if not unicodedata.combining(c))).strip()
@@ -140,6 +168,8 @@ def split_city_state(city, state, country_code="MX"):
         if len(parts) > 1 and norm(parts[-1]) in MX_STATES:
             state = parts[-1]
             city = ", ".join(parts[:-1])
+    if (not state and (country_code or "").upper() == "MX"):
+        state = CITY_TO_STATE.get(norm(city), "")
     return canonical_state(state, country_code), city
 
 def extinf(line):
@@ -360,6 +390,8 @@ def main():
             norm(station.get("state")),
             norm(station.get("city")),
         ))
+        if not station.get("city") and not station.get("state"):
+            identity += "|" + station["url"]
         old = by_identity.get(identity)
         score = (bool(station.get("verified")), int(station.get("votes") or 0))
         old_score = (bool(old.get("verified")), int(old.get("votes") or 0)) if old else None
