@@ -304,12 +304,11 @@ def main():
         name = re.sub(r'[\r\n,"]+', " ", station["name"]).strip()
         city = re.sub(r'[\r\n,"]+', " ", station.get("city") or "").strip()
         state = station["state"]
-        display = f"{name} — {city}, {state}" if city else f"{name} — {state}"
-        city_state = f"{city}, {state}" if city else state
+        display = f"{name} — {city} · {state}" if city else f"{name} — {state}"
         group = f'{station["genre"]} | México | {state}'
         lines.append(
             f'#EXTINF:-1 radio="true" tvg-type="radio" tvg-name="{display}" '
-            f'tvg-country="México" tvg-state="{state}" tvg-city="{city_state}" '
+            f'tvg-country="México" tvg-state="{state}" tvg-city="{state}" '
             f'group-title="{group}",{display}'
         )
         lines.append(station["url"])
