@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: actualizar-radio-mexico-3235
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-radio:
