@@ -796,6 +796,8 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   retryTask=()->{retryTask=null;if(token==generation&&!closing&&player!=null){showSignal("Reconectando señal…");try{player.seekToDefaultPosition();player.prepare();player.play();}catch(RuntimeException e){signalLost();}}};catalogHandler.postDelayed(retryTask,delay);
  }
  void stopRadioServiceOnly(){
+   boolean radioActive=getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false)||(selected!=null&&selected.kind.equals("radio"));
+   if(!radioActive){if(radioStopButton!=null)radioStopButton.setVisibility(View.GONE);return;}
    android.content.Intent stop=new android.content.Intent(this,RadioPlaybackService.class).setAction(RadioPlaybackService.ACTION_STOP).putExtra(RadioPlaybackService.EXTRA_AUTH_TOKEN,radioServiceToken());
    try{startService(stop);}catch(Exception ignored){stopService(new android.content.Intent(this,RadioPlaybackService.class));}
    getSharedPreferences("radio_playback",MODE_PRIVATE).edit().putBoolean("playing",false).remove("url").remove("title").remove("resolved_url").apply();
