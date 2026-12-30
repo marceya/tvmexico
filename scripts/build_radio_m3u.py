@@ -1,52 +1,151 @@
 #!/usr/bin/env python3
-"""Build the Mexico + international Regional/Cumbia radio catalog; transient probes never erase streams."""
+"""Build a verified Mexican radio catalog, classified by genre, state and city."""
 from __future__ import annotations
-import re, sys, unicodedata
+
+import csv
+import re
+import sys
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
+
 import requests
 
 BASE = "https://de1.api.radio-browser.info"
-TIMEOUT = 18
+TIMEOUT = (4, 5)
+MAX_WORKERS = 32
 S = requests.Session()
-S.headers.update({"User-Agent": "MexicoTV-RadioCatalog/1.1 (+https://github.com/marceya/tvmexico)"})
+S.headers.update({
+    "User-Agent": "MexicoTV-RadioCatalog/2.0 (+https://github.com/marceya/tvmexico)",
+    "Accept": "*/*",
+})
+
 SOURCES = [
-    ("Mexico", "https://raw.githubusercontent.com/AlonDrilich/radio-playlists/main/countries/mx.m3u"),
+    ("México", "https://raw.githubusercontent.com/AlonDrilich/radio-playlists/main/countries/mx.m3u"),
     ("Regional Mexicano internacional", "https://raw.githubusercontent.com/AlonDrilich/radio-playlists/main/genres/regional-mexican.m3u"),
     ("Cumbia internacional", "https://raw.githubusercontent.com/AlonDrilich/radio-playlists/main/genres/cumbia.m3u"),
 ]
 TAGS = ["cumbia", "regional mexicano", "regional-mexican", "grupera", "norteno", "norteño", "banda"]
 
 GENRES = [
- ("Cumbia", ["cumbia", "sonidera", "sonidero"]),
- ("Regional Mexicano", ["regional mexicano", "regional-mexican", "grupera", "banda", "norteno", "norteño", "ranchera", "corridos", "sierreño", "sierreno", "duranguense", "tierra caliente"]),
- ("Salsa y Merengue", ["salsa", "merengue", "bachata"]),
- ("Pop", ["pop", "hits", "exitos", "éxitos", "top 40"]),
- ("Rock", ["rock", "metal", "alternativo", "alternative", "indie"]),
- ("Balada y Romántica", ["balada", "romantica", "romántica", "romance"]),
- ("Electrónica", ["electronica", "electrónica", "dance", "techno", "house", "trance"]),
- ("Jazz y Blues", ["jazz", "blues"]),
- ("Clásica", ["clasica", "clásica", "classical", "opera", "ópera"]),
- ("Cristiana", ["cristiana", "cristiano", "gospel", "religiosa"]),
- ("Noticias y Debate", ["noticias", "news", "noticiero", "informacion", "información", "debate"]),
- ("Deportes", ["deportes", "sports"]),
- ("Cultura y Educación", ["cultura", "educacion", "educación", "universitaria", "educativa"]),
- ("Música Variada", ["musica", "música", "variedad", "various"]),
+    ("Cumbia", ["cumbia", "sonidera", "sonidero"]),
+    ("Regional Mexicano", ["regional mexicano", "regional-mexican", "grupera", "banda", "norteno", "norteño", "ranchera", "corridos", "sierreño", "sierreno", "duranguense", "tierra caliente"]),
+    ("Salsa y Merengue", ["salsa", "merengue", "bachata"]),
+    ("Pop", ["pop", "hits", "exitos", "éxitos", "top 40"]),
+    ("Rock", ["rock", "metal", "alternativo", "alternative", "indie"]),
+    ("Balada y Romántica", ["balada", "romantica", "romántica", "romance"]),
+    ("Electrónica", ["electronica", "electrónica", "dance", "techno", "house", "trance"]),
+    ("Jazz y Blues", ["jazz", "blues"]),
+    ("Clásica", ["clasica", "clásica", "classical", "opera", "ópera"]),
+    ("Cristiana", ["cristiana", "cristiano", "gospel", "religiosa"]),
+    ("Noticias y Debate", ["noticias", "news", "noticiero", "informacion", "información", "debate"]),
+    ("Deportes", ["deportes", "sports"]),
+    ("Cultura y Educación", ["cultura", "educacion", "educación", "universitaria", "educativa"]),
+    ("Música Variada", ["musica", "música", "variedad", "various"]),
 ]
 
-def norm(v):
-    v = unicodedata.normalize("NFKD", str(v or "").casefold())
-    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in v if not unicodedata.combining(c))).strip()
+MX_STATES = {
+    "aguascalientes": "Aguascalientes",
+    "baja california": "Baja California",
+    "baja california norte": "Baja California",
+    "baja california sur": "Baja California Sur",
+    "campeche": "Campeche",
+    "chiapas": "Chiapas",
+    "chihuahua": "Chihuahua",
+    "coahuila": "Coahuila",
+    "coahuila de zaragoza": "Coahuila",
+    "colima": "Colima",
+    "ciudad de mexico": "Ciudad de México",
+    "ciudad de méxico": "Ciudad de México",
+    "cdmx": "Ciudad de México",
+    "distrito federal": "Ciudad de México",
+    "df": "Ciudad de México",
+    "durango": "Durango",
+    "estado de mexico": "Estado de México",
+    "estado de méxico": "Estado de México",
+    "mexico": "Estado de México",
+    "méxico": "Estado de México",
+    "guanajuato": "Guanajuato",
+    "guerrero": "Guerrero",
+    "hidalgo": "Hidalgo",
+    "jalisco": "Jalisco",
+    "michoacan": "Michoacán",
+    "michoacán": "Michoacán",
+    "michoacan de ocampo": "Michoacán",
+    "morelos": "Morelos",
+    "nayarit": "Nayarit",
+    "nuevo leon": "Nuevo León",
+    "nuevo león": "Nuevo León",
+    "oaxaca": "Oaxaca",
+    "puebla": "Puebla",
+    "queretaro": "Querétaro",
+    "querétaro": "Querétaro",
+    "quintana roo": "Quintana Roo",
+    "san luis potosi": "San Luis Potosí",
+    "san luis potosí": "San Luis Potosí",
+    "sinaloa": "Sinaloa",
+    "sonora": "Sonora",
+    "tabasco": "Tabasco",
+    "tamaulipas": "Tamaulipas",
+    "tlaxcala": "Tlaxcala",
+    "veracruz": "Veracruz",
+    "veracruz de ignacio de la llave": "Veracruz",
+    "yucatan": "Yucatán",
+    "yucatán": "Yucatán",
+    "zacatecas": "Zacatecas",
+    "agu": "Aguascalientes", "ags": "Aguascalientes",
+    "bc": "Baja California", "bcn": "Baja California",
+    "bcs": "Baja California Sur", "camp": "Campeche",
+    "chps": "Chiapas", "chih": "Chihuahua", "coah": "Coahuila",
+    "col": "Colima", "cdmx": "Ciudad de México", "df": "Ciudad de México",
+    "dgo": "Durango", "edomex": "Estado de México", "mex": "Estado de México",
+    "gto": "Guanajuato", "gro": "Guerrero", "hgo": "Hidalgo",
+    "jal": "Jalisco", "mich": "Michoacán", "mor": "Morelos",
+    "nay": "Nayarit", "nl": "Nuevo León", "nle": "Nuevo León",
+    "oax": "Oaxaca", "pue": "Puebla", "qro": "Querétaro",
+    "qroo": "Quintana Roo", "slp": "San Luis Potosí", "sin": "Sinaloa",
+    "son": "Sonora", "tab": "Tabasco", "tamps": "Tamaulipas",
+    "tlax": "Tlaxcala", "ver": "Veracruz", "yuc": "Yucatán",
+    "zac": "Zacatecas",
+}
+
+def norm(value):
+    value = unicodedata.normalize("NFKD", str(value or "").casefold())
+    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in value if not unicodedata.combining(c))).strip()
 
 def clean_url(url):
     url = (url or "").strip()
-    if not url.startswith(("http://", "https://")): return ""
+    if not url.startswith(("http://", "https://")):
+        return ""
     p = urlsplit(url)
+    if not p.hostname or p.username or p.password:
+        return ""
     return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path, p.query, ""))
+
+def canonical_state(value, country_code="MX"):
+    raw = (value or "").strip()
+    if not raw:
+        return "Estado no identificado" if (country_code or "").upper() == "MX" else "Ubicación no especificada"
+    if (country_code or "").upper() != "MX":
+        return raw
+    key = norm(raw)
+    return MX_STATES.get(key, "Estado no identificado")
+
+def split_city_state(city, state, country_code="MX"):
+    city = (city or "").strip()
+    state = (state or "").strip()
+    if (country_code or "").upper() == "MX" and not state and "," in city:
+        parts = [p.strip() for p in city.split(",") if p.strip()]
+        if len(parts) > 1 and norm(parts[-1]) in MX_STATES:
+            state = parts[-1]
+            city = ", ".join(parts[:-1])
+    return canonical_state(state, country_code), city
 
 def extinf(line):
     attrs = {k.lower(): v for k, v in re.findall(r'([\w-]+)="([^"]*)"', line)}
-    return attrs, (line.rsplit(",", 1)[-1].strip() if "," in line else attrs.get("tvg-name", ""))
+    title = line.rsplit(",", 1)[-1].strip() if "," in line else attrs.get("tvg-name", "")
+    return attrs, title
 
 def parse_m3u(content, source_label):
     rows, pending = [], None
@@ -55,142 +154,301 @@ def parse_m3u(content, source_label):
         if line.upper().startswith("#EXTINF"):
             pending = extinf(line)
         elif line and not line.startswith("#") and pending:
-            a, name = pending
+            attrs, name = pending
+            code = (attrs.get("tvg-countrycode") or attrs.get("countrycode") or ("MX" if source_label == "México" else "")).upper()
+            raw_country = attrs.get("tvg-country") or attrs.get("country") or ("México" if source_label == "México" else "")
+            state, city = split_city_state(attrs.get("tvg-city", ""), attrs.get("tvg-state", ""), code or ("MX" if norm(raw_country) in ("mexico", "méxico") else ""))
             rows.append({
-                "name": name or a.get("tvg-name") or "Estación sin nombre",
-                "url": clean_url(line), "tags": a.get("group-title", ""),
-                "city": a.get("tvg-city", ""), "state": a.get("tvg-state", ""),
-                "country": ("México" if source_label == "Mexico" else (a.get("tvg-country") or a.get("country") or "")),
-                "countrycode": a.get("tvg-countrycode", ""),
-                "source": source_label, "votes": 0, "verified": False,
+                "name": name or attrs.get("tvg-name") or "Estación sin nombre",
+                "url": clean_url(line),
+                "tags": attrs.get("group-title", ""),
+                "city": city,
+                "state": state,
+                "country": raw_country,
+                "countrycode": code,
+                "source": source_label,
+                "votes": 0,
+                "verified": False,
             })
             pending = None
     return rows
 
 def from_rb(station, source):
-    if station.get("lastcheckok") != 1: return None
+    if station.get("lastcheckok") != 1:
+        return None
     url = clean_url(station.get("url_resolved") or station.get("url"))
-    if not url: return None
+    if not url:
+        return None
+    code = (station.get("countrycode") or "").upper()
+    state, city = split_city_state(station.get("city") or "", station.get("state") or "", code)
     return {
-        "name": station.get("name") or "Estación sin nombre", "url": url,
-        "tags": station.get("tags") or "", "city": station.get("city") or "",
-        "state": station.get("state") or "", "country": station.get("country") or "",
-        "countrycode": station.get("countrycode") or "",
-        "source": source, "votes": int(station.get("votes") or 0), "verified": True,
+        "name": station.get("name") or "Estación sin nombre",
+        "url": url,
+        "tags": station.get("tags") or "",
+        "city": city,
+        "state": state,
+        "country": station.get("country") or "",
+        "countrycode": code,
+        "source": source,
+        "votes": int(station.get("votes") or 0),
+        "verified": True,
     }
 
 def fetch_rb(path, label):
-    r = S.get(BASE + path, timeout=TIMEOUT)
-    r.raise_for_status()
-    return [x for item in r.json() if (x := from_rb(item, label))]
+    response = S.get(BASE + path, timeout=18)
+    response.raise_for_status()
+    return [item for raw in response.json() if (item := from_rb(raw, label))]
 
-def genre(s):
-    t = norm(s.get("tags", "") + " " + s.get("name", ""))
-    for g, words in GENRES:
-        if any(norm(w) in t for w in words): return g
+def genre(station):
+    text = norm((station.get("tags") or "") + " " + (station.get("name") or ""))
+    for label, words in GENRES:
+        if any(norm(word) in text for word in words):
+            return label
     return "Música Variada"
 
-def country(s):
-    if s.get("country"): return s["country"].strip()
-    code = (s.get("countrycode") or "").upper()
-    return {"MX":"México","US":"Estados Unidos","GT":"Guatemala","SV":"El Salvador",
-            "HN":"Honduras","NI":"Nicaragua","CR":"Costa Rica","PA":"Panamá",
-            "CO":"Colombia","VE":"Venezuela","EC":"Ecuador","PE":"Perú",
-            "BO":"Bolivia","PY":"Paraguay","AR":"Argentina","CL":"Chile",
-            "UY":"Uruguay","DO":"República Dominicana","PR":"Puerto Rico",
-            "CU":"Cuba","ES":"España"}.get(code, code or "País no especificado")
+def country_name(station):
+    code = (station.get("countrycode") or "").upper()
+    raw = (station.get("country") or "").strip()
+    if code == "MX" or norm(raw) in ("mexico", "méxico"):
+        return "México"
+    return raw or {
+        "US": "Estados Unidos", "GT": "Guatemala", "SV": "El Salvador",
+        "HN": "Honduras", "NI": "Nicaragua", "CR": "Costa Rica",
+        "PA": "Panamá", "CO": "Colombia", "VE": "Venezuela",
+        "EC": "Ecuador", "PE": "Perú", "BO": "Bolivia", "PY": "Paraguay",
+        "AR": "Argentina", "CL": "Chile", "UY": "Uruguay",
+        "DO": "República Dominicana", "PR": "Puerto Rico", "CU": "Cuba",
+        "ES": "España",
+    }.get(code, code or "País no especificado")
 
-def location(s):
-    bits = [x.strip() for x in (s.get("city"), s.get("state")) if x and x.strip()]
-    # Radio Browser often supplies state but not city; retain it as regional location.
-    return ", ".join(dict.fromkeys(bits)) or "Ubicación no especificada"
+def looks_like_html(sample):
+    head = sample.lstrip()[:256].lower()
+    return head.startswith((b"<!doctype html", b"<html", b"<head", b"<body", b"<?xml")) or b"<html" in head
 
-def dead(url):
+def binary_probe(url):
     try:
-        r = S.get(url, headers={"Range":"bytes=0-0"}, stream=True, timeout=(5,8), allow_redirects=True)
-        code = r.status_code
-        r.close()
-        return code in (404,410) or code >= 500
+        with requests.get(
+            url,
+            headers={"Range": "bytes=0-4095", "Icy-MetaData": "0", "User-Agent": "Mozilla/5.0 MexicoTV-RadioCheck/2.0"},
+            stream=True,
+            timeout=TIMEOUT,
+            allow_redirects=True,
+        ) as response:
+            if response.status_code not in (200, 206):
+                return False
+            content_type = (response.headers.get("Content-Type") or "").lower()
+            if "text/html" in content_type or "application/json" in content_type:
+                return False
+            sample = next(response.iter_content(chunk_size=4096), b"")
+            return bool(sample) and not looks_like_html(sample)
     except requests.RequestException:
-        # A timeout or temporary network failure is not proof that a station is dead.
         return False
+
+def probe_stream(url, depth=0):
+    """Confirm that the URL returns audio/binary data or an HLS playlist with a reachable media segment."""
+    if depth > 2:
+        return False
+    try:
+        with requests.get(
+            url,
+            headers={"Range": "bytes=0-8191", "Icy-MetaData": "0", "User-Agent": "Mozilla/5.0 MexicoTV-RadioCheck/2.0"},
+            stream=True,
+            timeout=TIMEOUT,
+            allow_redirects=True,
+        ) as response:
+            if response.status_code not in (200, 206):
+                return False
+            content_type = (response.headers.get("Content-Type") or "").lower()
+            if "text/html" in content_type or "application/json" in content_type:
+                return False
+            sample = next(response.iter_content(chunk_size=8192), b"")
+            if not sample or looks_like_html(sample):
+                return False
+            is_playlist = (
+                "mpegurl" in content_type
+                or urlsplit(response.url).path.lower().endswith(".m3u8")
+                or sample.lstrip().startswith(b"#EXTM3U")
+            )
+            if not is_playlist:
+                return True
+            text = sample.decode("utf-8", errors="ignore")
+            candidate = next((line.strip() for line in text.splitlines()
+                              if line.strip() and not line.lstrip().startswith("#")), "")
+            if not candidate:
+                return False
+            media_url = urljoin(response.url, candidate)
+            if urlsplit(media_url).path.lower().endswith((".m3u8", ".m3u")):
+                return probe_stream(media_url, depth + 1)
+            return binary_probe(media_url)
+    except requests.RequestException:
+        return False
+
+def probe_with_retry(station):
+    url = station["url"]
+    for attempt in range(2):
+        if probe_stream(url):
+            return "active"
+    return "unavailable"
+
+def safe_attr(value):
+    return re.sub(r'["\r\n]+', " ", str(value or "")).strip()
 
 def main():
     stations = []
     try:
-        mx = fetch_rb("/json/stations/bycountrycodeexact/MX?hidebroken=true&order=votes&reverse=true&limit=10000", "Radio Browser México")
+        mx = fetch_rb(
+            "/json/stations/bycountrycodeexact/MX?hidebroken=true&order=votes&reverse=true&limit=10000",
+            "Radio Browser México",
+        )
         stations.extend(mx)
-        print(f"Radio Browser México verificado: {len(mx)}", flush=True)
-    except Exception as e:
-        print(f"AVISO Radio Browser México: {e}", file=sys.stderr)
+        print(f"Radio Browser México con lastcheckok=1: {len(mx)}", flush=True)
+    except Exception as exc:
+        print(f"AVISO Radio Browser México: {exc}", file=sys.stderr)
 
     for tag in TAGS:
         try:
-            found = fetch_rb(f"/json/stations/bytag/{requests.utils.quote(tag)}?hidebroken=true&order=votes&reverse=true&limit=5000",
-                             f"Radio Browser género: {tag}")
-            # Global tag query contributes only Cumbia/Regional Mexicano, not unrelated categories.
-            stations.extend(x for x in found if genre(x) in ("Cumbia", "Regional Mexicano"))
-        except Exception as e:
-            print(f"AVISO etiqueta {tag}: {e}", file=sys.stderr)
+            found = fetch_rb(
+                f"/json/stations/bytag/{requests.utils.quote(tag)}?hidebroken=true&order=votes&reverse=true&limit=5000",
+                f"Radio Browser género: {tag}",
+            )
+            stations.extend(item for item in found if genre(item) in ("Cumbia", "Regional Mexicano"))
+        except Exception as exc:
+            print(f"AVISO etiqueta {tag}: {exc}", file=sys.stderr)
 
-    for label, url in SOURCES:
+    for label, source_url in SOURCES:
         try:
-            r = S.get(url, timeout=TIMEOUT); r.raise_for_status()
-            found = parse_m3u(r.text, label)
+            response = S.get(source_url, timeout=18)
+            response.raise_for_status()
+            found = parse_m3u(response.text, label)
             stations.extend(found)
-            print(f"{label}: {len(found)} entradas", flush=True)
-        except Exception as e:
-            print(f"AVISO fuente {label}: {e}", file=sys.stderr)
+            print(f"{label}: {len(found)} entradas M3U", flush=True)
+        except Exception as exc:
+            print(f"AVISO fuente {label}: {exc}", file=sys.stderr)
 
-    # Deduplicate by stream URL; keep the best metadata and verified Radio Browser record.
+    # URL deduplication, preferring verified Radio Browser metadata and richer locations.
     unique = {}
-    for s in stations:
-        u, n = clean_url(s.get("url")), (s.get("name") or "").strip()
-        if not u or not n: continue
-        s["url"] = u
-        old = unique.get(u)
-        score = (bool(s.get("verified")), bool(s.get("city") or s.get("state")),
-                 bool(s.get("country") or s.get("countrycode")), int(s.get("votes") or 0))
-        oldscore = ((bool(old.get("verified")), bool(old.get("city") or old.get("state")),
-                    bool(old.get("country") or old.get("countrycode")), int(old.get("votes") or 0)) if old else None)
-        if old is None or score > oldscore: unique[u] = s
-
-    # Drop duplicate station names in the same country/location even if mirrored URLs differ.
-    by_identity = {}
-    for s in unique.values():
-        key = "|".join((norm(s["name"]), norm(country(s)), norm(location(s))))
-        old = by_identity.get(key)
-        if old is None or (bool(s.get("verified")), int(s.get("votes") or 0)) > (bool(old.get("verified")), int(old.get("votes") or 0)):
-            by_identity[key] = s
-
-    # Radio Browser verified records are already health-checked; probe curated M3U links.
-    final, dead_count = [], 0
-    for s in by_identity.values():
-        if not s.get("verified") and dead(s["url"]):
-            dead_count += 1
+    for station in stations:
+        url = clean_url(station.get("url"))
+        name = (station.get("name") or "").strip()
+        if not url or not name:
             continue
-        final.append(s)
+        station["url"] = url
+        old = unique.get(url)
+        score = (
+            bool(station.get("verified")),
+            bool(station.get("state") and station.get("state") != "Estado no identificado"),
+            bool(station.get("city")),
+            bool(station.get("country") or station.get("countrycode")),
+            int(station.get("votes") or 0),
+        )
+        old_score = (
+            bool(old.get("verified")),
+            bool(old.get("state") and old.get("state") != "Estado no identificado"),
+            bool(old.get("city")),
+            bool(old.get("country") or old.get("countrycode")),
+            int(old.get("votes") or 0),
+        ) if old else None
+        if old is None or score > old_score:
+            unique[url] = station
 
-    final.sort(key=lambda s: (norm(genre(s)), norm(country(s)), norm(location(s)), norm(s["name"])))
+    # Same station/name/location mirrored on different hosts: keep one best candidate.
+    by_identity = {}
+    for station in unique.values():
+        identity = "|".join((
+            norm(station["name"]),
+            (station.get("countrycode") or "").upper(),
+            norm(station.get("state")),
+            norm(station.get("city")),
+        ))
+        old = by_identity.get(identity)
+        score = (bool(station.get("verified")), int(station.get("votes") or 0))
+        old_score = (bool(old.get("verified")), int(old.get("votes") or 0)) if old else None
+        if old is None or score > old_score:
+            by_identity[identity] = station
+
+    candidates = list(by_identity.values())
+    print(f"Únicas antes de prueba individual: {len(candidates)}", flush=True)
+    results = {}
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        futures = {pool.submit(probe_with_retry, station): station["url"] for station in candidates}
+        for future in as_completed(futures):
+            url = futures[future]
+            try:
+                results[url] = future.result()
+            except Exception:
+                results[url] = "unavailable"
+
+    active, review = [], []
+    for station in candidates:
+        status = results.get(station["url"], "unavailable")
+        if status == "active":
+            active.append(station)
+        else:
+            review.append((station, status))
+
+    active.sort(key=lambda item: (
+        norm(genre(item)),
+        norm(country_name(item)),
+        norm(item.get("state")),
+        norm(item.get("city")),
+        norm(item.get("name")),
+    ))
+
     lines = [
         "#EXTM3U",
         f"# Generado: {datetime.now(timezone.utc).isoformat()}",
-        "# Alcance: México completo + emisoras internacionales de Regional Mexicano y Cumbia",
-        "# Radio Browser: solo lastcheckok=1; fuentes M3U externas: comprobación HTTP semanal",
-        "# radio=true identifica audio para reproductores IPTV compatibles",
+        "# Alcance: México + emisoras internacionales de Cumbia y Regional Mexicano",
+        "# Solo se publican señales con respuesta binaria/audio o HLS y segmento reproducible.",
+        "# tvg-state y tvg-city se guardan por separado para filtros territoriales.",
     ]
-    for s in final:
-        g, c, loc = genre(s), country(s), location(s)
-        name = re.sub(r'[\r\n,"]+', " ", s["name"]).strip()
-        group = f"{g} | {c} | {loc}"
-        lines.append(f'#EXTINF:-1 radio="true" tvg-name="{name}" tvg-country="{c}" tvg-city="{loc}" group-title="{group}",{name}')
-        lines.append(s["url"])
+    for station in active:
+        g = genre(station)
+        country = country_name(station)
+        code = (station.get("countrycode") or "").upper()
+        state = station.get("state") or ("Estado no identificado" if code == "MX" else "Ubicación no especificada")
+        city = station.get("city") or ""
+        name = safe_attr(station.get("name")) or "Estación"
+        group = safe_attr(f"{g} | {country} | {state}")
+        lines.append(
+            f'#EXTINF:-1 radio="true" tvg-name="{name}" tvg-country="{safe_attr(country)}" '
+            f'tvg-countrycode="{safe_attr(code.lower())}" tvg-state="{safe_attr(state)}" '
+            f'tvg-city="{safe_attr(city)}" group-title="{group}",{name}'
+        )
+        lines.append(station["url"])
 
-    if not final:
-        raise RuntimeError("No hay estaciones; se cancela para no reemplazar el catálogo por un archivo vacío.")
-    output = "\n".join(lines) + "\n"
-    with open("radio-mexico.m3u", "w", encoding="utf-8", newline="\n") as f: f.write(output)
-    print(f"TOTAL: {len(final)} | duplicados: {len(stations)-len(unique)+len(unique)-len(by_identity)} | enlaces externos caídos: {dead_count}")
-    print(f"México + internacionales Regional/Cumbia; archivo {len(output.encode('utf-8'))} bytes")
+    if not active:
+        raise RuntimeError("No se confirmó ninguna señal; se cancela para no reemplazar el catálogo válido por uno vacío.")
 
-if __name__ == "__main__": main()
+    with open("radio-mexico.m3u", "w", encoding="utf-8", newline="\n") as output:
+        output.write("\n".join(lines) + "\n")
+
+    with open("radio-mexico-revision.csv", "w", encoding="utf-8-sig", newline="") as output:
+        writer = csv.writer(output)
+        writer.writerow(["nombre", "pais", "estado", "ciudad", "genero", "url", "resultado"])
+        for station, status in review:
+            writer.writerow([
+                station.get("name", ""),
+                country_name(station),
+                station.get("state", ""),
+                station.get("city", ""),
+                genre(station),
+                station.get("url", ""),
+                status,
+            ])
+
+    state_counts = {}
+    genre_counts = {}
+    for station in active:
+        if (station.get("countrycode") or "").upper() == "MX":
+            state = station.get("state") or "Estado no identificado"
+            state_counts[state] = state_counts.get(state, 0) + 1
+        label = genre(station)
+        genre_counts[label] = genre_counts.get(label, 0) + 1
+
+    print(f"PUBLICADAS: {len(active)} | PENDIENTES/NO CONFIRMADAS: {len(review)}", flush=True)
+    print(f"Estados mexicanos con emisoras confirmadas: {len([s for s in state_counts if s != 'Estado no identificado'])}", flush=True)
+    print("Por estado: " + "; ".join(f"{k}={v}" for k, v in sorted(state_counts.items())), flush=True)
+    print("Por género: " + "; ".join(f"{k}={v}" for k, v in sorted(genre_counts.items())), flush=True)
+
+if __name__ == "__main__":
+    main()
