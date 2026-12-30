@@ -831,7 +831,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
    try{player.stop();player.clearMediaItems();}catch(RuntimeException ignored){}
    video.setKeepScreenOn(false);
    android.content.Intent radioIntent=new android.content.Intent(this,RadioPlaybackService.class).setAction(RadioPlaybackService.ACTION_PLAY).putExtra(RadioPlaybackService.EXTRA_URL,mediaUrl).putExtra(RadioPlaybackService.EXTRA_TITLE,c.name).putExtra(RadioPlaybackService.EXTRA_AUTH_TOKEN,radioServiceToken());
-   try{if(Build.VERSION.SDK_INT>=26)startForegroundService(radioIntent);else startService(radioIntent);showSignal("");if(playingTitleOverlay!=null){playingTitleOverlay.setText(c.name);playingTitleOverlay.setVisibility(View.VISIBLE);}if(radioStopButton!=null)radioStopButton.setVisibility(View.VISIBLE);}catch(Exception e){if(radioStopButton!=null)radioStopButton.setVisibility(View.GONE);Toast.makeText(this,"No se pudo iniciar la radio en segundo plano",Toast.LENGTH_LONG).show();}
+   try{if(Build.VERSION.SDK_INT>=26)startForegroundService(radioIntent);else startService(radioIntent);showSignal("");if(playingTitleOverlay!=null){playingTitleOverlay.setText(c.name);playingTitleOverlay.setVisibility(View.VISIBLE);}if(radioStopButton!=null)radioStopButton.setVisibility(section.equals("Radio")&&!homeVisible&&!inPip()?View.VISIBLE:View.GONE);}catch(Exception e){if(radioStopButton!=null)radioStopButton.setVisibility(View.GONE);Toast.makeText(this,"No se pudo iniciar la radio en segundo plano",Toast.LENGTH_LONG).show();}
    refreshPip();return;
   }
   stopService(new android.content.Intent(this,RadioPlaybackService.class));
