@@ -115,6 +115,15 @@ def canonical_state(raw, city=""):
     key = re.sub(r"\\s+mexico$", "", key).strip()
     return STATES.get(key) or STATE_ABBR.get(key) or (value if value else "Estado no identificado")
 
+def canonical_city(city, state):
+    city = str(city or "").strip()
+    if "," not in city:
+        return city
+    head, tail = city.rsplit(",", 1)
+    if canonical_state(tail.strip()) == state:
+        return head.strip()
+    return city
+
 def genre(station):
     text = norm((station.get("tags") or "") + " " + (station.get("name") or ""))
     for label, words in GENRES:
@@ -133,9 +142,7 @@ def rb_station(item):
         return None
     city = (item.get("city") or "").strip()
     state = canonical_state(item.get("state"), city)
-    if state == "Estado no identificado" and city:
-        # Keep the station, but preserve the city in its visible label.
-        city = city
+    city = canonical_city(city, state)
     return {
         "name": name, "url": url, "tags": item.get("tags") or "",
         "city": city, "state": state, "country": "México",
@@ -161,6 +168,7 @@ def parse_m3u(content, label):
             if code == "MX" or country in ("mx", "mexico", "méxico"):
                 city = attrs.get("tvg-city", "").strip()
                 state = canonical_state(attrs.get("tvg-state", ""), city)
+                city = canonical_city(city, state)
                 rows.append({
                     "name": name or attrs.get("tvg-name") or "Estación sin nombre",
                     "url": clean_url(line), "tags": attrs.get("group-title", ""),
