@@ -30,7 +30,14 @@ TAGS = ["cumbia", "regional mexicano", "regional-mexican", "grupera", "norteno",
 
 GENRES = [
     ("Cumbia", ["cumbia", "sonidera", "sonidero"]),
-    ("Regional Mexicano", ["regional mexicano", "regional-mexican", "grupera", "banda", "norteno", "norteño", "ranchera", "corridos", "sierreño", "sierreno", "duranguense", "tierra caliente"]),
+    ("Banda", ["banda sinaloense", "banda"]),
+    ("Grupera", ["grupera", "grupero", "gruperas"]),
+    ("Norteño", ["norteno", "norteño", "norteña", "nortena"]),
+    ("Ranchera y Mariachi", ["ranchera", "mariachi", "ranchero"]),
+    ("Corridos", ["corridos", "corrido tumbado", "corridos tumbados"]),
+    ("Sierreño", ["sierreño", "sierreno"]),
+    ("Duranguense", ["duranguense"]),
+    ("Regional Mexicano", ["regional mexicano", "regional-mexican", "regional mexican", "regional"]),
     ("Salsa y Merengue", ["salsa", "merengue", "bachata"]),
     ("Pop", ["pop", "hits", "exitos", "éxitos", "top 40"]),
     ("Rock", ["rock", "metal", "alternativo", "alternative", "indie"]),
@@ -422,7 +429,7 @@ def main():
                 f"/json/stations/bytag/{requests.utils.quote(tag)}?hidebroken=true&order=votes&reverse=true&limit=5000",
                 f"Radio Browser género: {tag}",
             )
-            stations.extend(item for item in found if genre(item) in ("Cumbia", "Regional Mexicano"))
+            stations.extend(item for item in found if genre(item) in {"Cumbia", "Banda", "Grupera", "Norteño", "Ranchera y Mariachi", "Corridos", "Sierreño", "Duranguense", "Regional Mexicano"})
         except Exception as exc:
             print(f"AVISO etiqueta {tag}: {exc}", file=sys.stderr)
 
