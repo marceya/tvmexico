@@ -45,6 +45,11 @@ class RadioCatalogTests(unittest.TestCase):
         state, city = builder.infer_city_state("Radio Chiapas 93.9 FM Tuxtla Gutiérrez", "Estado no identificado", "", "MX")
         self.assertEqual((state, city), ("Chiapas", "Tuxtla Gutiérrez"))
 
+    def test_regional_music_subgenres_are_separated(self):
+        self.assertEqual(builder.genre({"name": "Banda Sinaloense", "tags": ""}), "Banda")
+        self.assertEqual(builder.genre({"name": "La Ke Buena", "tags": "grupera"}), "Grupera")
+        self.assertEqual(builder.genre({"name": "Cumbia Sonidera", "tags": ""}), "Cumbia")
+
     def test_m3u_keeps_state_and_city_separate(self):
         source = """#EXTM3U
 #EXTINF:-1 radio="true" tvg-country="México" tvg-countrycode="mx" tvg-state="Chiapas" tvg-city="Comitán" group-title="Regional Mexicano | México | Chiapas",Radio de prueba
