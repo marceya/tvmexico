@@ -74,7 +74,7 @@ public final class RadioPlaybackService extends MediaSessionService {
      readyButStoppedSinceMs=0L;
     }
    }
-   handler.postDelayed(this,WATCHDOG_INTERVAL_MS);
+   if(desiredPlaying)handler.postDelayed(this,WATCHDOG_INTERVAL_MS);
   }
  };
 
@@ -121,7 +121,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    }
   });
   session=new MediaSession.Builder(this,player).build();
-  handler.postDelayed(watchdog,WATCHDOG_INTERVAL_MS);
+  // El watchdog sólo se activa durante la reproducción de radio.
  }
  @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo){return session;}
  @Override public void onUpdateNotification(MediaSession mediaSession,boolean startInForegroundRequired){
@@ -160,6 +160,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    if(validStreamUrl(savedUrl)&&getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("playing",false)){
     desiredPlaying=true;
     ensureRadioForegroundNotification();
+    startWatchdog();
     startRadio(savedUrl,savedTitle,false);
     return START_STICKY;
    }
@@ -169,6 +170,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action)||ACTION_RESUME.equals(action))&&!authorized(intent))return START_NOT_STICKY;
   if(ACTION_STOP.equals(action)){
    desiredPlaying=false;
+   handler.removeCallbacks(watchdog);
    resolveGeneration++;
    getSharedPreferences(PREFS,MODE_PRIVATE).edit().clear().putBoolean("playing",false).apply();
    cancelRetry();
@@ -181,7 +183,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    String savedUrl=getSharedPreferences(PREFS,MODE_PRIVATE).getString("url",intent.getStringExtra(EXTRA_URL));
    String savedTitle=getSharedPreferences(PREFS,MODE_PRIVATE).getString("title",intent.getStringExtra(EXTRA_TITLE));
    if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("playing",false)||!validStreamUrl(savedUrl))return START_NOT_STICKY;
-   desiredPlaying=true;ensureRadioForegroundNotification();
+   desiredPlaying=true;ensureRadioForegroundNotification();startWatchdog();
    if(player==null||player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED||player.getPlayerError()!=null)startRadio(savedUrl,savedTitle,false);
    else if(!player.getPlayWhenReady())player.play();
    return START_STICKY;
@@ -190,6 +192,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    String url=intent.getStringExtra(EXTRA_URL),title=intent.getStringExtra(EXTRA_TITLE);
    if(!validStreamUrl(url))return START_NOT_STICKY;
    desiredPlaying=true;
+   startWatchdog();
    getSharedPreferences(PREFS,MODE_PRIVATE).edit()
      .putString("url",url).putString("title",title==null?"Radio":title)
      .putBoolean("playing",true).putInt("retry_count",0).apply();
@@ -211,6 +214,10 @@ public final class RadioPlaybackService extends MediaSessionService {
    String scheme=u.getScheme();
    return ("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme))&&u.getHost()!=null&&u.getUserInfo()==null;
   }catch(Exception e){return false;}
+ }
+ private void startWatchdog(){
+  handler.removeCallbacks(watchdog);
+  if(desiredPlaying)handler.postDelayed(watchdog,WATCHDOG_INTERVAL_MS);
  }
  private void cancelRetry(){
   if(retryTask!=null){handler.removeCallbacks(retryTask);retryTask=null;}
