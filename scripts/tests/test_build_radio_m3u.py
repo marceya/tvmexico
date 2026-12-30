@@ -42,13 +42,10 @@ class RadioCatalogTests(unittest.TestCase):
         self.assertEqual(builder.canonical_state("", "MX"), "Estado no identificado")
 
     def test_m3u_keeps_state_and_city_separate(self):
-        source = (
-            '#EXTM3U\\n'
-            '#EXTINF:-1 radio="true" tvg-country="México" tvg-countrycode="mx" '
-            'tvg-state="Chiapas" tvg-city="Comitán" '
-            'group-title="Regional Mexicano | México | Chiapas",Radio de prueba\\n'
-            'https://radio.example/audio.mp3\\n'
-        )
+        source = """#EXTM3U
+#EXTINF:-1 radio="true" tvg-country="México" tvg-countrycode="mx" tvg-state="Chiapas" tvg-city="Comitán" group-title="Regional Mexicano | México | Chiapas",Radio de prueba
+https://radio.example/audio.mp3
+"""
         rows = builder.parse_m3u(source, "México")
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["state"], "Chiapas")
@@ -56,22 +53,20 @@ class RadioCatalogTests(unittest.TestCase):
         self.assertEqual(rows[0]["name"], "Radio de prueba")
 
     def test_m3u_legacy_location_is_split(self):
-        source = (
-            '#EXTINF:-1 tvg-country="México" tvg-city="Comitán, Chiapas" '
-            'group-title="Cumbia | México | Comitán, Chiapas",Radio antigua\\n'
-            'https://radio.example/audio.mp3\\n'
-        )
+        source = """#EXTINF:-1 tvg-country="México" tvg-city="Comitán, Chiapas" group-title="Cumbia | México | Comitán, Chiapas",Radio antigua
+https://radio.example/audio.mp3
+"""
         rows = builder.parse_m3u(source, "México")
         self.assertEqual(rows[0]["state"], "Chiapas")
         self.assertEqual(rows[0]["city"], "Comitán")
 
     def test_hls_requires_a_reachable_segment(self):
         playlist = FakeResponse(
-            b"#EXTM3U\\n#EXTINF:10,Audio\\nsegment.ts\\n",
+            b"#EXTM3U\n#EXTINF:10,Audio\nsegment.ts\n",
             "application/vnd.apple.mpegurl",
             "https://radio.example/live/index.m3u8",
         )
-        segment = FakeResponse(b"\\x47\\x40\\x00\\x10" + b"\\x00" * 200, "video/mp2t")
+        segment = FakeResponse(b"\x47\x40\x00\x10" + b"\x00" * 200, "video/mp2t")
         with patch.object(builder.requests, "get", side_effect=[playlist, segment]):
             self.assertTrue(builder.probe_stream("https://radio.example/live/index.m3u8"))
 
