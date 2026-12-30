@@ -137,7 +137,7 @@ jobs:
           print("México TV 3.23: radio Media3 con Wi-Fi wake mode, catálogo completo, cachés en background, M3U validado, DLNA seguro y versión: OK")
           PY
       - name: Preparar firma privada de publicación
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/fix/3.23-radio-stability-rebuild' || github.ref == 'refs/heads/feature/3.23-private-vod-artwork')
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/fix/3.23-radio-stability-rebuild' || github.ref == 'refs/heads/feature/3.23-private-vod-artwork' || github.ref == 'refs/heads/fix/3.23.4-mexico-catalog-radio-stop')
         shell: bash
         env:
           KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
