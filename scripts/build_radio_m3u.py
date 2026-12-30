@@ -26,7 +26,7 @@ SOURCES = [
     ("Regional Mexicano internacional", "https://raw.githubusercontent.com/AlonDrilich/radio-playlists/main/genres/regional-mexican.m3u"),
     ("Cumbia internacional", "https://raw.githubusercontent.com/AlonDrilich/radio-playlists/main/genres/cumbia.m3u"),
 ]
-TAGS = ["cumbia", "regional mexicano", "regional-mexican", "grupera", "norteno", "norteño", "banda"]
+TAGS = ["cumbia", "regional mexicano", "regional-mexican", "grupera", "norteno", "norteño", "banda", "ranchera", "mariachi", "corridos", "duranguense", "sierreño", "sierreno"]
 
 GENRES = [
     ("Cumbia", ["cumbia", "sonidera", "sonidero"]),
