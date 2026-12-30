@@ -1,9 +1,9 @@
-name: Actualizar catálogo de radio México TV 3.4
+name: Actualizar catálogo de radio México TV
 
 on:
   push:
     branches:
-      - fix/3.4-cineweb-popup-ads
+      - work/radio-mexico-verificacion-estados
     paths:
       - scripts/build_radio_m3u.py
       - .github/workflows/update-radio-mexico.yml
@@ -22,11 +22,12 @@ concurrency:
 jobs:
   build-radio:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
-          ref: fix/3.4-cineweb-popup-ads
+          ref: work/radio-mexico-verificacion-estados
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -47,6 +48,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "La lista no tuvo cambios."
           else
-            git commit -m "chore(radio): actualizar lista mexicana"
-            git push origin HEAD:fix/3.4-cineweb-popup-ads
+            git commit -m "chore(radio): publicar señales mexicanas comprobadas"
+            git push origin HEAD:work/radio-mexico-verificacion-estados
           fi
