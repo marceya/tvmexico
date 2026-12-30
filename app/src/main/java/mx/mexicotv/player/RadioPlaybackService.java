@@ -324,6 +324,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  private void scheduleRetry(String reason){
   if(player==null||!desiredPlaying||retryTask!=null)return;
   retryCount=Math.min(20,retryCount+1);
+  try{player.stop();player.clearMediaItems();}catch(RuntimeException ignored){}
   long delay=Math.min(60000L,3000L*(1L<<Math.min(4,retryCount-1)));
   getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("playing",true)
     .putInt("retry_count",retryCount).putString("last_retry_reason",reason==null?"unknown":reason)
