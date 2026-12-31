@@ -231,7 +231,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   String countryFilter=section.equals("Radio")||section.equals("TV en vivo")?country:"Todos";
   String stateFilter=section.equals("Radio")?selectedState:"Todos",cityFilter=section.equals("Radio")?selectedCity:"Todos";
   boolean spanish=kind.equals("live")&&scope.isEmpty()&&!allLanguages&&!otherLanguages,other=kind.equals("live")&&scope.isEmpty()&&otherLanguages;
-  TreeMap<String,Integer> counts=catalogDb().categoryCountsScoped(kind,scope,"",countryFilter,stateFilter,cityFilter,only,spanish,other);
+  TreeMap<String,Integer> counts=section.equals("Favoritos")?catalogDb().favoriteCategoryCounts(scope,"",countryFilter,cityFilter,stateFilter):catalogDb().categoryCountsScoped(kind,scope,"",countryFilter,stateFilter,cityFilter,only,spanish,other);
   ArrayList<String> labels=new ArrayList<>();labels.add("Todos");for(String name:counts.keySet())if(name!=null&&!name.trim().isEmpty())labels.add(name);
   String[] options=labels.toArray(new String[0]);int checked=Math.max(0,labels.indexOf(category));
   sortedChoice(new AlertDialog.Builder(this).setTitle("Selecciona una categoría"),options,checked,(dialog,which)->{category=options[which];if(section.equals("Radio")){country="Todos";selectedCity="Todos";selectedState="Todos";}limit=60;refreshCategories();render();}).setNegativeButton("Cancelar",null).show();
