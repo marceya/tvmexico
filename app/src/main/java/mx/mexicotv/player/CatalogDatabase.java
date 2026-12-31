@@ -17,7 +17,7 @@ import java.util.Locale;
 @androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "mexicotv_catalog.db";
-    private static final int DB_VERSION = 4;
+    private static final int DB_VERSION = 5;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
 
@@ -48,6 +48,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX idx_catalog_kind_category ON catalog_items(kind,scope,category COLLATE NOCASE)");
         db.execSQL("CREATE INDEX idx_catalog_url ON catalog_items(url)");
         db.execSQL("CREATE TABLE app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
+        db.execSQL("CREATE INDEX idx_favorites_url ON app_favorites(url)");
         db.execSQL("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE private_media (scope TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,ref_url))");
         db.execSQL("CREATE TABLE catalog_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
@@ -73,6 +74,11 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (oldVersion < 4 && newVersion >= 4) {
             db.execSQL("CREATE TABLE IF NOT EXISTS private_media (scope TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,ref_url))");
             db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','4')");
+        }
+        if (oldVersion < 5 && newVersion >= 5) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_favorites_url ON app_favorites(url)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS catalog_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
+            db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','5')");
         }
     }
 
