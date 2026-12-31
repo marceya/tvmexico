@@ -330,6 +330,15 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if(enabled){ContentValues v=new ContentValues();v.put("identity",identity);v.put("url",url==null?"":url);v.put("kind",kind==null?"":kind);db.insertWithOnConflict("app_favorites",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
         else db.delete("app_favorites","identity=? OR url=?",new String[]{identity,url==null?"":url});
     }
+    synchronized void replaceFavoriteKeys(java.util.Collection<String> keys) {
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            db.delete("app_favorites",null,null);
+            if(keys!=null)for(String key:keys){if(key==null||key.isEmpty())continue;ContentValues v=new ContentValues();v.put("identity",key);v.put("url",key.startsWith("fav:v1:")?"":key);v.put("kind","");db.insertWithOnConflict("app_favorites",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+    }
+
     synchronized java.util.HashSet<String> readFavoriteKeys() {
         java.util.HashSet<String> out=new java.util.HashSet<>();
         try(Cursor c=getReadableDatabase().rawQuery("SELECT identity FROM app_favorites",null)){while(c.moveToNext())out.add(c.getString(0));}catch(RuntimeException ignored){}
