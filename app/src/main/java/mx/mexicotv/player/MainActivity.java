@@ -653,10 +653,13 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     boolean series=lower.contains("series")||lower.contains("serie")||lower.contains("episod")||lower.contains("temporada")||lowerPath.contains("/series/");
     boolean movie=!series&&(lower.contains("movie")||lower.contains("pel")||lower.contains("cine")||lower.contains("film")||lowerPath.contains("/movie/")||lowerPath.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$"));
     String kind=series?"series":movie?"movie":"live";
-    String category=groupName(g);if(category.equals("Otros")||category.equals("General"))category=series?"Series":movie?"Cine":groupName(name);
-    if(category.equals("Otros"))category="General";
+    String originalGroup=g.replaceAll("\\s+"," ").trim();
+    String fallbackGroup=series?"Series":movie?"Películas":"Canales";
+    if(originalGroup.isEmpty()||originalGroup.equalsIgnoreCase("general")||originalGroup.equalsIgnoreCase("otros"))originalGroup=fallbackGroup;
+    // Conserva el group-title original de Super Latino como subcategoría visible.
+    String category="SUPER LATINO / "+originalGroup;
     String poster=M3uReader.resolve(response.finalUrl,logo);
-    Channel item=new Channel(name==null||name.trim().isEmpty()?fallbackStreamName(url,seen.size()):name.trim(),url,category,"Otros",kind,"Xtream · Catálogo gratuito","", "", "",poster);
+    Channel item=new Channel(name==null||name.trim().isEmpty()?fallbackStreamName(url,seen.size()):name.trim(),url,category,"Otros",kind,"SUPER LATINO · Catálogo gratuito","", "", "",poster);
     if(kind.equals("live")){if(counts[0]>=MAX_OPEN_LIVE_TOTAL){truncated[0]=true;return;}liveBatch.add(item);counts[0]++;}
     else{if(counts[1]>=MAX_OPEN_VOD_TOTAL){truncated[0]=true;return;}vodBatch.add(item);counts[1]++;}
     if(liveBatch.size()+vodBatch.size()>=500){
@@ -673,9 +676,9 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    if(closing||destroyed)return;
    publishXtreamFreeBatch(finalLive,finalVod);
    try{
-    org.json.JSONArray live=new org.json.JSONArray();for(Channel x:openLiveChannels){if(!x.description.startsWith("Xtream · Catálogo gratuito"))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);o.put("country",x.country);o.put("language",x.language);o.put("description",x.description);live.put(o);}
+    org.json.JSONArray live=new org.json.JSONArray();for(Channel x:openLiveChannels){if(!(x.description.startsWith("Xtream · Catálogo gratuito")||x.description.startsWith("SUPER LATINO · Catálogo gratuito")))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);o.put("country",x.country);o.put("language",x.language);o.put("description",x.description);live.put(o);}
     getPreferences(0).edit().putString("xtream_free_live_catalog",live.toString()).apply();
-    org.json.JSONArray savedVod=new org.json.JSONArray();for(Channel x:vod){if(!x.description.startsWith("Xtream · Catálogo gratuito"))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("title",x.name);o.put("url",x.url);o.put("genre",x.category);o.put("kind",x.kind);o.put("language",x.language);o.put("source",x.description);o.put("poster",x.poster);savedVod.put(o);}
+    org.json.JSONArray savedVod=new org.json.JSONArray();for(Channel x:vod){if(!(x.description.startsWith("Xtream · Catálogo gratuito")||x.description.startsWith("SUPER LATINO · Catálogo gratuito")))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("title",x.name);o.put("url",x.url);o.put("genre",x.category);o.put("kind",x.kind);o.put("language",x.language);o.put("source",x.description);o.put("poster",x.poster);savedVod.put(o);}
     android.content.SharedPreferences.Editor saved=getPreferences(0).edit().putString("xtream_free_vod_catalog",savedVod.toString());if(sourceComplete[0])saved.putLong("xtream_free_catalog_updated",System.currentTimeMillis());saved.apply();
    }catch(Exception ignored){}
    updateInfo.setText("Catálogo gratuito · Xtream TV "+counts[0]+" · VOD "+counts[1]+(truncated[0]?" · capacidad de catálogo alcanzada":" · integrado"));
