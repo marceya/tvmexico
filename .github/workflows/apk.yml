@@ -110,7 +110,7 @@ jobs:
           assert "validM3u" in main and "validHeader" in main and "fallbackStreamName" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
           assert 'getBoolean("all_languages",false)' in main and 'getBoolean("other_languages",false)' in main and "spanish_catalog_default_v1" in main and "databaseSpanish=live" in main and "databaseOther=live" in main and "language='es'" in catalog_db
-          assert "spanishCountryCodes" in main and "Lista española no disponible; se continúa" in main
+          assert "Canales en español" in main and "IPTV-org · Canales en español · Catálogo gratuito" in main
           assert "hideFailed=false" in main
           assert "Todos los idiomas" in main and 'getBoolean("all_languages",false)' in main and 'getBoolean("other_languages",false)' in main
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_state_schema"' in main
