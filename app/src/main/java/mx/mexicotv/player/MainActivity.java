@@ -632,10 +632,22 @@ String groupName(String raw){
   default:return "General";
  }}
  
-void loadFreeTv(){try{long last=getPreferences(0).getLong("free_tv_updated",0L);int schema=getPreferences(0).getInt("free_tv_schema",0);if(!forceCatalogRefresh&&schema>=2&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;ArrayList<Entry> entries=readPlaylist(FREE_TV_MX);ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();for(Channel x:freeTvChannels)seen.add(canonicalChannelUrl(x.url));
- for(Entry e:entries){String g=freeTvCategory(e.id);if(g.isEmpty()||!directMedia(e.url)||!seen.add(canonicalChannelUrl(e.url)))continue;String name=e.name.replace("Ⓢ","").trim();if(name.isEmpty())continue;next.add(new Channel(name,e.url,g,"mx","live","es","Free-TV · Fuente adicional",""));}
- if(next.isEmpty()){getPreferences(0).edit().putLong("free_tv_updated",System.currentTimeMillis()).putInt("free_tv_schema",2).apply();return;}runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel x:freeTvChannels)merged.putIfAbsent(canonicalChannelUrl(x.url),x);for(Channel x:next)merged.putIfAbsent(canonicalChannelUrl(x.url),x);freeTvChannels.clear();freeTvChannels.addAll(merged.values());try{org.json.JSONArray cache=new org.json.JSONArray();for(Channel x:freeTvChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("id","");o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);cache.put(o);}getPreferences(0).edit().putString("free_tv_mx",cache.toString()).putLong("free_tv_updated",System.currentTimeMillis()).putInt("free_tv_schema",2).apply();}catch(Exception ignored){}reofferSignals(next,freeRefreshStarted);render();});
-}catch(Exception ignored){}}
+void loadFreeTv(){
+  long last=getPreferences(0).getLong("free_tv_updated",0L);int schema=getPreferences(0).getInt("free_tv_schema",0);
+  if(!forceCatalogRefresh&&schema>=3&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  try{
+   String target="Free-TV · Fuente adicional · Catálogo gratuito";
+   int saved=streamPublicM3uToSqlite(FREE_TV_MX,target,12000,12000,30000,(e,index)->{
+    String category=freeTvCategory(e.id);if(category==null||category.isEmpty()||!directMedia(e.url))return null;
+    String name=e.name.replace("Ⓢ","").trim();if(name.isEmpty())return null;
+    return new Channel(name,e.url,category,"mx","live","es",target,"");
+   });
+   if(saved>0){getPreferences(0).edit().putLong("free_tv_updated",System.currentTimeMillis()).putInt("free_tv_schema",3).apply();
+    updateCatalogPreparation(25,"Televisión gratuita",saved+" canales de Free-TV guardados en SQLite");
+    runOnUiThread(()->{if(!closing&&!destroyed){updateInfo.setText("Free-TV · "+saved+" señales incorporadas a SQLite");refreshCategories();render();refreshHome();}});
+   }
+  }catch(Exception ignored){/* El catálogo anterior permanece activo si la fuente falla. */}
+ }
 static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u"; static final String LEGALFREE_LIVE="https://biskyt.github.io/legalFreeIPTVplaylist/live.m3u";
  static final String IPTV_NEXUS_MX="https://dearbulut.github.io/iptv/playlists/country/mx.m3u";
  static final String FREE_TV_GLOBAL="https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u";
@@ -936,7 +948,23 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  void readFreeTvCache(){if(catalogDb().countAllCatalogItems()>0)return;try{org.json.JSONArray a=new org.json.JSONArray(getPreferences(0).getString("free_tv_mx","[]"));for(int i=0;i<a.length()&&i<12000;i++){org.json.JSONObject o=a.getJSONObject(i);String g=o.optString("category");if(g.isEmpty())g=freeTvCategory(o.optString("id"));String u=o.optString("url"),n=o.optString("name");if(!n.isEmpty()&&directMedia(u))freeTvChannels.add(new Channel(n,u,g,"mx","live","es","Free-TV · Fuente adicional",""));}}catch(Exception ignored){}}
  void readBbCanalesCache(){if(catalogDb().countAllCatalogItems()>0)return;try{org.json.JSONArray a=new org.json.JSONArray(getPreferences(0).getString("bb_canales_catalog","[]"));HashSet<String> seen=new HashSet<>();for(int i=0;i<a.length()&&i<8000;i++){org.json.JSONObject o=a.getJSONObject(i);String u=o.optString("url"),n=o.optString("name"),g=o.optString("category","General");if(!n.isEmpty()&&directMedia(u)&&seen.add(canonicalChannelUrl(u)))bbCanalesChannels.add(new Channel(n,u,g,"mx","live","es","CuautlaWeb · Catálogo integrado",""));}}catch(Exception ignored){}}
  
-void loadBbCanales(){try{long last=getPreferences(0).getLong("cuautlaweb_catalog_updated",0L);int schema=getPreferences(0).getInt("cuautlaweb_schema",0);if(!forceCatalogRefresh&&schema>=2&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;ArrayList<Entry> entries=readPlaylist(BB_CANALES_M3U,70000);ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();for(Channel x:bbCanalesChannels)seen.add(canonicalChannelUrl(x.url));for(Entry e:entries){if(!directMedia(e.url)||!seen.add(canonicalChannelUrl(e.url)))continue;String group=groupName(e.group);if(group.equals("Otros")||group.equals("General")){String fromName=groupName(e.name);group=fromName.equals("Otros")?"General":fromName;}String name=e.name.trim();if(name.isEmpty())continue;next.add(new Channel(name,e.url,group,"mx","live","es","CuautlaWeb · Catálogo gratuito",""));}if(next.isEmpty()){getPreferences(0).edit().putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",2).apply();return;}runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel x:bbCanalesChannels)merged.putIfAbsent(canonicalChannelUrl(x.url),x);for(Channel x:next)merged.putIfAbsent(canonicalChannelUrl(x.url),x);bbCanalesChannels.clear();bbCanalesChannels.addAll(merged.values());reofferSignals(next,freeRefreshStarted);try{org.json.JSONArray cache=new org.json.JSONArray();for(Channel x:bbCanalesChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);cache.put(o);}getPreferences(0).edit().putString("bb_canales_catalog",cache.toString()).putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",2).apply();}catch(Exception ignored){}render();});}catch(Exception ignored){/* Keep last known CuautlaWeb catalogue when the source is unavailable. */}}
+void loadBbCanales(){
+  long last=getPreferences(0).getLong("cuautlaweb_catalog_updated",0L);int schema=getPreferences(0).getInt("cuautlaweb_schema",0);
+  if(!forceCatalogRefresh&&schema>=3&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  try{
+   String target="CuautlaWeb · Catálogo gratuito";
+   int saved=streamPublicM3uToSqlite(BB_CANALES_M3U,target,70000,12000,30000,(e,index)->{
+    if(!directMedia(e.url))return null;
+    String group=groupName(e.group);if(group.equals("Otros")||group.equals("General")){String fromName=groupName(e.name);group=fromName.equals("Otros")?"General":fromName;}
+    String name=e.name.trim();if(name.isEmpty())return null;
+    return new Channel(name,e.url,group,"mx","live","es",target,"");
+   });
+   if(saved>0){getPreferences(0).edit().putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",3).apply();
+    updateCatalogPreparation(34,"Canales de CuautlaWeb",saved+" señales guardadas por bloques en SQLite");
+    runOnUiThread(()->{if(!closing&&!destroyed){refreshCategories();render();refreshHome();}});
+   }
+  }catch(Exception ignored){/* No se borra la última versión válida. */}
+ }
 void loadUserMexicoCatalog(){
  try{
   ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();
