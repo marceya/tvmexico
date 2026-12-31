@@ -798,8 +798,9 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   final int batch=live?250:200;pendingBatchSize=batch;
   viewTask=viewLoader.submit(()->{try{
    int total=catalogDb().countQuery(databaseKind,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther);
+   TreeMap<String,Integer> groups=catalogDb().categoryCounts(databaseKind,databaseQuery,databaseCountry,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther);
    ArrayList<Channel> first=catalogDb().queryPage(databaseKind,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther,batch,0);
-   runOnUiThread(()->{if(closing||token!=viewGeneration||homeVisible||fullscreen||inPip())return;databaseTotal=total;databaseOffset=first.size();TreeMap<String,Integer> groups=new TreeMap<>((a,b)->compareSpanish(a,b));renderPage(first,total,groups,total,0,live,false);});
+   runOnUiThread(()->{if(closing||token!=viewGeneration||homeVisible||fullscreen||inPip())return;databaseTotal=total;databaseOffset=first.size();renderPage(first,total,groups,total,0,live,false);});
   }catch(RuntimeException e){runOnUiThread(()->{if(!closing&&token==viewGeneration)Toast.makeText(this,"No se pudo consultar SQLite. Se conserva la copia local anterior.",Toast.LENGTH_LONG).show();});}});
  }
  void appendNextPage(){
