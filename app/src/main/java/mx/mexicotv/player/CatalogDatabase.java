@@ -184,6 +184,55 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         }
     }
 
+    /** Append a bounded batch into an isolated staging source. Existing live rows are untouched. */
+    synchronized boolean appendImportBatch(String kind,String scope,String stagingSource,java.util.List<MainActivity.Channel> items) {
+        if(!validKind(kind)||scope==null||stagingSource==null||stagingSource.isEmpty()||items==null||items.isEmpty()||items.size()>250)return false;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            int written=0;
+            for(MainActivity.Channel c:items){
+                if(c==null||c.name==null||c.name.trim().isEmpty()||c.url==null||c.url.trim().isEmpty())continue;
+                ContentValues v=new ContentValues();v.put("kind",kind);v.put("scope",scope);v.put("source",stagingSource);
+                v.put("name",c.name);v.put("url",c.url);v.put("category",c.category);v.put("country",c.country);
+                v.put("language",c.language);v.put("description",c.description);v.put("subtitle",c.subtitle);
+                v.put("state",c.state);v.put("city",c.city);v.put("poster",c.poster);
+                v.put("search_text",normalize(c.name+" "+c.category+" "+c.description+" "+c.state+" "+c.city+" "+c.country));
+                db.insertWithOnConflict("catalog_items",null,v,SQLiteDatabase.CONFLICT_REPLACE);written++;
+            }
+            db.setTransactionSuccessful();return written>0;
+        }catch(RuntimeException e){return false;}finally{db.endTransaction();}
+    }
+
+    /** Atomically swaps all non-empty staged kinds into their permanent source partitions. */
+    synchronized boolean finishCatalogImports(String scope,String[] kinds,String[] stagingSources,String[] targetSources) {
+        if(scope==null||kinds==null||stagingSources==null||targetSources==null||kinds.length==0||kinds.length!=stagingSources.length||kinds.length!=targetSources.length)return false;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            int active=0;
+            for(int i=0;i<kinds.length;i++){
+                String kind=kinds[i],stage=stagingSources[i],target=targetSources[i];
+                if(!validKind(kind)||stage==null||stage.isEmpty()||target==null||target.isEmpty())throw new IllegalArgumentException("Importación inválida");
+                int count=0;
+                try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,stage})){if(c.moveToFirst())count=c.getInt(0);}
+                if(count==0){db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,stage});continue;}
+                db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,target});
+                db.execSQL("INSERT INTO catalog_items(kind,scope,source,name,url,category,country,language,description,subtitle,state,city,poster,search_text) SELECT kind,scope,?,name,url,category,country,language,description,subtitle,state,city,poster,search_text FROM catalog_items WHERE kind=? AND scope=? AND source=?",new Object[]{target,kind,scope,stage});
+                int copied=0;
+                try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,target})){if(c.moveToFirst())copied=c.getInt(0);}
+                if(copied!=count)throw new IllegalStateException("Verificación de importación fallida: "+kind);
+                db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,stage});active++;
+            }
+            if(active==0)return false;
+            db.setTransactionSuccessful();return true;
+        }catch(RuntimeException e){return false;}finally{db.endTransaction();}
+    }
+
+    synchronized void discardCatalogImport(String scope,String[] kinds,String[] stagingSources) {
+        if(scope==null||kinds==null||stagingSources==null||kinds.length!=stagingSources.length)return;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{for(int i=0;i<kinds.length;i++)if(validKind(kinds[i])&&stagingSources[i]!=null)db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kinds[i],scope,stagingSources[i]});db.setTransactionSuccessful();}finally{db.endTransaction();}
+    }
+
     synchronized boolean replaceScopedKind(String kind,String scope,String source,ArrayList<MainActivity.Channel> items) {
         if(!validKind(kind)||scope==null||items==null||items.isEmpty())return false;
         int cap=kind.equals("live")||kind.equals("radio")?MAX_LIVE:MAX_VOD;if(items.size()>cap)return false;
