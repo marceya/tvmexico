@@ -193,6 +193,8 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (category != null && !category.isEmpty() && !"Todos".equals(category)) { where.append(" AND category=? COLLATE NOCASE"); args.add(category); }
         if (state != null && !state.isEmpty() && !"Todos".equals(state)) { where.append(" AND state=? COLLATE NOCASE"); args.add(state); }
         if (city != null && !city.isEmpty() && !"Todos".equals(city)) { where.append(" AND city=? COLLATE NOCASE"); args.add(city); }
+        if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
+        if (otherLanguages) where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
         if (favoritesOnly) where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
         try (Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM catalog_items WHERE "+where,args.toArray(new String[0]))) { return c.moveToFirst()?c.getInt(0):0; }
         catch(RuntimeException ignored){return 0;}
