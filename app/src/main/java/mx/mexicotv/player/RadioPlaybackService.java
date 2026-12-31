@@ -275,9 +275,12 @@ public final class RadioPlaybackService extends MediaSessionService {
    int status=connection.getResponseCode();if(status<200||status>=300)return new ResolvedStream(source,false);
    String finalUrl=connection.getURL().toString(),type=connection.getContentType();
    String normalized=type==null?"":type.toLowerCase(Locale.ROOT).split(";",2)[0].trim();
-   if(normalized.startsWith("audio/")||normalized.startsWith("video/")||normalized.equals("application/octet-stream"))
-    return new ResolvedStream(finalUrl,false,normalized.isEmpty()?null:normalized);
    boolean playlistType=normalized.contains("mpegurl")||normalized.contains("scpls")||normalized.contains("pls")||normalized.equals("text/plain")||normalized.equals("application/x-winamp-playlist");
+   if(!playlistType&&(normalized.startsWith("audio/")||normalized.startsWith("video/")||normalized.equals("application/octet-stream"))){
+    String audioMime=normalized.equals("audio/aacp")?"audio/aac":normalized.equals("audio/mp3")||normalized.equals("audio/x-mpeg")?"audio/mpeg":normalized.equals("audio/x-flac")?"audio/flac":normalized.equals("audio/x-wav")?"audio/wav":normalized.equals("application/ogg")?"audio/ogg":normalized;
+    return new ResolvedStream(finalUrl,false,audioMime.isEmpty()?null:audioMime);
+   }
+   if(normalized.equals("application/ogg"))return new ResolvedStream(finalUrl,false,"audio/ogg");
    if(!playlistType)return new ResolvedStream(finalUrl,false,normalized.isEmpty()?null:normalized);
    ByteArrayOutputStream bytes=new ByteArrayOutputStream();
    try(InputStream in=connection.getInputStream()){
