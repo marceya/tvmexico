@@ -105,8 +105,8 @@ jobs:
           assert "readPlaylist(source,maxEntries,12000,30000)" in main
           assert "streamPublicM3uToSqlite(\"https://iptv-org.github.io/iptv/countries/\"+co+\".m3u\"" in main
           assert "saveLiveCache(Runnable onSaved)" in main and ".commit()" in main
-          assert "liveFeedKeys" in main and "vodFeedKeys" in main and "cacheSaved" in main
-          assert "if(directMedia(line)&&seen.add(canonicalChannelUrl(line)))" in main
+          assert "batch.size()==250" in main and "batch.size()==200" in main and "appendImportBatch" in main
+          assert "finishCatalogImports" in main and "discardCatalogImport" in main
           assert "validM3u" in main and "validHeader" in main and "fallbackStreamName" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
           assert 'getBoolean("all_languages",false)' in main and 'getBoolean("other_languages",false)' in main and "spanish_catalog_default_v1" in main and "databaseSpanish=live" in main and "databaseOther=live" in main and "language='es'" in catalog_db
