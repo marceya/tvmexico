@@ -17,7 +17,7 @@ import java.util.Locale;
 @androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "mexicotv_catalog.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
 
@@ -49,8 +49,9 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX idx_catalog_url ON catalog_items(url)");
         db.execSQL("CREATE TABLE app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
         db.execSQL("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE private_media (scope TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,ref_url))");
         db.execSQL("CREATE TABLE catalog_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
-        db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','3')");
+        db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','4')");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -68,6 +69,10 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             db.execSQL("CREATE INDEX idx_catalog_kind_category ON catalog_items(kind,scope,category COLLATE NOCASE)");
             db.execSQL("CREATE INDEX idx_catalog_url ON catalog_items(url)");
             db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','3')");
+        }
+        if (oldVersion < 4 && newVersion >= 4) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS private_media (scope TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,ref_url))");
+            db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','4')");
         }
     }
 
@@ -140,6 +145,23 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             if(inserted==0)return false;try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source})){if(!c.moveToFirst()||c.getInt(0)!=inserted)return false;}
             db.setTransactionSuccessful();return true;
         }catch(RuntimeException e){return false;}finally{db.endTransaction();}
+    }
+
+    synchronized void replaceScopedMedia(String scope,java.util.Map<String,String> media) {
+        if(scope==null||scope.isEmpty()||media==null||media.isEmpty())return;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{db.delete("private_media","scope=?",new String[]{scope});for(java.util.Map.Entry<String,String> e:media.entrySet()){
+            if(e.getKey()==null||e.getValue()==null||e.getKey().isEmpty()||e.getValue().isEmpty())continue;
+            ContentValues v=new ContentValues();v.put("scope",scope);v.put("ref_url",e.getKey());v.put("media_url",e.getValue());db.insertWithOnConflict("private_media",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+        }db.setTransactionSuccessful();}finally{db.endTransaction();}
+    }
+    synchronized java.util.HashMap<String,String> readScopedMedia(String scope) {
+        java.util.HashMap<String,String> out=new java.util.HashMap<>();if(scope==null||scope.isEmpty())return out;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT ref_url,media_url FROM private_media WHERE scope=?",new String[]{scope})){while(c.moveToNext())out.put(c.getString(0),c.getString(1));}catch(RuntimeException ignored){out.clear();}return out;
+    }
+    synchronized void deleteScoped(String scope) {
+        if(scope==null||scope.isEmpty())return;SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{db.delete("catalog_items","scope=?",new String[]{scope});db.delete("private_media","scope=?",new String[]{scope});db.setTransactionSuccessful();}finally{db.endTransaction();}
     }
 
     synchronized ArrayList<MainActivity.Channel> readScopedKind(String kind,String scope,int limit) {
