@@ -1159,7 +1159,73 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel old:vod)merged.putIfAbsent(canonicalChannelUrl(old.url),old);for(Channel item:next){String key=canonicalChannelUrl(item.url);Channel old=merged.get(key);if(old==null)merged.put(key,item);else if((old.poster==null||old.poster.isEmpty())&&item.poster!=null&&!item.poster.isEmpty())merged.put(key,item);}vod.clear();vod.addAll(merged.values());persistVodCatalog();if(tabs!=null)refreshCategories();
  }
  void loadVod(){
-  if(closing)return;long last=getPreferences(0).getLong("vod_catalog_updated",0L);if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://raw.githubusercontent.com/marceya/tvmexico/main/catalog/vod.json").openConnection();activeConnection=c;c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setUseCaches(false);StringBuilder buf=new StringBuilder();try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line;while(!closing&&(line=r.readLine())!=null){buf.append(line);if(buf.length()>2000000)throw new IOException("Catálogo demasiado grande");}}finally{c.disconnect();activeConnection=null;}String json=buf.toString();runOnUiThread(()->{if(closing||destroyed)return;try{applyVod(json);getPreferences(0).edit().putString("vod_catalog",json).putLong("vod_catalog_updated",System.currentTimeMillis()).apply();render();}catch(Exception ignored){Toast.makeText(this,"Catálogo VOD inválido; conservando copia anterior",Toast.LENGTH_SHORT).show();}});}catch(Exception ignored){runOnUiThread(()->{if(!closing&&!destroyed)Toast.makeText(this,"VOD sin conexión; conservando catálogo anterior",Toast.LENGTH_SHORT).show();});}
+  if(closing)return;
+  long last=getPreferences(0).getLong("vod_catalog_updated",0L);
+  if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  final String movieTarget="Catálogo oficial VOD · Películas",seriesTarget="Catálogo oficial VOD · Series";
+  final String token=java.util.UUID.randomUUID().toString(),movieStage=movieTarget+"#stage:"+token,seriesStage=seriesTarget+"#stage:"+token;
+  ArrayList<Channel> movieBatch=new ArrayList<>(200),seriesBatch=new ArrayList<>(200);
+  HashSet<String> movieSeen=new HashSet<>(),seriesSeen=new HashSet<>();
+  java.net.HttpURLConnection connection=null;boolean promoted=false;int[] counts={0,0};
+  try{
+   connection=(java.net.HttpURLConnection)new java.net.URL("https://raw.githubusercontent.com/marceya/tvmexico/main/catalog/vod.json").openConnection();activeConnection=connection;
+   connection.setConnectTimeout(15000);connection.setReadTimeout(20000);connection.setUseCaches(false);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+   if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
+   try(android.util.JsonReader reader=new android.util.JsonReader(new InputStreamReader(connection.getInputStream(),"UTF-8"))){
+    reader.beginObject();int schema=-1;
+    while(reader.hasNext()&&!closing){
+     String key=reader.nextName();
+     if(key.equals("schema"))schema=reader.nextInt();
+     else if(key.equals("items")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){
+      reader.beginArray();int total=0;
+      while(reader.hasNext()&&!closing&&!Thread.currentThread().isInterrupted()&&total<5000){
+       String kind="",url="",language="",subtitle="",title="",genre="",description="",poster="";boolean authorized=false;
+       reader.beginObject();
+       while(reader.hasNext()){
+        String field=reader.nextName();
+        switch(field){
+         case "kind":kind=reader.nextString();break;
+         case "url":url=reader.nextString();break;
+         case "language":language=reader.nextString();break;
+         case "subtitle":subtitle=reader.nextString();break;
+         case "title":title=reader.nextString();break;
+         case "genre":genre=reader.nextString();break;
+         case "description":description=reader.nextString();break;
+         case "poster":poster=reader.nextString();break;
+         case "authorized":authorized=reader.peek()==android.util.JsonToken.BOOLEAN&&reader.nextBoolean();break;
+         default:reader.skipValue();break;
+        }
+       }
+       reader.endObject();
+       title=title.trim();
+       if((kind.equals("movie")||kind.equals("series"))&&authorized&&!title.isEmpty()&&safeUrl(url)&&!language.isEmpty()&&(!language.equals("sub-es")||safeUrl(subtitle))&&!(title.equals("Buscando lugar (2010)")||title.startsWith("Hubblecast · Episodio 66")||title.startsWith("Hubblecast · Episodio 67"))){
+        HashSet<String> seen=kind.equals("series")?seriesSeen:movieSeen;ArrayList<Channel> batch=kind.equals("series")?seriesBatch:movieBatch;String stage=kind.equals("series")?seriesStage:movieStage;int index=kind.equals("series")?1:0;
+        if(seen.add(canonicalChannelUrl(url))){batch.add(new Channel(title,url,genre,"",kind,language,description,subtitle,"","",poster));counts[index]++;total++;
+         if(batch.size()==200){if(!catalogDb().appendImportBatch(kind,"",stage,batch))throw new IOException("No se pudo guardar el lote VOD en SQLite");batch.clear();seen.clear();}
+        }
+       }
+      }
+      reader.endArray();
+     }else reader.skipValue();
+    }
+    reader.endObject();if(schema!=1)throw new IOException("Formato VOD incompatible");
+   }
+   if(!movieBatch.isEmpty()&&!catalogDb().appendImportBatch("movie","",movieStage,movieBatch))throw new IOException("No se pudieron guardar películas");
+   if(!seriesBatch.isEmpty()&&!catalogDb().appendImportBatch("series","",seriesStage,seriesBatch))throw new IOException("No se pudieron guardar series");
+   movieBatch.clear();seriesBatch.clear();
+   if(counts[0]+counts[1]==0)throw new IOException("El catálogo oficial no contiene registros válidos");
+   promoted=catalogDb().finishCatalogImports("",new String[]{"movie","series"},new String[]{movieStage,seriesStage},new String[]{movieTarget,seriesTarget});
+   if(!promoted)throw new IOException("No se pudo verificar el catálogo oficial en SQLite");
+   getPreferences(0).edit().putLong("vod_catalog_updated",System.currentTimeMillis()).apply();
+   updateCatalogPreparation(94,"Catálogo VOD oficial",counts[0]+" películas y "+counts[1]+" series guardadas en SQLite");
+   runOnUiThread(()->{if(!closing&&!destroyed){refreshCategories();render();refreshHome();}});
+  }catch(Exception error){
+   if(!promoted)catalogDb().discardCatalogImport("",new String[]{"movie","series"},new String[]{movieStage,seriesStage});
+   runOnUiThread(()->{if(!closing&&!destroyed)Toast.makeText(this,"No se pudo actualizar el VOD; se conserva la copia anterior.",Toast.LENGTH_SHORT).show();});
+  }finally{
+   movieBatch.clear();seriesBatch.clear();movieSeen.clear();seriesSeen.clear();
+   if(connection!=null)connection.disconnect();if(activeConnection==connection)activeConnection=null;
+  }
  }
  String radioServiceToken(){android.content.SharedPreferences prefs=getSharedPreferences("radio_playback",MODE_PRIVATE);String token=prefs.getString("service_token","");if(token.isEmpty()){byte[] bytes=new byte[32];new java.security.SecureRandom().nextBytes(bytes);token=android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP|android.util.Base64.URL_SAFE);prefs.edit().putString("service_token",token).apply();}return token;}
  void updateKeepScreenOn(){if(video==null)return;boolean keep=player!=null&&player.getPlayWhenReady()&&selected!=null&&!selected.kind.equals("radio")&&!homeVisible&&(foreground||inPip());video.setKeepScreenOn(keep);}
