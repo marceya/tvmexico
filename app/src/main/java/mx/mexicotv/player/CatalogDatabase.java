@@ -45,8 +45,8 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 "poster TEXT NOT NULL DEFAULT ''," +
                 "search_text TEXT NOT NULL DEFAULT ''," +
                 "UNIQUE(kind,scope,source,url))");
-        db.execSQL("CREATE INDEX idx_catalog_kind_name ON catalog_items(kind,name COLLATE NOCASE)");
-        db.execSQL("CREATE INDEX idx_catalog_kind_category ON catalog_items(kind,category COLLATE NOCASE)");
+        db.execSQL("CREATE INDEX idx_catalog_kind_name ON catalog_items(kind,scope,name COLLATE NOCASE)");
+        db.execSQL("CREATE INDEX idx_catalog_kind_category ON catalog_items(kind,scope,category COLLATE NOCASE)");
         db.execSQL("CREATE INDEX idx_catalog_url ON catalog_items(url)");
         db.execSQL("CREATE TABLE app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
         db.execSQL("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
