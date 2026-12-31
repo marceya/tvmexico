@@ -671,14 +671,14 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  interface CatalogEntryMapper { Channel map(Entry entry,int index); }
  int streamPublicM3uToSqlite(String url,String targetSource,int maxEntries,int connectTimeoutMs,int readTimeoutMs,CatalogEntryMapper mapper)throws Exception{
   final String token=java.util.UUID.randomUUID().toString(),stage=targetSource+"#stage:"+token;
-  final ArrayList<Channel> batch=new ArrayList<>(250);int accepted=0;boolean promoted=false;java.net.HttpURLConnection connection=null;
+  final ArrayList<Channel> batch=new ArrayList<>(250);final int cap=Math.max(1,Math.min(70000,maxEntries));int accepted=0;boolean promoted=false;java.net.HttpURLConnection connection=null;
   try{
    connection=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=connection;
    connection.setConnectTimeout(connectTimeoutMs);connection.setReadTimeout(readTimeoutMs);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
    if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
    try(BufferedReader reader=new BufferedReader(new InputStreamReader(connection.getInputStream(),"UTF-8"),32768)){
     String line,name="",id="",group="";boolean valid=false;long chars=0;
-    while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null&&accepted<Math.max(1,Math.min(70000,maxEntries))){
+    while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null){
      chars+=line.length();if(line.length()>16384||chars>32L*1024L*1024L)throw new IOException("Lista M3U excede límites seguros");
      line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();
      if(line.equalsIgnoreCase("#EXTM3U")){valid=true;continue;}
@@ -688,6 +688,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
       if(!lower.contains("adult")&&!lower.contains("xxx")&&directMedia(line)){
        Channel item=mapper.map(new Entry(id,label,line,group),accepted);
        if(item!=null&&item.name!=null&&!item.name.trim().isEmpty()&&directMedia(item.url)){
+        if(accepted>=cap)throw new IOException("La fuente supera el límite seguro; se conserva la versión anterior");
         batch.add(item);accepted++;
         if(batch.size()==250){if(!catalogDb().appendImportBatch("live","",stage,batch))throw new IOException("No se pudo guardar un bloque SQLite");batch.clear();}
        }
