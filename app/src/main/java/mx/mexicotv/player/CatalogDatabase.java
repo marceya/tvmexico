@@ -324,6 +324,16 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT category,COUNT(DISTINCT url) FROM catalog_items WHERE "+clause+" GROUP BY category",args.toArray(new String[0]))){while(c.moveToNext())out.put(c.getString(0),c.getInt(1));}catch(RuntimeException ignored){out.clear();}return out;
     }
 
+    synchronized ArrayList<String> distinctValues(String kind,String scope,String column,String country,String category,String state,String city) {
+        ArrayList<String> out=new ArrayList<>();if(!validKind(kind)||!("country".equals(column)||"category".equals(column)||"state".equals(column)||"city".equals(column)))return out;
+        StringBuilder where=new StringBuilder("kind=? AND scope=?"+PUBLIC_VISIBILITY_SQL);ArrayList<String> args=new ArrayList<>();args.add(kind);args.add(scope==null?"":scope);
+        if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){where.append(" AND country=? COLLATE NOCASE");args.add(country);}
+        if(category!=null&&!category.isEmpty()&&!"Todos".equals(category)){where.append(" AND category=? COLLATE NOCASE");args.add(category);}
+        if(state!=null&&!state.isEmpty()&&!"Todos".equals(state)){where.append(" AND state=? COLLATE NOCASE");args.add(state);}
+        if(city!=null&&!city.isEmpty()&&!"Todos".equals(city)){where.append(" AND city=? COLLATE NOCASE");args.add(city);}
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT DISTINCT "+column+" FROM catalog_items WHERE "+where+" AND "+column+" IS NOT NULL AND TRIM("+column+")<>'' ORDER BY "+column+" COLLATE NOCASE",args.toArray(new String[0]))){while(c.moveToNext())out.add(c.getString(0));}catch(RuntimeException ignored){out.clear();}return out;
+    }
+
     synchronized void setFavorite(String identity, String url, String kind, boolean enabled) {
         if(identity==null||identity.isEmpty())return;
         SQLiteDatabase db=getWritableDatabase();
