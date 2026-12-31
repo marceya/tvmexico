@@ -167,9 +167,8 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         StringBuilder where = new StringBuilder("kind=?");
         ArrayList<String> args = new ArrayList<>(); args.add(kind);
         if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%" + normalize(search) + "%"); }
-        if (country != null && !country.length()==0) { /* placeholder */ }
         if (country != null && !country.isEmpty() && !"Todos".equals(country)) { where.append(" AND country=?"); args.add(country); }
-        if (category != null && !category.length()==0 && !"Todos".equals(category)) { where.append(" AND category=? COLLATE NOCASE"); args.add(category); }
+        if (category != null && !category.isEmpty() && !"Todos".equals(category)) { where.append(" AND category=? COLLATE NOCASE"); args.add(category); }
         if (state != null && !state.isEmpty() && !"Todos".equals(state)) { where.append(" AND state=? COLLATE NOCASE"); args.add(state); }
         if (city != null && !city.isEmpty() && !"Todos".equals(city)) { where.append(" AND city=? COLLATE NOCASE"); args.add(city); }
         if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
@@ -201,7 +200,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if(identity==null||identity.isEmpty())return;
         SQLiteDatabase db=getWritableDatabase();
         if(enabled){ContentValues v=new ContentValues();v.put("identity",identity);v.put("url",url==null?"":url);v.put("kind",kind==null?"":kind);db.insertWithOnConflict("app_favorites",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
-        else db.delete("app_favorites","identity=? OR url=?",new String[]{identity,url==null?" " : url});
+        else db.delete("app_favorites","identity=? OR url=?",new String[]{identity,url==null?"":url});
     }
     synchronized java.util.HashSet<String> readFavoriteKeys() {
         java.util.HashSet<String> out=new java.util.HashSet<>();
