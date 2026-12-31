@@ -285,7 +285,7 @@ String groupName(String raw){
   String g=raw.toLowerCase(Locale.ROOT);if(g.contains("science"))return "Ciencia";
   if(g.contains("movie")||g.contains("cinema"))return "Cine";if(g.contains("series"))return "Series";if(g.contains("sport"))return "Deportes";if(g.contains("news"))return "Noticias";if(g.contains("music"))return "Música";if(g.contains("kids")||g.contains("animation"))return "Infantil";if(g.contains("culture"))return "Cultura";if(g.contains("art"))return "Arte";if(g.contains("documentary"))return "Documentales";if(g.contains("entertainment"))return "Entretenimiento";if(g.contains("education"))return "Educación";if(g.contains("religious"))return "Religión";if(g.contains("general")||g.contains("local"))return "General";return "Otros";
  }
- volatile boolean forceCatalogRefresh=false; boolean loading=false;
+ volatile boolean forceCatalogRefresh=false; boolean loading=false; android.app.Dialog catalogPreparationDialog; android.widget.ProgressBar catalogPreparationBar; android.widget.TextView catalogPreparationTitle,catalogPreparationDetail; int catalogPreparationProgress=0;
  void readXtream(){try{xtProfiles.addAll(Xtream.read(this));String id=getPreferences(0).getString("xtream_active","");for(Xtream.Profile p:xtProfiles)if(p.id.equals(id))xtActive=p;}catch(Exception e){xtStoreError=true;}}
  void xtreamMenu(){
   if(xtStoreError){new AlertDialog.Builder(this).setTitle("Listas Xtream").setMessage("No se pudo descifrar el almacenamiento privado. Para agregar listas nuevamente puedes restablecerlo.").setPositiveButton("Restablecer",(d,i)->{getSharedPreferences("xtream",0).edit().clear().apply();privateDisk.execute(()->PrivateCatalog.clear(this));for(Xtream.Profile p:xtProfiles)signalHealth.removeScope(p.id);saveSignalHealth();xtProfiles.clear();xtStoreError=false;switchXtream(null);xtreamMenu();}).setNegativeButton("Cancelar",null).show();return;}
@@ -430,6 +430,26 @@ String groupName(String raw){
   try{radioLoader.execute(()->{try{loadOpenRadioCatalog();loadCuautlaRadio();loadMexicoRadioCatalog();loadFamelackCatalog("radio");}catch(RuntimeException ignored){}finally{forceRadioCatalogRefresh=false;radioCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed){persistRadioCatalog();updateInfo.setText("Radio · "+radioChannels.size()+" estaciones · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(section.equals("Radio")){refreshCategories();render();}refreshHome();}});if(pendingRadioCatalogRefresh&&!closing){pendingRadioCatalogRefresh=false;refreshRadioCatalog(true);}}});}
   catch(java.util.concurrent.RejectedExecutionException ignored){forceRadioCatalogRefresh=false;radioCatalogLoading=false;}
  }
+ void showCatalogPreparation(){
+  if(catalogPreparationDialog!=null&&catalogPreparationDialog.isShowing())return;
+  android.app.Dialog dialog=new android.app.Dialog(this);
+  LinearLayout panel=vertical();panel.setPadding(dp(22),dp(22),dp(22),dp(20));panel.setGravity(Gravity.CENTER_HORIZONTAL);panel.setBackground(panel(0xff17243a,0xff17243a,22));
+  TextView emblem=heading("✦",30);emblem.setTextColor(0xffffd58a);emblem.setGravity(Gravity.CENTER);panel.addView(emblem,new LinearLayout.LayoutParams(-1,dp(38)));
+  TextView title=heading("Preparando tu catálogo gratuito",19);title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setTextColor(0xfff5f7fb);panel.addView(title);
+  TextView detail=text("Estamos organizando televisión, películas y series para que puedas disfrutar México TV.",13);detail.setGravity(Gravity.CENTER);detail.setTextColor(0xffc4d0e2);detail.setPadding(0,dp(8),0,dp(15));panel.addView(detail);
+  android.widget.ProgressBar progress=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setProgress(0);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffc86b));progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff34445d));panel.addView(progress,new LinearLayout.LayoutParams(-1,dp(9)));
+  TextView percent=text("0%",13);percent.setGravity(Gravity.CENTER);percent.setTypeface(null,android.graphics.Typeface.BOLD);percent.setTextColor(0xffffd58a);percent.setPadding(0,dp(9),0,dp(2));panel.addView(percent);
+  TextView note=text("Esto se realiza al preparar el catálogo. Después, la aplicación consultará la información guardada.",11);note.setGravity(Gravity.CENTER);note.setTextColor(0xff9eacc1);note.setPadding(0,dp(7),0,0);panel.addView(note);
+  dialog.setContentView(panel);dialog.setCancelable(false);dialog.setCanceledOnTouchOutside(false);android.view.Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(36),dp(430)),-2);}
+  catalogPreparationDialog=dialog;catalogPreparationBar=progress;catalogPreparationTitle=title;catalogPreparationDetail=detail;catalogPreparationPercent=percent;catalogPreparationProgress=0;dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(36),dp(430)),-2);}
+ }
+ android.widget.TextView catalogPreparationPercent;
+ void updateCatalogPreparation(int value,String heading,String message){
+  final int p=Math.max(0,Math.min(99,value));runOnUiThread(()->{if(catalogPreparationDialog==null||!catalogPreparationDialog.isShowing())return;catalogPreparationProgress=Math.max(catalogPreparationProgress,p);catalogPreparationBar.setProgress(catalogPreparationProgress);catalogPreparationPercent.setText(catalogPreparationProgress+"%");catalogPreparationTitle.setText(heading);catalogPreparationDetail.setText(message);});
+ }
+ void finishCatalogPreparation(boolean success){
+  runOnUiThread(()->{if(catalogPreparationDialog==null)return;if(success&&catalogPreparationDialog.isShowing()){catalogPreparationBar.setProgress(100);catalogPreparationPercent.setText("100%");catalogPreparationTitle.setText("¡Tu catálogo está listo!");catalogPreparationDetail.setText("Los catálogos gratuitos se han preparado. Ya puedes comenzar a explorar.");catalogHandler.postDelayed(()->{if(catalogPreparationDialog!=null){catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}},850L);}else{catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}});
+ }
  void refreshCatalog(){refreshCatalog(false);}
  void refreshCatalog(boolean force){
   if(closing||destroyed)return;
@@ -438,16 +458,28 @@ String groupName(String raw){
   if(xtActive!=null&&!force){refreshXtream(false);return;}
   if(loading){if(force)pendingCatalogRefresh=true;return;}
   forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
+  boolean firstPreparation=false;try{firstPreparation=catalogDb().countAllCatalogItems()==0;}catch(RuntimeException ignored){}if(firstPreparation)showCatalogPreparation();
   try{catalogTask=loader.submit(()->{
    boolean complete=false;String failure="";
-   try{loadIptvOrgMexico();loadFreeTv();loadBbCanales();loadUserMexicoCatalog();loadUserPasteCatalog();loadOpenLiveCatalog();loadXtreamFreeCatalog();loadFamelackCatalog("tv");loadOfficial();
+   try{
+    updateCatalogPreparation(4,"Conectando con fuentes gratuitas","Verificando las listas públicas disponibles…");
+    loadIptvOrgMexico();updateCatalogPreparation(12,"Canales de México","Integrando señales mexicanas…");
+    loadFreeTv();updateCatalogPreparation(20,"Televisión gratuita","Añadiendo canales de fuentes abiertas…");
+    loadBbCanales();loadUserMexicoCatalog();updateCatalogPreparation(30,"Catálogo mexicano","Organizando canales nacionales y regionales…");
+    loadUserPasteCatalog();updateCatalogPreparation(38,"Listas integradas","Procesando las listas adicionales…");
+    loadOpenLiveCatalog();updateCatalogPreparation(49,"Televisión internacional","Clasificando canales por país y categoría…");
+    loadXtreamFreeCatalog();updateCatalogPreparation(58,"Super Latino","Separando televisión, películas y series…");
+    loadFamelackCatalog("tv");loadOfficial();updateCatalogPreparation(66,"Verificando televisión","Guardando y validando las fuentes de TV…");
     runOnUiThread(()->{if(!closing&&!destroyed){saveLiveCache();refreshCategories();render();refreshHome();updateInfo.setText("Televisión y radio disponibles · Cargando películas y series…");}});
-    loadVod();loadOpenVodCatalog();complete=loadInternational();}
+    loadVod();updateCatalogPreparation(76,"Películas y series","Preparando el catálogo VOD…");
+    loadOpenVodCatalog();updateCatalogPreparation(88,"Catálogo de entretenimiento","Integrando películas y series gratuitas…");
+    complete=loadInternational();updateCatalogPreparation(96,"Últimas verificaciones","Comprobando los catálogos preparados…");
+   }
    catch(RuntimeException e){failure=e.getClass().getSimpleName();}
    finally{forceCatalogRefresh=false;}
    final boolean done=complete;final String error=failure;
-   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){persistVodCatalog();saveLiveCache(()->{if(closing||destroyed)return;if(done&&foreground)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();HashSet<String> uniqueTv=new HashSet<>();for(Channel c:channels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)uniqueTv.add(canonicalChannelUrl(c.url));String summary=(done?"Actualización terminada":"Actualización parcial")+" · TV "+uniqueTv.size()+" · Radio "+radioChannels.size()+" · VOD "+vod.size();updateInfo.setText(summary+" · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();refreshCategories();render();refreshHome();if(pendingCatalogRefresh){pendingCatalogRefresh=false;catalogHandler.post(()->refreshCatalog(true));}});}});
-  });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;}
+   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){persistVodCatalog();saveLiveCache(()->{if(closing||destroyed)return;if(done&&foreground)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();HashSet<String> uniqueTv=new HashSet<>();for(Channel c:channels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)uniqueTv.add(canonicalChannelUrl(c.url));String summary=(done?"Actualización terminada":"Actualización parcial")+" · TV "+uniqueTv.size()+" · Radio "+radioChannels.size()+" · VOD "+vod.size();updateInfo.setText(summary+" · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();finishCatalogPreparation(done);refreshCategories();render();refreshHome();if(pendingCatalogRefresh){pendingCatalogRefresh=false;catalogHandler.post(()->refreshCatalog(true));}});}});
+  });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;finishCatalogPreparation(false);}
  }
  static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=70000,MAX_OPEN_VOD_TOTAL=35000,MAX_OPEN_VOD_PER_FEED=35000;
  ArrayList<Entry> readPlaylist(String source,int maxEntries)throws Exception{return readPlaylist(source,maxEntries,12000,30000);}
