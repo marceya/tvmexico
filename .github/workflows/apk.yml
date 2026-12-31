@@ -136,7 +136,7 @@ jobs:
           assert 'getSetting("xtream_profiles_encrypted"' in xtream.read_text() and 'putSetting("xtream_profiles_encrypted"' in xtream.read_text()
           assert "removeSetting(" in main and "void removeSetting" in catalog_db
           assert "CREATE INDEX idx_favorites_url" in catalog_db and "DB_VERSION = 5" in catalog_db
-          assert 'catalogDb().mergeKind("radio",snapshot)' in main and 'catalogDb().readKind("radio",70000)' in main
+          assert 'catalogDb().mergeKind("radio",snapshot)' in main and 'catalogDb().readKind("radio",500)' in main
           assert "stream_icon" in xtream.read_text() and "cover_big" in xtream.read_text() and "tvg-logo" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert 'put("p",c.poster)' in private_catalog and 'x.optString("p","")' in private_catalog
           assert "templateSettings" not in main and "templateFor" not in main and "Plantillas y carátulas" not in main
