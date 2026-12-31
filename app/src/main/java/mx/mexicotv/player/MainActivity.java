@@ -800,7 +800,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   Button star=button(isFavorite(c)?"★":"☆");star.setContentDescription("Favorito "+c.name);bottom.addView(star,new LinearLayout.LayoutParams(dp(36),dp(30)));star.setFocusable(true);star.setOnFocusChangeListener((v,focused)->styleButton(star,focused));star.setOnClickListener(v->toggleFavorite(c));
   tiles.put(c.url,tile);tile.setTag("item:"+c.url);title.setTag("title");artwork.setTag("art");artwork.setContentDescription(c.kind.equals("radio")?"Radio":"Televisión");styleChannel(tile,c.url,tile.hasFocus());star.setTag("item:star:"+c.url);tile.setFocusable(true);tile.setClickable(true);tile.setOnFocusChangeListener((v,focus)->styleChannel(tile,c.url,focus));tile.setOnClickListener(v->play(c));tile.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);tile.setOnLongClickListener(v->{toggleFavorite(c);return true;});
  }
- boolean hasPrivateArtwork(Channel c){return c!=null&&(c.kind.equals("movie")||c.kind.equals("series"))&&Xtream.isRef(c.url)&&Playlist.network(c.poster);}
+ boolean hasPrivateArtwork(Channel c){return c!=null&&(c.kind.equals("movie")||c.kind.equals("series"))&&c.poster!=null&&!c.poster.isEmpty()&&Playlist.network(c.poster);}
  void loadPrivateArtwork(ImageView target,Channel channel){
   if(target==null||!hasPrivateArtwork(channel)||channel.poster.length()>2048)return;final String url=channel.poster;target.setTag(url);
   android.graphics.Bitmap cached=PRIVATE_ART_CACHE.get(url);if(cached!=null){target.setImageBitmap(cached);return;}if(!artworkInFlight.add(url))return;
