@@ -14,6 +14,7 @@ import java.util.Locale;
  * Local catalog store. Account credentials and account backups intentionally remain
  * in Xtream's existing encrypted SharedPreferences/backup implementation.
  */
+@androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "mexicotv_catalog.db";
     private static final int DB_VERSION = 1;
