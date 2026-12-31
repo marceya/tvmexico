@@ -17,7 +17,7 @@ import java.util.Locale;
 @androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "mexicotv_catalog.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
 
@@ -45,6 +45,8 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX idx_catalog_kind_name ON catalog_items(kind,name COLLATE NOCASE)");
         db.execSQL("CREATE INDEX idx_catalog_kind_category ON catalog_items(kind,category COLLATE NOCASE)");
         db.execSQL("CREATE INDEX idx_catalog_url ON catalog_items(url)");
+        db.execSQL("CREATE TABLE app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
+        db.execSQL("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE catalog_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
         db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','1')");
     }
@@ -52,7 +54,9 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // Never drop catalog data during an upgrade. Future schema changes must be additive.
         if (oldVersion < 2 && newVersion >= 2) {
-            // Reserved for a non-destructive future migration.
+            db.execSQL("CREATE TABLE IF NOT EXISTS app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
+            db.execSQL("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+            db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','2')");
         }
     }
 
@@ -69,7 +73,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
      */
     synchronized boolean replaceKind(String kind, ArrayList<MainActivity.Channel> items) {
         if (!validKind(kind) || items == null || items.isEmpty()) return false;
-        int cap = kind.equals("live") ? MAX_LIVE : MAX_VOD;
+        int cap = kind.equals("live") || kind.equals("radio") ? MAX_LIVE : MAX_VOD;
         if (items.size() > cap) return false;
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
@@ -154,7 +158,65 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         }
     }
 
+    /** SQL-backed filtering and real LIMIT/OFFSET paging. */
+    synchronized ArrayList<MainActivity.Channel> queryPage(String kind, String search,
+            String country, String category, String state, String city, boolean favoritesOnly,
+            boolean spanishOnly, boolean otherLanguages, int limit, int offset) {
+        ArrayList<MainActivity.Channel> result = new ArrayList<>();
+        if (!validKind(kind) || limit <= 0 || offset < 0) return result;
+        StringBuilder where = new StringBuilder("kind=?");
+        ArrayList<String> args = new ArrayList<>(); args.add(kind);
+        if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%" + normalize(search) + "%"); }
+        if (country != null && !country.length()==0) { /* placeholder */ }
+        if (country != null && !country.isEmpty() && !"Todos".equals(country)) { where.append(" AND country=?"); args.add(country); }
+        if (category != null && !category.length()==0 && !"Todos".equals(category)) { where.append(" AND category=? COLLATE NOCASE"); args.add(category); }
+        if (state != null && !state.isEmpty() && !"Todos".equals(state)) { where.append(" AND state=? COLLATE NOCASE"); args.add(state); }
+        if (city != null && !city.isEmpty() && !"Todos".equals(city)) { where.append(" AND city=? COLLATE NOCASE"); args.add(city); }
+        if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
+        if (otherLanguages) where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
+        if (favoritesOnly) where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
+        String sql = "SELECT name,url,category,country,kind,language,description,subtitle,state,city,poster FROM catalog_items WHERE " + where + " ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?";
+        args.add(Integer.toString(limit)); args.add(Integer.toString(offset));
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args.toArray(new String[0]))) {
+            while (c.moveToNext()) result.add(new MainActivity.Channel(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getString(8),c.getString(9),c.getString(10)));
+        } catch (RuntimeException ignored) { result.clear(); }
+        return result;
+    }
+
+    synchronized int countQuery(String kind, String search, String country, String category,
+            String state, String city, boolean favoritesOnly) {
+        if (!validKind(kind)) return 0;
+        StringBuilder where = new StringBuilder("kind=?"); ArrayList<String> args = new ArrayList<>(); args.add(kind);
+        if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%"+normalize(search)+"%"); }
+        if (country != null && !country.isEmpty() && !"Todos".equals(country)) { where.append(" AND country=?"); args.add(country); }
+        if (category != null && !category.isEmpty() && !"Todos".equals(category)) { where.append(" AND category=? COLLATE NOCASE"); args.add(category); }
+        if (state != null && !state.isEmpty() && !"Todos".equals(state)) { where.append(" AND state=? COLLATE NOCASE"); args.add(state); }
+        if (city != null && !city.isEmpty() && !"Todos".equals(city)) { where.append(" AND city=? COLLATE NOCASE"); args.add(city); }
+        if (favoritesOnly) where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
+        try (Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM catalog_items WHERE "+where,args.toArray(new String[0]))) { return c.moveToFirst()?c.getInt(0):0; }
+        catch(RuntimeException ignored){return 0;}
+    }
+
+    synchronized void setFavorite(String identity, String url, String kind, boolean enabled) {
+        if(identity==null||identity.isEmpty())return;
+        SQLiteDatabase db=getWritableDatabase();
+        if(enabled){ContentValues v=new ContentValues();v.put("identity",identity);v.put("url",url==null?"":url);v.put("kind",kind==null?"":kind);db.insertWithOnConflict("app_favorites",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
+        else db.delete("app_favorites","identity=? OR url=?",new String[]{identity,url==null?" " : url});
+    }
+    synchronized java.util.HashSet<String> readFavoriteKeys() {
+        java.util.HashSet<String> out=new java.util.HashSet<>();
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT identity FROM app_favorites",null)){while(c.moveToNext())out.add(c.getString(0));}catch(RuntimeException ignored){}
+        return out;
+    }
+    synchronized void putSetting(String key,String value) {
+        if(key==null||key.isEmpty()||value==null)return;ContentValues v=new ContentValues();v.put("key",key);v.put("value",value);
+        getWritableDatabase().insertWithOnConflict("app_settings",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+    }
+    synchronized String getSetting(String key,String fallback) {
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT value FROM app_settings WHERE key=?",new String[]{key})){return c.moveToFirst()?c.getString(0):fallback;}catch(RuntimeException ignored){return fallback;}
+    }
+
     private boolean validKind(String kind) {
-        return "live".equals(kind) || "movie".equals(kind) || "series".equals(kind);
+        return "live".equals(kind) || "movie".equals(kind) || "series".equals(kind) || "radio".equals(kind);
     }
 }
