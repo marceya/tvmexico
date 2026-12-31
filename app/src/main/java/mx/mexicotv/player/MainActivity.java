@@ -797,7 +797,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   databasePaging=true;databasePageLoading=false;databaseOffset=0;databaseKind=live?"live":kind;databaseQuery=q;databaseCountry=live||radio?selectedCountry:"Todos";databaseCategory=selectedCategory;databaseState=radio?selectedStateFilter:"Todos";databaseCity=radio?selectedCityFilter:"Todos";databaseFavorites=favoriteOnly;databaseSpanish=live&&!allLanguages&&!other;databaseOther=live&&other;pendingDisplayMatches.clear();displayedCount=0;
   final int batch=live?250:200;pendingBatchSize=batch;
   viewTask=viewLoader.submit(()->{try{
-   int total=catalogDb().countQuery(databaseKind,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites);
+   int total=catalogDb().countQuery(databaseKind,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther);
    ArrayList<Channel> first=catalogDb().queryPage(databaseKind,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther,batch,0);
    runOnUiThread(()->{if(closing||token!=viewGeneration||homeVisible||fullscreen||inPip())return;databaseTotal=total;databaseOffset=first.size();TreeMap<String,Integer> groups=new TreeMap<>((a,b)->compareSpanish(a,b));renderPage(first,total,groups,total,0,live,false);});
   }catch(RuntimeException e){runOnUiThread(()->{if(!closing&&token==viewGeneration)Toast.makeText(this,"No se pudo consultar SQLite. Se conserva la copia local anterior.",Toast.LENGTH_LONG).show();});}});
@@ -807,7 +807,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   if(databasePaging&&displayedCount>=pendingDisplayMatches.size()){
    if(databasePageLoading||databaseOffset>=databaseTotal)return;
    databasePageLoading=true;final int offset=databaseOffset,token=viewGeneration,batch=pendingBatchSize;
-   viewLoader.submit(()->{try{ArrayList<Channel> next=catalogDb().queryPage(databaseKind,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther,batch,offset);runOnUiThread(()->{if(closing||token!=viewGeneration)return;databasePageLoading=false;pendingDisplayMatches.clear();pendingDisplayMatches.addAll(next);displayedCount=0;appendNextPage();});}catch(RuntimeException e){runOnUiThread(()->databasePageLoading=false);}});
+   viewLoader.submit(()->{try{ArrayList<Channel> next=catalogDb().queryPage(databaseKind,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther,batch,offset);runOnUiThread(()->{if(closing||token!=viewGeneration)return;databasePageLoading=false;databaseOffset+=next.size();pendingDisplayMatches.clear();pendingDisplayMatches.addAll(next);displayedCount=0;appendNextPage();});}catch(RuntimeException e){runOnUiThread(()->databasePageLoading=false);}});
    return;
   }
   if(pendingDisplayMatches.isEmpty()||displayedCount>=pendingDisplayMatches.size())return;
