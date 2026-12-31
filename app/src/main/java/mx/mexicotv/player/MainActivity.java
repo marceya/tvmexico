@@ -513,53 +513,58 @@ String groupName(String raw){
  }
  void loadFamelackCatalog(String mediaType){
   if(closing||!Arrays.asList("tv","radio").contains(mediaType))return;
-  String updatedKey="famelack_"+mediaType+"_updated";long last=getPreferences(0).getLong(updatedKey,0L);boolean force=mediaType.equals("radio")?forceRadioCatalogRefresh:forceCatalogRefresh;if(!force&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  String updatedKey="famelack_"+mediaType+"_updated";long last=getPreferences(0).getLong(updatedKey,0L);
+  boolean force=mediaType.equals("radio")?forceRadioCatalogRefresh:forceCatalogRefresh;
+  if(!force&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
   String endpoint="https://raw.githubusercontent.com/famelack/famelack-data/main/"+mediaType+"/countries/mx.json";
-  java.net.HttpURLConnection connection=null;
-  ArrayList<Channel> incoming=new ArrayList<>();HashSet<String> seen=new HashSet<>();
+  String target=mediaType.equals("tv")?"Famelack México · catálogo TV actualizado":"Famelack · fuente pública verificada";
+  String stage=target+"#stage:"+java.util.UUID.randomUUID();String kind=mediaType.equals("tv")?"live":"radio";
+  java.net.HttpURLConnection connection=null;ArrayList<Channel> batch=new ArrayList<>(250);boolean promoted=false;int saved=0;
   try{
-   connection=(java.net.HttpURLConnection)new java.net.URL(endpoint).openConnection();if(mediaType.equals("radio"))activeRadioConnection=connection;else activeConnection=connection;
-   connection.setConnectTimeout(9000);connection.setReadTimeout(16000);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/3.4");
+   connection=(java.net.HttpURLConnection)new java.net.URL(endpoint).openConnection();
+   if(mediaType.equals("radio"))activeRadioConnection=connection;else activeConnection=connection;
+   connection.setConnectTimeout(9000);connection.setReadTimeout(16000);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+   if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("Famelack HTTP "+connection.getResponseCode());
    try(android.util.JsonReader reader=new android.util.JsonReader(new InputStreamReader(connection.getInputStream(),"UTF-8"))){
     reader.beginArray();
     while(!closing&&!Thread.currentThread().isInterrupted()&&reader.hasNext()){
-     String name="",country="mx",group="General";boolean blocked=false,spanish=false;ArrayList<String> streams=new ArrayList<>();
+     String name="",country="mx",group="General";boolean blocked=false,spanish=false;
      reader.beginObject();
      while(reader.hasNext()){
       String key=reader.nextName();
       if(key.equals("name")&&reader.peek()==android.util.JsonToken.STRING)name=reader.nextString();
       else if(key.equals("country")&&reader.peek()==android.util.JsonToken.STRING)country=reader.nextString();
       else if(key.equals("isGeoBlocked")&&reader.peek()==android.util.JsonToken.BOOLEAN)blocked=reader.nextBoolean();
-      else if(key.equals("languages")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){reader.beginArray();while(reader.hasNext()){String language=reader.nextString();if(language.equalsIgnoreCase("spa"))spanish=true;}reader.endArray();}
+      else if(key.equals("languages")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){reader.beginArray();while(reader.hasNext()){if(reader.peek()==android.util.JsonToken.STRING){if(reader.nextString().equalsIgnoreCase("spa"))spanish=true;}else reader.skipValue();}reader.endArray();}
       else if((key.equals("category")||key.equals("group"))&&reader.peek()==android.util.JsonToken.STRING)group=reader.nextString();
       else if(key.equals("sources")&&reader.peek()==android.util.JsonToken.BEGIN_OBJECT){
-       reader.beginObject();while(reader.hasNext()){String sourceKey=reader.nextName();if(sourceKey.equals("streams")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){reader.beginArray();while(reader.hasNext()){if(reader.peek()==android.util.JsonToken.STRING)streams.add(reader.nextString());else reader.skipValue();}reader.endArray();}else reader.skipValue();}reader.endObject();
+       reader.beginObject();while(reader.hasNext()){String sourceKey=reader.nextName();if(sourceKey.equals("streams")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){
+        reader.beginArray();while(reader.hasNext()){
+         if(reader.peek()!=android.util.JsonToken.STRING){reader.skipValue();continue;}
+         String url=reader.nextString();boolean valid=mediaType.equals("tv")?directMedia(url):famelackAudioUrl(url);
+         if(blocked||!country.equalsIgnoreCase("mx")||name.trim().isEmpty()||!valid)continue;
+         batch.add(new Channel(name.trim(),url,group.trim().isEmpty()?"General":group.trim(),"mx",kind,spanish?"es":"other",target,""));saved++;
+         if(batch.size()==250){if(!catalogDb().appendImportBatch(kind,"",stage,batch))throw new IOException("No se pudo guardar el bloque Famelack");batch.clear();}
+        }reader.endArray();
+       }else reader.skipValue();}reader.endObject();
       }else reader.skipValue();
      }
      reader.endObject();
-     if(blocked||!country.equalsIgnoreCase("mx")||name.trim().isEmpty())continue;
-     for(String url:streams){if(mediaType.equals("tv")?!directMedia(url):!famelackAudioUrl(url))continue;String canonical=canonicalChannelUrl(url);if(!seen.add(canonical))continue;
-      Channel item=new Channel(name.trim(),url,group.trim().isEmpty()?"General":group.trim(),"mx",mediaType.equals("tv")?"live":"radio",spanish?"es":"other","Famelack · fuente pública verificada","");
-      incoming.add(item); // Conservar todas las URLs alternativas del mismo canal.
-     }
     }
     reader.endArray();
    }
-   if(incoming.isEmpty())return;
-   if(mediaType.equals("tv")){
-    publishLive(incoming,"Famelack México · catálogo TV actualizado",false,Collections.singleton("mx"));
-    runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong(updatedKey,System.currentTimeMillis()).apply();});});
-   }else{
-    runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel item:radioChannels)merged.putIfAbsent(canonicalChannelUrl(item.url),item);for(Channel item:incoming)merged.putIfAbsent(canonicalChannelUrl(item.url),item);radioChannels.clear();radioChannels.addAll(merged.values());
-     try{org.json.JSONArray saved=new org.json.JSONArray();for(Channel item:incoming){org.json.JSONObject entry=new org.json.JSONObject();entry.put("name",item.name);entry.put("url",item.url);entry.put("category",item.category);entry.put("country",item.country);entry.put("language",item.language);entry.put("description",item.description);entry.put("city",item.city);saved.put(entry);}getPreferences(0).edit().putString("famelack_radio_catalog",saved.toString()).putLong(updatedKey,System.currentTimeMillis()).apply();}catch(Exception ignored){}
-     if(section.equals("Radio")||section.equals("Favoritos")){refreshCategories();render();}refreshHome();
-    });
-   }
-  }catch(Exception ignored){
-  }finally{if(connection!=null)connection.disconnect();if(mediaType.equals("radio")){if(activeRadioConnection==connection)activeRadioConnection=null;}else if(activeConnection==connection)activeConnection=null;}
+   if(!batch.isEmpty()&&!catalogDb().appendImportBatch(kind,"",stage,batch))throw new IOException("No se pudo guardar el último bloque Famelack");
+   if(saved==0)throw new IOException("Famelack no devolvió señales válidas");
+   promoted=catalogDb().finishCatalogImports("",new String[]{kind},new String[]{stage},new String[]{target});
+   if(!promoted)throw new IOException("No se pudo activar Famelack en SQLite");
+   getPreferences(0).edit().remove(mediaType.equals("radio")?"famelack_radio_catalog":"famelack_tv_catalog").putLong(updatedKey,System.currentTimeMillis()).apply();
+   final int total=saved;
+   runOnUiThread(()->{if(closing||destroyed)return;if(mediaType.equals("radio")){refreshCategories();render();}else{refreshCategories();render();}refreshHome();});
+   if(mediaType.equals("tv"))updateCatalogPreparation(64,"Famelack México",saved+" señales guardadas en SQLite");
+   else updateCatalogPreparation(90,"Radio de México",saved+" señales guardadas en SQLite");
+  }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",new String[]{kind},new String[]{stage});}
+  finally{batch.clear();if(connection!=null)connection.disconnect();if(mediaType.equals("radio")){if(activeRadioConnection==connection)activeRadioConnection=null;}else if(activeConnection==connection)activeConnection=null;}
  }
- // Cargar IPTV-org México de forma independiente: un fallo en la lista en español no debe impedir
- // que aparezcan los canales mexicanos. Se conservan enlaces alternativos de distintas fuentes.
  boolean loadIptvOrgMexico(){
   long last=getPreferences(0).getLong("iptv_org_mx_updated",0L);if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return true;
   try{
