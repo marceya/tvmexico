@@ -173,6 +173,8 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (city != null && !city.isEmpty() && !"Todos".equals(city)) { where.append(" AND city=? COLLATE NOCASE"); args.add(city); }
         if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
         if (otherLanguages) where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
+        if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
+        if (otherLanguages) where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
         if (favoritesOnly) where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
         String sql = "SELECT name,url,category,country,kind,language,description,subtitle,state,city,poster FROM catalog_items WHERE " + where + " ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?";
         args.add(Integer.toString(limit)); args.add(Integer.toString(offset));
@@ -183,7 +185,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     }
 
     synchronized int countQuery(String kind, String search, String country, String category,
-            String state, String city, boolean favoritesOnly) {
+            String state, String city, boolean favoritesOnly, boolean spanishOnly, boolean otherLanguages) {
         if (!validKind(kind)) return 0;
         StringBuilder where = new StringBuilder("kind=?"); ArrayList<String> args = new ArrayList<>(); args.add(kind);
         if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%"+normalize(search)+"%"); }
