@@ -315,7 +315,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     synchronized java.util.TreeMap<String,Integer> favoriteCategoryCounts(String scope,String search,String country,String city,String state) {
         java.util.TreeMap<String,Integer> out=new java.util.TreeMap<>((a,b)->{int c=java.text.Collator.getInstance(new Locale("es","MX")).compare(a,b);return c!=0?c:a.compareToIgnoreCase(b);});
         StringBuilder where=new StringBuilder("scope IN ('')");if(scope!=null&&!scope.isEmpty())where.append(" OR scope=?");
-        String clause="("+where+") AND kind IN ('live','movie','series','radio') AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
+        String clause="("+where+") AND kind IN ('live','movie','series','radio')"+PUBLIC_VISIBILITY_SQL+" AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
         ArrayList<String> args=new ArrayList<>();if(scope!=null&&!scope.isEmpty())args.add(scope);
         if(search!=null&&!search.trim().isEmpty()){clause+=" AND search_text LIKE ?";args.add("%"+normalize(search)+"%");}
         if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){clause+=" AND country=?";args.add(country);}
