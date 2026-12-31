@@ -362,6 +362,10 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT key,value FROM app_settings WHERE key LIKE ?",new String[]{(prefix==null?"":prefix)+"%"})){while(c.moveToNext())out.put(c.getString(0),c.getString(1));}
         catch(RuntimeException ignored){out.clear();}return out;
     }
+    synchronized void removeSetting(String key) {
+        if(key==null||key.isEmpty())return;getWritableDatabase().delete("app_settings","key=?",new String[]{key});
+    }
+
     synchronized String getSetting(String key,String fallback) {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT value FROM app_settings WHERE key=?",new String[]{key})){return c.moveToFirst()?c.getString(0):fallback;}catch(RuntimeException ignored){return fallback;}
     }
