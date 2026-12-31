@@ -89,7 +89,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            db.delete("catalog_items", "kind=?", new String[]{kind});
+            db.delete("catalog_items", "kind=? AND scope='' AND source=''", new String[]{kind});
             int inserted = 0;
             for (MainActivity.Channel channel : items) {
                 if (channel == null || channel.name == null || channel.name.trim().isEmpty()
@@ -114,7 +114,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             }
             if (inserted == 0) return false;
             try (Cursor verify = db.rawQuery(
-                    "SELECT COUNT(*) FROM catalog_items WHERE kind=?", new String[]{kind})) {
+                    "SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=''", new String[]{kind})) {
                 if (!verify.moveToFirst() || verify.getInt(0) != inserted) return false;
             }
             ContentValues meta = new ContentValues();
@@ -158,7 +158,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         try (Cursor c = db.query("catalog_items",
                 new String[]{"name","url","category","country","kind","language",
                         "description","subtitle","state","city","poster"},
-                "kind=?", new String[]{kind}, null, null, "name COLLATE NOCASE", Integer.toString(cap))) {
+                "kind=? AND scope=''", new String[]{kind}, null, null, "name COLLATE NOCASE", Integer.toString(cap))) {
             while (c.moveToNext()) {
                 result.add(new MainActivity.Channel(
                         c.getString(0), c.getString(1), c.getString(2), c.getString(3),
@@ -195,7 +195,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             boolean spanishOnly, boolean otherLanguages, int limit, int offset) {
         ArrayList<MainActivity.Channel> result = new ArrayList<>();
         if (!validKind(kind) || limit <= 0 || offset < 0) return result;
-        StringBuilder where = new StringBuilder("kind=?");
+        StringBuilder where = new StringBuilder("kind=? AND scope=''");
         ArrayList<String> args = new ArrayList<>(); args.add(kind);
         if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%" + normalize(search) + "%"); }
         if (country != null && !country.isEmpty() && !"Todos".equals(country)) { where.append(" AND country=?"); args.add(country); }
@@ -216,7 +216,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     synchronized int countQuery(String kind, String search, String country, String category,
             String state, String city, boolean favoritesOnly, boolean spanishOnly, boolean otherLanguages) {
         if (!validKind(kind)) return 0;
-        StringBuilder where = new StringBuilder("kind=?"); ArrayList<String> args = new ArrayList<>(); args.add(kind);
+        StringBuilder where = new StringBuilder("kind=? AND scope=''"); ArrayList<String> args = new ArrayList<>(); args.add(kind);
         if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%"+normalize(search)+"%"); }
         if (country != null && !country.isEmpty() && !"Todos".equals(country)) { where.append(" AND country=?"); args.add(country); }
         if (category != null && !category.isEmpty() && !"Todos".equals(category)) { where.append(" AND category=? COLLATE NOCASE"); args.add(category); }
