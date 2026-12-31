@@ -111,6 +111,11 @@ jobs:
           assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
           assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
           assert "count-published[0]>=1000" in playlist and "versionCode 85" in gradle and "versionName '4.0.7'" in gradle
+          assert "MAX_SUPER_LATINO_ENTRIES=16000" in main and "MAX_SUPER_LATINO_LIVE=10000" in main and "MAX_SUPER_LATINO_VOD=6000" in main
+          assert "super_latino_tv" in main and "super_latino_movies" in main and "super_latino_series" in main
+          assert "persistSuperLatinoCatalogToSqlite" in main and "catalogDb().deleteScopedKind(\"live\",\"\",\"SUPER LATINO · Catálogo gratuito\")" in main
+          assert "pendingCatalogRefresh=true" in main and "postDelayed(()->refreshCatalog(true),300)" not in main and "postDelayed(()->refreshCatalog(true),500)" not in main
+          assert "Una sola publicación por fuente" in main and "Bounded reader stops at item budget" in m3u_test
           assert "SQLiteOpenHelper" in catalog_db and "CREATE TABLE catalog_items" in catalog_db and "CREATE INDEX idx_catalog_kind_name" in catalog_db
           assert "db.beginTransaction()" in catalog_db and "db.setTransactionSuccessful()" in catalog_db and "PRAGMA quick_check" in catalog_db
           assert "catalogDb().replaceKind(\"live\",snapshot)" in main and "catalogDb().readKind(\"live\",70000)" in main
