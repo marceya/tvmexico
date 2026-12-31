@@ -137,8 +137,8 @@ jobs:
           assert "void stopRadioFromControls()" in main and "setAction(RadioPlaybackService.ACTION_STOP)" in main and "remove(\"resume_playback\")" in main
           assert "estimate>MAX/2" in private_catalog and "Catálogo excede los límites seguros" in private_catalog
           assert "saveProfileMetadataOnly" in main and "old.password.equals(p.password)" in main
-          assert "ArrayBlockingQueue<Runnable>(12)" in main and "LruCache<String,android.graphics.Bitmap>(4*1024*1024)" in main
-          assert "total>512*1024" in main and "line.length()>16384" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
+          assert "ArrayBlockingQueue<Runnable>(256)" in main and "artworkTargets" in main and "LruCache<String,android.graphics.Bitmap>(4*1024*1024)" in main
+          assert "total>2*1024*1024" in main and "line.length()>16384" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
           assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
           assert 'stopService(new android.content.Intent(MainActivity.this,RadioPlaybackService.class))' in main
