@@ -643,7 +643,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
   final HashSet<String> seen=new HashSet<>();
   final ArrayList<Channel> liveBatch=new ArrayList<>(),vodBatch=new ArrayList<>();
-  final int[] counts={0,0};final boolean[] truncated={false};
+  final int[] counts={0,0};final boolean[] truncated={false},sourceComplete={false};
   try(PrivateHttp.Stream response=PrivateHttp.open(XTREAM_FREE_M3U,PrivateHttp.CATALOG_MAX,"audio/x-mpegurl,application/x-mpegURL,*/*")){
    M3uReader.read(response.input,response.finalUrl,"Xtream · Catálogo gratuito",(name,group,url,hls,logo)->{
     if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
@@ -663,7 +663,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
      ArrayList<Channel> live=new ArrayList<>(liveBatch),vodPart=new ArrayList<>(vodBatch);liveBatch.clear();vodBatch.clear();
      runOnUiThread(()->publishXtreamFreeBatch(live,vodPart));
     }
-   });
+   });sourceComplete[0]=true;
   }catch(Exception error){
    if(counts[0]+counts[1]==0)return;
    truncated[0]=true;
@@ -676,7 +676,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     org.json.JSONArray live=new org.json.JSONArray();for(Channel x:openLiveChannels){if(!x.description.startsWith("Xtream · Catálogo gratuito"))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);o.put("country",x.country);o.put("language",x.language);o.put("description",x.description);live.put(o);}
     getPreferences(0).edit().putString("xtream_free_live_catalog",live.toString()).apply();
     org.json.JSONArray savedVod=new org.json.JSONArray();for(Channel x:vod){if(!x.description.startsWith("Xtream · Catálogo gratuito"))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("title",x.name);o.put("url",x.url);o.put("genre",x.category);o.put("kind",x.kind);o.put("language",x.language);o.put("source",x.description);o.put("poster",x.poster);savedVod.put(o);}
-    getPreferences(0).edit().putString("xtream_free_vod_catalog",savedVod.toString()).putLong("xtream_free_catalog_updated",System.currentTimeMillis()).apply();
+    android.content.SharedPreferences.Editor saved=getPreferences(0).edit().putString("xtream_free_vod_catalog",savedVod.toString());if(sourceComplete[0])saved.putLong("xtream_free_catalog_updated",System.currentTimeMillis());saved.apply();
    }catch(Exception ignored){}
    updateInfo.setText("Catálogo gratuito · Xtream TV "+counts[0]+" · VOD "+counts[1]+(truncated[0]?" · capacidad de catálogo alcanzada":" · integrado"));
    refreshCategories();render();refreshHome();
