@@ -96,7 +96,7 @@ jobs:
           assert user_catalog.startswith("#EXTM3U") and user_catalog.count("#EXTINF:") >= 200
           assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=35000" in main
           assert "streamPublicM3uToSqlite(BB_CANALES_M3U" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
-          assert "raw.length()>24000000" in main and "legacy catalog caches are migration sources, not disposable temp files" in main
+          assert "legacy catalog caches are migration sources, not disposable temp files" in main and "Never delete a large catalog" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "iptv_country_updated_" in main and "iptv_channel_meta_cache" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
