@@ -17,7 +17,7 @@ import java.util.Locale;
 @androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "mexicotv_catalog.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
 
@@ -30,6 +30,8 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE catalog_items (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "kind TEXT NOT NULL," +
+                "scope TEXT NOT NULL DEFAULT ''," +
+                "source TEXT NOT NULL DEFAULT ''," +
                 "name TEXT NOT NULL," +
                 "url TEXT NOT NULL," +
                 "category TEXT NOT NULL DEFAULT ''," +
@@ -41,14 +43,14 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 "city TEXT NOT NULL DEFAULT ''," +
                 "poster TEXT NOT NULL DEFAULT ''," +
                 "search_text TEXT NOT NULL DEFAULT ''," +
-                "UNIQUE(kind,url))");
+                "UNIQUE(kind,scope,source,url))");
         db.execSQL("CREATE INDEX idx_catalog_kind_name ON catalog_items(kind,name COLLATE NOCASE)");
         db.execSQL("CREATE INDEX idx_catalog_kind_category ON catalog_items(kind,category COLLATE NOCASE)");
         db.execSQL("CREATE INDEX idx_catalog_url ON catalog_items(url)");
         db.execSQL("CREATE TABLE app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
         db.execSQL("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE catalog_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
-        db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','2')");
+        db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','3')");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -56,7 +58,16 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (oldVersion < 2 && newVersion >= 2) {
             db.execSQL("CREATE TABLE IF NOT EXISTS app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
             db.execSQL("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
-            db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','2')");
+        }
+        if (oldVersion < 3 && newVersion >= 3) {
+            db.execSQL("CREATE TABLE catalog_items_v3 (id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,scope TEXT NOT NULL DEFAULT '',source TEXT NOT NULL DEFAULT '',name TEXT NOT NULL,url TEXT NOT NULL,category TEXT NOT NULL DEFAULT '',country TEXT NOT NULL DEFAULT '',language TEXT NOT NULL DEFAULT '',description TEXT NOT NULL DEFAULT '',subtitle TEXT NOT NULL DEFAULT '',state TEXT NOT NULL DEFAULT '',city TEXT NOT NULL DEFAULT '',poster TEXT NOT NULL DEFAULT '',search_text TEXT NOT NULL DEFAULT '',UNIQUE(kind,scope,source,url))");
+            db.execSQL("INSERT INTO catalog_items_v3(id,kind,scope,source,name,url,category,country,language,description,subtitle,state,city,poster,search_text) SELECT id,kind,'','',name,url,category,country,language,description,subtitle,state,city,poster,search_text FROM catalog_items");
+            db.execSQL("DROP TABLE catalog_items");
+            db.execSQL("ALTER TABLE catalog_items_v3 RENAME TO catalog_items");
+            db.execSQL("CREATE INDEX idx_catalog_kind_name ON catalog_items(kind,scope,name COLLATE NOCASE)");
+            db.execSQL("CREATE INDEX idx_catalog_kind_category ON catalog_items(kind,scope,category COLLATE NOCASE)");
+            db.execSQL("CREATE INDEX idx_catalog_url ON catalog_items(url)");
+            db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','3')");
         }
     }
 
@@ -117,6 +128,26 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         } finally {
             db.endTransaction();
         }
+    }
+
+    synchronized boolean replaceScopedKind(String kind,String scope,String source,ArrayList<MainActivity.Channel> items) {
+        if(!validKind(kind)||scope==null||items==null||items.isEmpty())return false;
+        int cap=kind.equals("live")||kind.equals("radio")?MAX_LIVE:MAX_VOD;if(items.size()>cap)return false;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source});int inserted=0;
+            for(MainActivity.Channel c:items){if(c==null||c.name==null||c.name.trim().isEmpty()||c.url==null||c.url.trim().isEmpty())continue;
+                ContentValues v=new ContentValues();v.put("kind",kind);v.put("scope",scope);v.put("source",source==null?"":source);v.put("name",c.name);v.put("url",c.url);v.put("category",c.category);v.put("country",c.country);v.put("language",c.language);v.put("description",c.description);v.put("subtitle",c.subtitle);v.put("state",c.state);v.put("city",c.city);v.put("poster",c.poster);v.put("search_text",normalize(c.name+" "+c.category+" "+c.description+" "+c.state+" "+c.city+" "+c.country));db.insertOrThrow("catalog_items",null,v);inserted++;}
+            if(inserted==0)return false;try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source})){if(!c.moveToFirst()||c.getInt(0)!=inserted)return false;}
+            db.setTransactionSuccessful();return true;
+        }catch(RuntimeException e){return false;}finally{db.endTransaction();}
+    }
+
+    synchronized ArrayList<MainActivity.Channel> readScopedKind(String kind,String scope,int limit) {
+        ArrayList<MainActivity.Channel> out=new ArrayList<>();if(!validKind(kind)||scope==null||limit<=0)return out;
+        int cap=Math.min(limit,kind.equals("live")||kind.equals("radio")?MAX_LIVE:MAX_VOD);
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT name,url,category,country,kind,language,description,subtitle,state,city,poster FROM catalog_items WHERE kind=? AND scope=? ORDER BY name COLLATE NOCASE LIMIT ?",new String[]{kind,scope,Integer.toString(cap)})){
+            while(c.moveToNext())out.add(new MainActivity.Channel(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getString(8),c.getString(9),c.getString(10)));
+        }catch(RuntimeException ignored){out.clear();}return out;
     }
 
     synchronized ArrayList<MainActivity.Channel> readKind(String kind, int limit) {
