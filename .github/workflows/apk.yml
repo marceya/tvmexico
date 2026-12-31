@@ -102,7 +102,7 @@ jobs:
           assert "if(directMedia(line)&&seen.add(canonicalChannelUrl(line)))" in main
           assert "validM3u" in main and "validHeader" in main and "fallbackStreamName" in main
           assert "Playlist.media(url)" in main and "M3uReader.title(line)" in main
-          assert "allLanguages=true" in main and "!allLanguages&&spanish==other" in main
+          assert "allLanguages=true" in main and "databaseSpanish=live" in main and "databaseOther=live" in main and "language='es'" in catalog_db
           assert "spanishCountryCodes" in main and "Lista española no disponible; se continúa" in main
           assert "hideFailed=false" in main
           assert "Todos los idiomas" in main and 'getBoolean("all_languages",true)' in main
