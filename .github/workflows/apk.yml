@@ -118,8 +118,8 @@ jobs:
           assert "Una sola publicación por fuente" in main and "Bounded reader stops at item budget" in m3u_test
           assert "SQLiteOpenHelper" in catalog_db and "CREATE TABLE catalog_items" in catalog_db and "CREATE INDEX idx_catalog_kind_name" in catalog_db
           assert "db.beginTransaction()" in catalog_db and "db.setTransactionSuccessful()" in catalog_db and "PRAGMA quick_check" in catalog_db
-          assert "catalogDb().replaceKind(\"live\",snapshot)" in main and "catalogDb().readKind(\"live\",1000)" in main and "catalogDb().readKind(\"movie\",500)" in main and "catalogDb().readKind(\"series\",500)" in main and "catalogDb().readKind(\"radio\",500)" in main
-          assert "void persistVodCatalog()" in main and "catalogDb().replaceKind(\"movie\",movies)" in main and "catalogDb().replaceKind(\"series\",series)" in main
+          assert "catalogDb().mergeKind(\"live\",snapshot)" in main and "catalogDb().readKind(\"live\",1000)" in main and "catalogDb().readKind(\"movie\",500)" in main and "catalogDb().readKind(\"series\",500)" in main and "catalogDb().readKind(\"radio\",500)" in main
+          assert "void persistVodCatalog()" in main and "catalogDb().mergeKind(\"movie\",movies)" in main and "catalogDb().mergeKind(\"series\",series)" in main and "boolean mergeKind(" in catalog_db and "Lista M3U excede límites seguros" in main
           assert "PICK_EXPORT_ACCOUNTS" in main and "PICK_IMPORT_ACCOUNTS" in main and "PICK_EXPORT_PLAIN" in main and "PICK_IMPORT_PLAIN" in main
           assert "writeAccountsBackup(uri)" in main and "importPlainAccountsBackup(uri)" in main and "promptImportAccountsPassword(uri)" in main
           assert "poster" in main and "hasPrivateArtwork(c)" in main and "Xtream.isRef(c.url)" in main
