@@ -122,7 +122,7 @@ jobs:
           assert "pendingBatchSize=section.equals(\"TV en vivo\")?250" in main
           assert "section.equals(\"Películas\")||section.equals(\"Series\")?200:200" in main
           assert "void appendNextPage()" in main and "scroll.setOnScrollChangeListener" in main
-          assert "normalizeSearchText(c.name+\" \"+c.category" in main, "La búsqueda debe recorrer todos los elementos filtrados, no solo los visibles"
+          assert "queryScopedPage(databaseKind" in main and "search_text LIKE ?" in catalog_db and "LIMIT ? OFFSET ?" in catalog_db, "La búsqueda y la paginación deben ejecutarse en SQLite, antes del renderizado"
           assert "stream_icon" in xtream.read_text() and "cover_big" in xtream.read_text() and "tvg-logo" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert 'put("p",c.poster)' in private_catalog and 'x.optString("p","")' in private_catalog
           assert "templateSettings" not in main and "templateFor" not in main and "Plantillas y carátulas" not in main
