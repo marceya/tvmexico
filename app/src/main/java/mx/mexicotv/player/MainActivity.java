@@ -528,7 +528,7 @@ String groupName(String raw){
    try(android.util.JsonReader reader=new android.util.JsonReader(new InputStreamReader(connection.getInputStream(),"UTF-8"))){
     reader.beginArray();
     while(!closing&&!Thread.currentThread().isInterrupted()&&reader.hasNext()){
-     String name="",country="mx",group="General";boolean blocked=false,spanish=false;
+     String name="",country="mx",group="General";boolean blocked=false,spanish=false;ArrayList<String> streams=new ArrayList<>(4);
      reader.beginObject();
      while(reader.hasNext()){
       String key=reader.nextName();
@@ -539,17 +539,16 @@ String groupName(String raw){
       else if((key.equals("category")||key.equals("group"))&&reader.peek()==android.util.JsonToken.STRING)group=reader.nextString();
       else if(key.equals("sources")&&reader.peek()==android.util.JsonToken.BEGIN_OBJECT){
        reader.beginObject();while(reader.hasNext()){String sourceKey=reader.nextName();if(sourceKey.equals("streams")&&reader.peek()==android.util.JsonToken.BEGIN_ARRAY){
-        reader.beginArray();while(reader.hasNext()){
-         if(reader.peek()!=android.util.JsonToken.STRING){reader.skipValue();continue;}
-         String url=reader.nextString();boolean valid=mediaType.equals("tv")?directMedia(url):famelackAudioUrl(url);
-         if(blocked||!country.equalsIgnoreCase("mx")||name.trim().isEmpty()||!valid)continue;
-         batch.add(new Channel(name.trim(),url,group.trim().isEmpty()?"General":group.trim(),"mx",kind,spanish?"es":"other",target,""));saved++;
-         if(batch.size()==250){if(!catalogDb().appendImportBatch(kind,"",stage,batch))throw new IOException("No se pudo guardar el bloque Famelack");batch.clear();}
-        }reader.endArray();
+        reader.beginArray();while(reader.hasNext()){if(reader.peek()==android.util.JsonToken.STRING){if(streams.size()<100)streams.add(reader.nextString());else reader.skipValue();}else reader.skipValue();}reader.endArray();
        }else reader.skipValue();}reader.endObject();
       }else reader.skipValue();
      }
      reader.endObject();
+     if(!blocked&&country.equalsIgnoreCase("mx")&&!name.trim().isEmpty())for(String url:streams){
+      boolean valid=mediaType.equals("tv")?directMedia(url):famelackAudioUrl(url);if(!valid)continue;
+      batch.add(new Channel(name.trim(),url,group.trim().isEmpty()?"General":group.trim(),"mx",kind,spanish?"es":"other",target,""));saved++;
+      if(batch.size()==250){if(!catalogDb().appendImportBatch(kind,"",stage,batch))throw new IOException("No se pudo guardar el bloque Famelack");batch.clear();}
+     }
     }
     reader.endArray();
    }
