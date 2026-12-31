@@ -965,18 +965,35 @@ void loadBbCanales(){
    }
   }catch(Exception ignored){/* No se borra la última versión válida. */}
  }
-void loadUserMexicoCatalog(){
- try{
-  ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();
-  try(BufferedReader in=new BufferedReader(new InputStreamReader(getAssets().open("mexico-user-channels.m3u"),"UTF-8"))){
-   String line,name="",group="General",country="mx";while((line=in.readLine())!=null){line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();if(line.startsWith("#EXTINF:")){name=M3uReader.title(line).trim();group=attribute(line,"group-title");if(group.isEmpty())group=groupName(name);country=attribute(line,"tvg-country");if(!Arrays.asList(countryCodes).contains(country))country="mx";}else if((line.startsWith("https://")||line.startsWith("http://"))&&!name.isEmpty()&&directMedia(line)&&seen.add(canonicalChannelUrl(line))){next.add(new Channel(name,line,group,country,"live","es","Lista México · Catálogo integrado",""));name="";group="General";country="mx";}}
-  }
-  if(next.isEmpty())return;
-  runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel c:bbCanalesChannels)merged.putIfAbsent(canonicalChannelUrl(c.url),c);for(Channel c:next)merged.putIfAbsent(canonicalChannelUrl(c.url),c);bbCanalesChannels.clear();bbCanalesChannels.addAll(merged.values());reofferSignals(next,freeRefreshStarted);try{org.json.JSONArray cache=new org.json.JSONArray();for(Channel c:bbCanalesChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("name",c.name);o.put("url",c.url);o.put("category",c.category);cache.put(o);}getPreferences(0).edit().putString("bb_canales_catalog",cache.toString()).apply();}catch(Exception ignored){}render();});
- }catch(Exception ignored){/* Keep the last cached catalogue if the bundled list cannot be read. */}
-}
-
- String inferPlaylistCountry(String group,String name,String explicit){
+int streamBundledLiveAssetToSqlite(String assetName,String targetSource,String defaultCountry)throws Exception{
+  final String token=java.util.UUID.randomUUID().toString(),stage=targetSource+"#stage:"+token;
+  ArrayList<Channel> batch=new ArrayList<>(200);int accepted=0;boolean promoted=false;
+  try(BufferedReader reader=new BufferedReader(new InputStreamReader(getAssets().open(assetName),"UTF-8"),16384)){
+   String line,name="",group="",country=defaultCountry;long chars=0;
+   while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null){
+    chars+=line.length();if(line.length()>16384||chars>8L*1024L*1024L)throw new IOException("Lista local excede límites seguros");
+    line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();
+    if(line.regionMatches(true,0,"#EXTINF:",0,8)){name=M3uReader.title(line).trim();group=attribute(line,"group-title");country=attribute(line,"tvg-country");if(country.isEmpty())country=defaultCountry;}
+    else if((line.startsWith("http://")||line.startsWith("https://"))&&!name.isEmpty()&&directMedia(line)){
+     String code=Arrays.asList(countryCodes).contains(country.toLowerCase(Locale.ROOT))?country.toLowerCase(Locale.ROOT):defaultCountry;
+     String category=group.isEmpty()?groupName(name):groupName(group);if(category.equals("Otros"))category="General";
+     batch.add(new Channel(name,line,category,code,"live",inferPlaylistLanguage(group,name,"",code),targetSource,""));accepted++;name="";
+     if(batch.size()==200){if(!catalogDb().appendImportBatch("live","",stage,batch))throw new IOException("No se pudo guardar el lote local");batch.clear();}
+    }
+   }
+   if(!batch.isEmpty()){if(!catalogDb().appendImportBatch("live","",stage,batch))throw new IOException("No se pudo guardar el último lote local");batch.clear();}
+   if(accepted==0)throw new IOException("La lista local no contiene señales válidas");
+   promoted=catalogDb().finishCatalogImports("",new String[]{"live"},new String[]{stage},new String[]{targetSource});
+   if(!promoted)throw new IOException("No se pudo activar la lista local");
+   return accepted;
+  }catch(Exception error){if(!promoted)catalogDb().discardCatalogImport("",new String[]{"live"},new String[]{stage});throw error;}
+  finally{batch.clear();}
+ }
+ void loadUserMexicoCatalog(){
+  try{String target="Lista México · Catálogo integrado";int saved=streamBundledLiveAssetToSqlite("mexico-user-channels.m3u",target,"mx");updateCatalogPreparation(30,"Lista de México",saved+" canales integrados en SQLite");}
+  catch(Exception ignored){/* Se conserva la última copia válida. */}
+ }
+String inferPlaylistCountry(String group,String name,String explicit){
   String code=explicit==null?"":explicit.trim().toLowerCase(Locale.ROOT);
   if(Arrays.asList(countryCodes).contains(code)&&!code.equals("Todos"))return code;
   String text=normalizeSearchText((group==null?"":group)+" "+(name==null?"":name));
@@ -995,32 +1012,39 @@ void loadUserMexicoCatalog(){
   return "other";
  }
  void loadUserPasteCatalog(){
-  final ArrayList<Channel> liveItems=new ArrayList<>(),vodItems=new ArrayList<>();
-  try(BufferedReader in=new BufferedReader(new InputStreamReader(getAssets().open("paste.txt"),"UTF-8"))){
-   String line,name="",group="",logo="",explicitCountry="",explicitLanguage="",type="";
-   HashSet<String> seen=new HashSet<>();
-   while((line=in.readLine())!=null){
+  final String target="Lista del usuario · paste.txt",token=java.util.UUID.randomUUID().toString();
+  final String[] kinds={"live","movie","series"},stages={target+"#stage:"+token+":live",target+"#stage:"+token+":movie",target+"#stage:"+token+":series"};
+  ArrayList<Channel> liveBatch=new ArrayList<>(200),movieBatch=new ArrayList<>(200),seriesBatch=new ArrayList<>(200);
+  int[] counts={0,0,0};boolean promoted=false;
+  try(BufferedReader reader=new BufferedReader(new InputStreamReader(getAssets().open("paste.txt"),"UTF-8"),16384)){
+   String line,name="",group="",logo="",explicitCountry="",explicitLanguage="",type="";long chars=0;
+   while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null){
+    chars+=line.length();if(line.length()>16384||chars>12L*1024L*1024L)throw new IOException("paste.txt excede límites seguros");
     line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();
-    if(line.regionMatches(true,0,"#EXTINF:",0,8)){
-     name=M3uReader.title(line).trim();group=attribute(line,"group-title");logo=attribute(line,"tvg-logo");explicitCountry=attribute(line,"tvg-country");explicitLanguage=attribute(line,"tvg-language");type=attribute(line,"tvg-type");
-    }else if((line.startsWith("http://")||line.startsWith("https://"))&&!name.isEmpty()&&directMedia(line)&&seen.add(canonicalChannelUrl(line))){
-     String g=group.isEmpty()?"PASTE · General":group.trim();String normalizedType=type.toLowerCase(Locale.ROOT);
+    if(line.regionMatches(true,0,"#EXTINF:",0,8)){name=M3uReader.title(line).trim();group=attribute(line,"group-title");logo=attribute(line,"tvg-logo");explicitCountry=attribute(line,"tvg-country");explicitLanguage=attribute(line,"tvg-language");type=attribute(line,"tvg-type");}
+    else if((line.startsWith("http://")||line.startsWith("https://"))&&!name.isEmpty()&&directMedia(line)){
+     String g=group.isEmpty()?"PASTE · General":group.trim(),normalizedType=type.toLowerCase(Locale.ROOT);
      String kind=normalizedType.contains("series")?"series":normalizedType.contains("movie")?"movie":"live";
-     String countryCode=inferPlaylistCountry(g,name,explicitCountry);String language=inferPlaylistLanguage(g,name,explicitLanguage,countryCode);
-     String poster=Playlist.network(logo)?logo:"";
-     Channel item=new Channel(name,line,g,countryCode,kind,language,"Lista del usuario · paste.txt","", "", "",poster);
-     if(kind.equals("live"))liveItems.add(item);else vodItems.add(item);
+     String countryCode=inferPlaylistCountry(g,name,explicitCountry),language=inferPlaylistLanguage(g,name,explicitLanguage,countryCode),poster=Playlist.network(logo)?logo:"";
+     Channel item=new Channel(name,line,g,countryCode,kind,language,target,"","","",poster);
+     ArrayList<Channel> batch;int index;if(kind.equals("series")){batch=seriesBatch;index=2;}else if(kind.equals("movie")){batch=movieBatch;index=1;}else{batch=liveBatch;index=0;}
+     batch.add(item);counts[index]++;
+     if(batch.size()==200){if(!catalogDb().appendImportBatch(kind,"",stages[index],batch))throw new IOException("No se pudo guardar un lote de paste.txt");batch.clear();}
      name="";group="";logo="";explicitCountry="";explicitLanguage="";type="";
     }
    }
-  }catch(Exception ignored){return;}
-  if(liveItems.isEmpty()&&vodItems.isEmpty())return;
-  runOnUiThread(()->{if(closing||destroyed)return;
-   HashSet<String> liveSeen=new HashSet<>();for(Channel c:openLiveChannels)liveSeen.add(canonicalChannelUrl(c.url));for(Channel c:liveItems)if(liveSeen.add(canonicalChannelUrl(c.url)))openLiveChannels.add(c);
-   HashSet<String> vodSeen=new HashSet<>();for(Channel c:vod)vodSeen.add(canonicalChannelUrl(c.url));for(Channel c:vodItems)if(vodSeen.add(canonicalChannelUrl(c.url)))vod.add(c);
-  });
+   if(!liveBatch.isEmpty()&&!catalogDb().appendImportBatch("live","",stages[0],liveBatch))throw new IOException("Error al guardar TV de paste.txt");
+   if(!movieBatch.isEmpty()&&!catalogDb().appendImportBatch("movie","",stages[1],movieBatch))throw new IOException("Error al guardar películas de paste.txt");
+   if(!seriesBatch.isEmpty()&&!catalogDb().appendImportBatch("series","",stages[2],seriesBatch))throw new IOException("Error al guardar series de paste.txt");
+   liveBatch.clear();movieBatch.clear();seriesBatch.clear();
+   if(counts[0]+counts[1]+counts[2]==0)return;
+   promoted=catalogDb().finishCatalogImports("",kinds,stages,new String[]{target,target,target});
+   if(!promoted)throw new IOException("No se pudo verificar paste.txt en SQLite");
+   updateCatalogPreparation(42,"Listas adicionales",counts[0]+" TV · "+counts[1]+" películas · "+counts[2]+" series");
+   runOnUiThread(()->{if(!closing&&!destroyed){refreshCategories();render();refreshHome();}});
+  }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",kinds,stages);}
+  finally{liveBatch.clear();movieBatch.clear();seriesBatch.clear();}
  }
-
 void addOfficialChannels(ArrayList<Channel> list){HashSet<String> existing=new HashSet<>();for(Channel c:list)existing.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)if(existing.add(canonicalChannelUrl(c.url)))list.add(c);for(Channel c:freeTvChannels)if(existing.add(canonicalChannelUrl(c.url)))list.add(c);for(Channel c:openLiveChannels)if(existing.add(canonicalChannelUrl(c.url)))list.add(c);for(Channel c:bbCanalesChannels)if(existing.add(canonicalChannelUrl(c.url)))list.add(c);Channel maussan=new Channel("Maussan Televisión",MAUSSAN_URL,"Ciencia","mx","maussan","es","Señal oficial web","");if(existing.add(canonicalChannelUrl(maussan.url)))list.add(maussan);}
  
 void applyOfficial(String json)throws Exception{
