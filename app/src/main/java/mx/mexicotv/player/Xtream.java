@@ -30,12 +30,14 @@ final class Xtream {
   return (javax.crypto.SecretKey)ks.getKey(ALIAS,null);
  }
  static ArrayList<Profile> read(Context c)throws Exception{
-  ArrayList<Profile> list=new ArrayList<>();String stored=c.getSharedPreferences("xtream",0).getString(PREF,"");if(stored.isEmpty())return list;
+  ArrayList<Profile> list=new ArrayList<>();String stored="";CatalogDatabase db=new CatalogDatabase(c);try{stored=db.getSetting("xtream_profiles_encrypted","");}finally{db.close();}
+  boolean legacy=stored.isEmpty();if(legacy)stored=c.getSharedPreferences("xtream",0).getString(PREF,"");if(stored.isEmpty())return list;
   byte[] bytes=Base64.decode(stored,Base64.NO_WRAP);if(bytes.length<29||bytes[0]!=1)throw new IOException("Formato inválido");Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Arrays.copyOfRange(bytes,1,13)));JSONArray a=new JSONArray(new String(cipher.doFinal(Arrays.copyOfRange(bytes,13,bytes.length)),"UTF-8"));
-  for(int i=0;i<a.length()&&i<20;i++){JSONObject o=a.getJSONObject(i);list.add(new Profile(o.getString("id"),o.getString("name"),"m3u".equals(o.optString("format"))?o.getString("server"):normalizeServer(o.getString("server")),o.getString("user"),o.getString("password"),o.optString("format","m3u8")));}return list;
+  for(int i=0;i<a.length()&&i<20;i++){JSONObject o=a.getJSONObject(i);list.add(new Profile(o.getString("id"),o.getString("name"),"m3u".equals(o.optString("format"))?o.getString("server"):normalizeServer(o.getString("server")),o.getString("user"),o.getString("password"),o.optString("format","m3u8")));}
+  if(legacy){CatalogDatabase migrate=new CatalogDatabase(c);try{migrate.putSetting("xtream_profiles_encrypted",stored);}finally{migrate.close();}}return list;
  }
  static void save(Context c,List<Profile> profiles)throws Exception{
-  JSONArray a=new JSONArray();for(Profile p:profiles)a.put(p.json());Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());byte[] iv=cipher.getIV();if(iv.length!=12)throw new IOException("IV inválido");ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(1);out.write(iv);out.write(cipher.doFinal(a.toString().getBytes("UTF-8")));if(!c.getSharedPreferences("xtream",0).edit().putString(PREF,Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)).commit())throw new IOException("No se pudo guardar");
+  JSONArray a=new JSONArray();for(Profile p:profiles)a.put(p.json());Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());byte[] iv=cipher.getIV();if(iv.length!=12)throw new IOException("IV inválido");ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(1);out.write(iv);out.write(cipher.doFinal(a.toString().getBytes("UTF-8")));String encrypted=Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);CatalogDatabase db=new CatalogDatabase(c);try{db.putSetting("xtream_profiles_encrypted",encrypted);}finally{db.close();}if(!c.getSharedPreferences("xtream",0).edit().putString(PREF,encrypted).commit())throw new IOException("No se pudo guardar la copia compatible de cuentas");
  }
  static byte[] exportBackup(List<Profile> profiles,char[] password)throws Exception{
   if(password==null||password.length<8)throw new IOException("La contraseña debe tener al menos 8 caracteres");
