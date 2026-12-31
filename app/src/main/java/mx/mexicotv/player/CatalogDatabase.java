@@ -173,8 +173,6 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (city != null && !city.isEmpty() && !"Todos".equals(city)) { where.append(" AND city=? COLLATE NOCASE"); args.add(city); }
         if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
         if (otherLanguages) where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
-        if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
-        if (otherLanguages) where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
         if (favoritesOnly) where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
         String sql = "SELECT name,url,category,country,kind,language,description,subtitle,state,city,poster FROM catalog_items WHERE " + where + " ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?";
         args.add(Integer.toString(limit)); args.add(Integer.toString(offset));
@@ -198,6 +196,27 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (favoritesOnly) where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
         try (Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM catalog_items WHERE "+where,args.toArray(new String[0]))) { return c.moveToFirst()?c.getInt(0):0; }
         catch(RuntimeException ignored){return 0;}
+    }
+
+    synchronized java.util.TreeMap<String,Integer> categoryCounts(String kind,String search,String country,
+            String state,String city,boolean favoritesOnly,boolean spanishOnly,boolean otherLanguages) {
+        java.util.TreeMap<String,Integer> out=new java.util.TreeMap<>((a,b)->{
+            int c=java.text.Collator.getInstance(new Locale("es","MX")).compare(a,b);
+            return c!=0?c:a.compareToIgnoreCase(b);
+        });
+        if(!validKind(kind))return out;
+        StringBuilder where=new StringBuilder("kind=?");ArrayList<String> args=new ArrayList<>();args.add(kind);
+        if(search!=null&&!search.trim().isEmpty()){where.append(" AND search_text LIKE ?");args.add("%"+normalize(search)+"%");}
+        if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){where.append(" AND country=?");args.add(country);}
+        if(state!=null&&!state.isEmpty()&&!"Todos".equals(state)){where.append(" AND state=? COLLATE NOCASE");args.add(state);}
+        if(city!=null&&!city.isEmpty()&&!"Todos".equals(city)){where.append(" AND city=? COLLATE NOCASE");args.add(city);}
+        if(spanishOnly)where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
+        if(otherLanguages)where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
+        if(favoritesOnly)where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT category,COUNT(*) FROM catalog_items WHERE "+where+" GROUP BY category",args.toArray(new String[0]))){
+            while(c.moveToNext())out.put(c.getString(0),c.getInt(1));
+        }catch(RuntimeException ignored){out.clear();}
+        return out;
     }
 
     synchronized void setFavorite(String identity, String url, String kind, boolean enabled) {
