@@ -235,7 +235,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   final String stationTitle=title==null?"Radio":title;
   boolean needsResolve=isPlaylistReference(url);
   if(!needsResolve){
-   playResolved(url,stationTitle,isHlsUrl(url),token);
+   playResolved(url,stationTitle,isHlsUrl(url),null,token);
    return;
   }
   handler.post(()->{
@@ -246,65 +246,59 @@ public final class RadioPlaybackService extends MediaSessionService {
    try{resolved=resolvePlaylist(url);}catch(Exception e){resolved=new ResolvedStream(url,false);}
    final ResolvedStream result=resolved;
    handler.post(()->{
-    if(player!=null&&desiredPlaying&&token==resolveGeneration)playResolved(result.url,stationTitle,result.hls,token);
+    if(player!=null&&desiredPlaying&&token==resolveGeneration)playResolved(result.url,stationTitle,result.hls,result.mimeType,token);
    });
   });}catch(java.util.concurrent.RejectedExecutionException error){scheduleRetry("resolver_unavailable");}
  }
  private boolean isPlaylistReference(String url){
   String path=android.net.Uri.parse(url).getPath();
-  if(path==null)return false;
-  String p=path.toLowerCase(Locale.ROOT);
-  return p.endsWith(".m3u")||p.endsWith(".pls");
+  String p=path==null?"":path.toLowerCase(Locale.ROOT);
+  if(p.endsWith(".m3u")||p.endsWith(".pls"))return true;
+  return !(p.matches(".*\\.(mp3|aac|aacp|m4a|ogg|opus|flac|wav|aif|aiff|m3u8|mpd)$"));
  }
  private boolean isHlsUrl(String url){
   String path=android.net.Uri.parse(url).getPath();
   return path!=null&&path.toLowerCase(Locale.ROOT).endsWith(".m3u8");
  }
  private static final class ResolvedStream{
-  final String url;final boolean hls;
-  ResolvedStream(String url,boolean hls){this.url=url;this.hls=hls;}
+  final String url;final boolean hls;final String mimeType;
+  ResolvedStream(String url,boolean hls){this(url,hls,null);}
+  ResolvedStream(String url,boolean hls,String mimeType){this.url=url;this.hls=hls;this.mimeType=mimeType;}
  }
  private ResolvedStream resolvePlaylist(String source)throws Exception{
   HttpURLConnection connection=(HttpURLConnection)new URL(source).openConnection();
-  connection.setConnectTimeout(12000);
-  connection.setReadTimeout(12000);
-  connection.setInstanceFollowRedirects(true);
-  connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) MexicoTV/3.16");
-  connection.setRequestProperty("Accept","audio/*,application/vnd.apple.mpegurl,application/x-mpegURL,text/plain,*/*");
+  connection.setConnectTimeout(10000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);
+  connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) MexicoTV/4.0");
+  connection.setRequestProperty("Accept","audio/*,application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,text/plain,*/*");
+  connection.setRequestProperty("Icy-MetaData","1");connection.setRequestProperty("Range","bytes=0-16383");
   try{
-   int status=connection.getResponseCode();
-   if(status<200||status>=300)return new ResolvedStream(source,false);
-   String finalUrl=connection.getURL().toString();
-   String type=connection.getContentType();
-   if(type!=null){String normalizedType=type.toLowerCase(Locale.ROOT);boolean playlistType=normalizedType.contains("mpegurl")||normalizedType.contains("scpls");if(!playlistType&&(normalizedType.startsWith("audio/")||normalizedType.startsWith("video/")||normalizedType.contains("octet-stream")))return new ResolvedStream(finalUrl,false);}
-   StringBuilder body=new StringBuilder();
-   try(InputStream in=connection.getInputStream();BufferedReader reader=new BufferedReader(new InputStreamReader(in,StandardCharsets.UTF_8))){
-    String line;
-    while((line=reader.readLine())!=null&&body.length()<65536){body.append(line).append('\n');}
+   int status=connection.getResponseCode();if(status<200||status>=300)return new ResolvedStream(source,false);
+   String finalUrl=connection.getURL().toString(),type=connection.getContentType();
+   String normalized=type==null?"":type.toLowerCase(Locale.ROOT).split(";",2)[0].trim();
+   if(normalized.startsWith("audio/")||normalized.startsWith("video/")||normalized.equals("application/octet-stream"))
+    return new ResolvedStream(finalUrl,false,normalized.isEmpty()?null:normalized);
+   boolean playlistType=normalized.contains("mpegurl")||normalized.contains("scpls")||normalized.contains("pls")||normalized.equals("text/plain")||normalized.equals("application/x-winamp-playlist");
+   if(!playlistType)return new ResolvedStream(finalUrl,false,normalized.isEmpty()?null:normalized);
+   ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+   try(InputStream in=connection.getInputStream()){
+    byte[] buffer=new byte[4096];int n;while(bytes.size()<65536&&(n=in.read(buffer,0,Math.min(buffer.length,65536-bytes.size())))>0)bytes.write(buffer,0,n);
    }
-   String text=body.toString();
-   boolean hls=text.contains("#EXT-X-TARGETDURATION")||text.contains("#EXT-X-STREAM-INF")||text.contains("#EXT-X-MEDIA-SEQUENCE");
-   if(hls)return new ResolvedStream(finalUrl,true);
-   for(String raw:text.split("\\r?\\n")){
-    String line=raw.trim();
-    if(line.isEmpty()||line.startsWith("#"))continue;
+   String body=new String(bytes.toByteArray(),StandardCharsets.UTF_8).replace("\uFEFF",""),trimmed=body.trim(),lower=trimmed.toLowerCase(Locale.ROOT);
+   if(lower.startsWith("<!doctype html")||lower.startsWith("<html")||lower.startsWith("<head"))return new ResolvedStream(finalUrl,false,normalized);
+   boolean hls=lower.startsWith("#extm3u")&&(lower.contains("#ext-x-targetduration")||lower.contains("#ext-x-stream-inf")||lower.contains("#ext-x-media-sequence")||lower.contains("#ext-x-version"));
+   if(hls)return new ResolvedStream(finalUrl,true,"application/vnd.apple.mpegurl");
+   for(String raw:body.split("\\r?\\n")){
+    String line=raw.trim();if(line.isEmpty()||line.startsWith("#")||line.startsWith(";")||line.startsWith("["))continue;
     if(line.regionMatches(true,0,"File1=",0,6))line=line.substring(6).trim();
     if(line.regionMatches(true,0,"http://",0,7)||line.regionMatches(true,0,"https://",0,8)){
-     try{return new ResolvedStream(new URL(new URL(finalUrl),line).toString(),isHlsUrl(line));}
-     catch(Exception ignored){}
+     try{String resolved=new URL(new URL(finalUrl),line).toString();return new ResolvedStream(resolved,isHlsUrl(resolved),isHlsUrl(resolved)?"application/vnd.apple.mpegurl":null);}catch(Exception ignored){}
     }
    }
-   for(String raw:text.split("\\r?\\n")){
-    String line=raw.trim();
-    if(line.regionMatches(true,0,"File1=",0,6)){
-     String target=line.substring(6).trim();
-     if(validStreamUrl(target))return new ResolvedStream(target,isHlsUrl(target));
-    }
-   }
-   return new ResolvedStream(finalUrl,false);
+   for(String raw:body.split("\\r?\\n")){String line=raw.trim();if(line.regionMatches(true,0,"File1=",0,6)){String target=line.substring(6).trim();if(validStreamUrl(target))return new ResolvedStream(target,isHlsUrl(target),isHlsUrl(target)?"application/vnd.apple.mpegurl":null);}}
+   return new ResolvedStream(finalUrl,false,normalized.equals("text/plain")?null:normalized);
   }finally{connection.disconnect();}
  }
- private void playResolved(String url,String title,boolean hls,int token){
+ private void playResolved(String url,String title,boolean hls,String detectedMime,int token){
   if(player==null||!desiredPlaying||token!=resolveGeneration||!validStreamUrl(url))return;
   MediaMetadata metadata=new MediaMetadata.Builder().setTitle(title).setArtist("México TV · Radio").build();
   MediaItem.Builder item=new MediaItem.Builder().setUri(url).setMediaMetadata(metadata);
@@ -312,6 +306,7 @@ public final class RadioPlaybackService extends MediaSessionService {
   String lower=path==null?"":path.toLowerCase(Locale.ROOT);
   if(hls||lower.endsWith(".m3u8")||lower.endsWith(".m3u"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
   else if(lower.endsWith(".mpd"))item.setMimeType(MimeTypes.APPLICATION_MPD);
+  else if(detectedMime!=null&&!detectedMime.isEmpty())item.setMimeType(detectedMime);
   else if(lower.endsWith(".mp3"))item.setMimeType("audio/mpeg");
   else if(lower.endsWith(".aac")||lower.endsWith(".aacp"))item.setMimeType("audio/aac");
   else if(lower.endsWith(".m4a"))item.setMimeType("audio/mp4");
