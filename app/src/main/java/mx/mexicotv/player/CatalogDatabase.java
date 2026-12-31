@@ -20,6 +20,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     private static final int DB_VERSION = 4;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
+    private static final String PUBLIC_VISIBILITY_SQL = " AND lower(country)!='pa' AND lower(name) NOT LIKE '%espn%' AND lower(name) NOT LIKE '%fox one%' AND lower(name) NOT LIKE '%panama%' AND lower(name) NOT LIKE '%concacaf%' AND lower(category) NOT LIKE '%panama%' AND lower(category) NOT LIKE '%concacaf%'";
 
     CatalogDatabase(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -221,7 +222,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             boolean spanishOnly, boolean otherLanguages, int limit, int offset) {
         ArrayList<MainActivity.Channel> result = new ArrayList<>();
         if (!validKind(kind) || limit <= 0 || offset < 0) return result;
-        StringBuilder where = new StringBuilder("kind=? AND scope=?");
+        StringBuilder where = new StringBuilder("kind=? AND scope=?" + PUBLIC_VISIBILITY_SQL);
         ArrayList<String> args = new ArrayList<>(); args.add(kind); args.add(scope==null?"":scope);
         if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%" + normalize(search) + "%"); }
         if (country != null && !country.isEmpty() && !"Todos".equals(country)) { where.append(" AND country=?"); args.add(country); }
@@ -270,7 +271,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             return c!=0?c:a.compareToIgnoreCase(b);
         });
         if(!validKind(kind))return out;
-        StringBuilder where=new StringBuilder("kind=? AND scope=?");ArrayList<String> args=new ArrayList<>();args.add(kind);args.add(scope==null?"":scope);
+        StringBuilder where=new StringBuilder("kind=? AND scope=?"+PUBLIC_VISIBILITY_SQL);ArrayList<String> args=new ArrayList<>();args.add(kind);args.add(scope==null?"":scope);
         if(search!=null&&!search.trim().isEmpty()){where.append(" AND search_text LIKE ?");args.add("%"+normalize(search)+"%");}
         if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){where.append(" AND country=?");args.add(country);}
         if(state!=null&&!state.isEmpty()&&!"Todos".equals(state)){where.append(" AND state=? COLLATE NOCASE");args.add(state);}
@@ -287,7 +288,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     synchronized ArrayList<MainActivity.Channel> queryFavoritesPage(String scope,String search,String country,String category,String city,String state,int limit,int offset) {
         ArrayList<MainActivity.Channel> out=new ArrayList<>();if(limit<=0||offset<0)return out;
         StringBuilder where=new StringBuilder("scope IN ('')");if(scope!=null&&!scope.isEmpty()){where.append(" OR scope=?");}
-        String scopeClause="("+where+") AND kind IN ('live','movie','series','radio') AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
+        String scopeClause="("+where+") AND kind IN ('live','movie','series','radio')"+PUBLIC_VISIBILITY_SQL+" AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
         ArrayList<String> args=new ArrayList<>();if(scope!=null&&!scope.isEmpty())args.add(scope);
         if(search!=null&&!search.trim().isEmpty()){scopeClause+=" AND search_text LIKE ?";args.add("%"+normalize(search)+"%");}
         if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){scopeClause+=" AND country=?";args.add(country);}
@@ -301,7 +302,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     }
     synchronized int countFavorites(String scope,String search,String country,String category,String city,String state) {
         StringBuilder where=new StringBuilder("scope IN ('')");if(scope!=null&&!scope.isEmpty())where.append(" OR scope=?");
-        String clause="("+where+") AND kind IN ('live','movie','series','radio') AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
+        String clause="("+where+") AND kind IN ('live','movie','series','radio')"+PUBLIC_VISIBILITY_SQL+" AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
         ArrayList<String> args=new ArrayList<>();if(scope!=null&&!scope.isEmpty())args.add(scope);
         if(search!=null&&!search.trim().isEmpty()){clause+=" AND search_text LIKE ?";args.add("%"+normalize(search)+"%");}
         if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){clause+=" AND country=?";args.add(country);}
