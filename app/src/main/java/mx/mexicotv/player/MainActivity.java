@@ -1000,7 +1000,6 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
        }
        title="";poster="";
       }
-     }
      if(!validHeader)throw new IOException("La fuente VOD no devolvió una lista válida");
     }
     if(!movieBatch.isEmpty()&&!catalogDb().appendImportBatch("movie","",movieStage,movieBatch))throw new IOException("Error al guardar películas");
