@@ -121,6 +121,8 @@ jobs:
           assert "super_latino_tv" in main and "super_latino_movies" in main and "super_latino_series" in main
           assert "persistSuperLatinoCatalogToSqlite" in main and "catalogDb().deleteScopedKind(\"live\",\"\",\"SUPER LATINO · Catálogo gratuito\")" in main
           assert "appendImportBatch(" in catalog_db and "finishCatalogImports(" in catalog_db and "discardCatalogImport(" in catalog_db
+          assert "countAllCatalogItems()" in catalog_db and "showCatalogPreparation()" in main and "catalogPreparationBar" in main
+          assert "appendImportBatch(\"radio\",\"\",stage,batch)" in main and "Radio nacional verificada" in main
           assert "catalogDb().appendImportBatch(kind,\"\",stages[index],batch)" in main
           assert "catalogDb().finishCatalogImports(\"\",kinds,stages,new String[]{target,target,target})" in main
           assert "MAX_SUPER_LATINO_ENTRIES=16000" in main and "new ArrayList<>(250)" in main
@@ -135,7 +137,7 @@ jobs:
           assert "PICK_EXPORT_ACCOUNTS" in main and "PICK_IMPORT_ACCOUNTS" in main and "PICK_EXPORT_PLAIN" in main and "PICK_IMPORT_PLAIN" in main
           assert "writeAccountsBackup(uri)" in main and "importPlainAccountsBackup(uri)" in main and "promptImportAccountsPassword(uri)" in main
           assert "poster" in main and "hasPrivateArtwork(c)" in main and "Xtream.isRef(c.url)" in main
-          assert "loadXtreamFreeCatalog" in main and "XTREAM_FREE_M3U" in main and "publishXtreamFreeBatch" in main
+          assert "loadXtreamFreeCatalog" in main and "XTREAM_FREE_M3U" in main and "appendImportBatch(kind,\"\",stages[index],batch)" in main
           assert "loadCuautlaRadio" in main and "stream9.mexiserver.com/8332/stream" in main
           assert "pendingBatchSize=section.equals(\"TV en vivo\")?250" in main
           assert "section.equals(\"Películas\")||section.equals(\"Series\")?200:200" in main
@@ -171,7 +173,7 @@ jobs:
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
-          assert "legacyLive.size()<70000" in main and "i<12000" in main and "i<6000" in main
+          assert "legacyStage=\"Migración local · live_catalog_v21#stage:\"" in main and "legacyBatch.size()==250" in main and "appendImportBatch(\"live\",\"\",legacyStage,legacyBatch)" in main
           assert "versionCode 86" in gradle and "versionName '4.0.8'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
           print("México TV 4.0.8: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
