@@ -72,7 +72,7 @@ jobs:
           assert "@androidx.media3.common.util.UnstableApi" in private_provision
           assert "LinearLayout.VERTICAL" in main and "setOrientation(1)" not in main
           assert "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
-          assert 'SuppressLint("RestrictedApi")' in main and "persistFavorites(){getPreferences(0).edit().putStringSet(\"favorites\",new HashSet<>(favorites)).apply();}" in main
+          assert 'SuppressLint("RestrictedApi")' in main and "void persistFavorites()" in main and "catalogDb().setFavorite" in main
           assert "Build.VERSION.SDK_INT>=33&&selected!=null" in main
           assert "setOrientation(1)" not in main and "Gravity.LEFT" not in main and "Gravity.RIGHT" not in main
           assert "Single-quoted tvg-id" in m3u_test
