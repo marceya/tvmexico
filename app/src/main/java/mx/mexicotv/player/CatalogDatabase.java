@@ -165,6 +165,11 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         java.util.HashMap<String,String> out=new java.util.HashMap<>();if(scope==null||scope.isEmpty())return out;
         try(Cursor c=getReadableDatabase().rawQuery("SELECT ref_url,media_url FROM private_media WHERE scope=?",new String[]{scope})){while(c.moveToNext())out.put(c.getString(0),c.getString(1));}catch(RuntimeException ignored){out.clear();}return out;
     }
+    synchronized void deleteScopedKind(String kind,String scope,String source) {
+        if(!validKind(kind)||scope==null||scope.isEmpty())return;
+        getWritableDatabase().delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source});
+    }
+
     synchronized void deleteScoped(String scope) {
         if(scope==null||scope.isEmpty())return;SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{db.delete("catalog_items","scope=?",new String[]{scope});db.delete("private_media","scope=?",new String[]{scope});db.setTransactionSuccessful();}finally{db.endTransaction();}
