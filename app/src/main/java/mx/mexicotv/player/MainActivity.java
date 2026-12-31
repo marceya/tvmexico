@@ -916,7 +916,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void loadPrivateArtwork(ImageView target,Channel channel){
   if(target==null||!hasPrivateArtwork(channel)||channel.poster.length()>2048)return;final String url=channel.poster;target.setTag(url);
   android.graphics.Bitmap cached=PRIVATE_ART_CACHE.get(url);if(cached!=null){target.setImageBitmap(cached);return;}
-  java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> targets=artworkTargets.computeIfAbsent(url,k->new java.util.concurrent.CopyOnWriteArrayList<>());targets.add(new java.lang.ref.WeakReference<>(target));if(targets.size()>1)return;
+  java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> targets=artworkTargets.get(url);boolean startLoad=false;if(targets==null){java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> created=new java.util.concurrent.CopyOnWriteArrayList<>();java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> existing=artworkTargets.putIfAbsent(url,created);targets=existing==null?created:existing;startLoad=existing==null;}targets.add(new java.lang.ref.WeakReference<>(target));if(!startLoad)return;
   try{artworkLoader.execute(()->{java.net.HttpURLConnection conn=null;try{
     java.net.URL parsed=new java.net.URL(url);if(!("http".equalsIgnoreCase(parsed.getProtocol())||"https".equalsIgnoreCase(parsed.getProtocol()))||parsed.getUserInfo()!=null)return;
     conn=(java.net.HttpURLConnection)parsed.openConnection();conn.setConnectTimeout(8000);conn.setReadTimeout(10000);conn.setInstanceFollowRedirects(true);conn.setUseCaches(true);conn.setRequestProperty("Accept","image/avif,image/webp,image/apng,image/*,*/*;q=0.8");
@@ -925,7 +925,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
     byte[] bytes=out.toByteArray();android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>12000||bounds.outHeight>12000||(long)bounds.outWidth*bounds.outHeight>80000000L)return;
     android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();options.inSampleSize=Math.max(1,(int)Math.ceil(Math.max(bounds.outWidth,bounds.outHeight)/384.0));options.inPreferredConfig=android.graphics.Bitmap.Config.RGB_565;android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);if(bitmap==null)return;
     PRIVATE_ART_CACHE.put(url,bitmap);runOnUiThread(()->{if(destroyed)return;for(java.lang.ref.WeakReference<ImageView> ref:targets){ImageView view=ref.get();if(view!=null&&url.equals(view.getTag()))view.setImageBitmap(bitmap);}});
-   }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();artworkTargets.remove(url,targets);}});
+   }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();artworkTargets.remove(url);}});
   }catch(java.util.concurrent.RejectedExecutionException ignored){artworkTargets.remove(url,targets);}
  }
  void addVodRow(Channel c){
