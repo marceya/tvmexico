@@ -48,7 +48,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE app_favorites (identity TEXT PRIMARY KEY, url TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '')");
         db.execSQL("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE catalog_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
-        db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','1')");
+        db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','2')");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -122,7 +122,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     synchronized ArrayList<MainActivity.Channel> readKind(String kind, int limit) {
         ArrayList<MainActivity.Channel> result = new ArrayList<>();
         if (!validKind(kind) || limit <= 0) return result;
-        int cap = Math.min(limit, kind.equals("live") ? MAX_LIVE : MAX_VOD);
+        int cap = Math.min(limit, kind.equals("live") || kind.equals("radio") ? MAX_LIVE : MAX_VOD);
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.query("catalog_items",
                 new String[]{"name","url","category","country","kind","language",
