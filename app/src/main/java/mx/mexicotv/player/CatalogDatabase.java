@@ -237,7 +237,11 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         catch(RuntimeException ignored){return 0;}
     }
 
-    synchronized java.util.TreeMap<String,Integer> categoryCounts(String kind,String search,String country,
+    synchronized java.util.TreeMap<String,Integer> categoryCounts(String kind,String search,String country,String state,String city,boolean favoritesOnly,boolean spanishOnly,boolean otherLanguages) {
+        return categoryCountsScoped(kind,"",search,country,state,city,favoritesOnly,spanishOnly,otherLanguages);
+    }
+
+    synchronized java.util.TreeMap<String,Integer> categoryCountsScoped(String kind,String scope,String search,String country,
             String state,String city,boolean favoritesOnly,boolean spanishOnly,boolean otherLanguages) {
         java.util.TreeMap<String,Integer> out=new java.util.TreeMap<>((a,b)->{
             int c=java.text.Collator.getInstance(new Locale("es","MX")).compare(a,b);
