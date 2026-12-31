@@ -691,48 +691,70 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  static final String XTREAM_FREE_M3U="http://superxlatino.com:8880/get.php?username=NJY6473&password=4gusfBUZnXcG&type=m3u_plus";
  static final int MAX_SUPER_LATINO_ENTRIES=16000,MAX_SUPER_LATINO_LIVE=10000,MAX_SUPER_LATINO_VOD=6000;
  void loadXtreamFreeCatalog(){
-  boolean tvEnabled=freeSourceEnabled("super_latino_tv"),moviesEnabled=freeSourceEnabled("super_latino_movies"),seriesEnabled=freeSourceEnabled("super_latino_series");
+  final boolean tvEnabled=freeSourceEnabled("super_latino_tv"),moviesEnabled=freeSourceEnabled("super_latino_movies"),seriesEnabled=freeSourceEnabled("super_latino_series");
   if(!tvEnabled&&!moviesEnabled&&!seriesEnabled)return;
   long last=getPreferences(0).getLong("xtream_free_catalog_updated",0L);
   if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
-  final HashSet<String> seen=new HashSet<>();
-  final ArrayList<Channel> liveBatch=new ArrayList<>(),vodBatch=new ArrayList<>();
-  final int[] counts={0,0};final boolean[] truncated={false},sourceComplete={false};
+  final String token=java.util.UUID.randomUUID().toString();
+  final String target="SUPER LATINO · Catálogo gratuito";
+  final String[] kinds={"live","movie","series"};
+  final String[] stages={target+"#stage:"+token+":tv",target+"#stage:"+token+":movies",target+"#stage:"+token+":series"};
+  final ArrayList<Channel> tvBatch=new ArrayList<>(250),movieBatch=new ArrayList<>(250),seriesBatch=new ArrayList<>(250);
+  final int[] counts={0,0,0};final boolean[] failed={false};
   try(PrivateHttp.Stream response=PrivateHttp.open(XTREAM_FREE_M3U,PrivateHttp.CATALOG_MAX,"audio/x-mpegurl,application/x-mpegURL,*/*")){
    int parsed=M3uReader.read(response.input,response.finalUrl,"SUPER LATINO",MAX_SUPER_LATINO_ENTRIES,(name,group,url,hls,logo)->{
-    if(Thread.currentThread().isInterrupted()||!directMedia(url))return;
+    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+    if(!directMedia(url))return;
     String g=group==null?"":group.trim(),lower=g.toLowerCase(Locale.ROOT),path=android.net.Uri.parse(url).getPath();
     String lowerPath=path==null?"":path.toLowerCase(Locale.ROOT);
-    boolean series=lower.contains("series")||lower.contains("serie")||lower.contains("episod")||lower.contains("temporada")||lowerPath.contains("/series/");
-    boolean movie=!series&&(lower.contains("movie")||lower.contains("pel")||lower.contains("cine")||lower.contains("film")||lowerPath.contains("/movie/")||lowerPath.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$"));
-    String kind=series?"series":movie?"movie":"live";
+    boolean isSeries=lower.contains("series")||lower.contains("serie")||lower.contains("episod")||lower.contains("temporada")||lowerPath.contains("/series/");
+    boolean isMovie=!isSeries&&(lower.contains("movie")||lower.contains("pel")||lower.contains("cine")||lower.contains("film")||lowerPath.contains("/movie/")||lowerPath.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$"));
+    String kind=isSeries?"series":isMovie?"movie":"live";
     if((kind.equals("live")&&!tvEnabled)||(kind.equals("movie")&&!moviesEnabled)||(kind.equals("series")&&!seriesEnabled))return;
-    if(kind.equals("live")&&counts[0]>=MAX_SUPER_LATINO_LIVE){truncated[0]=true;return;}
-    if(!kind.equals("live")&&counts[1]>=MAX_SUPER_LATINO_VOD){truncated[0]=true;return;}
-    if(!seen.add(canonicalChannelUrl(url)))return;
-    String originalGroup=g.replaceAll("\\s+"," ").trim();
-    String fallbackGroup=series?"Series":movie?"Películas":"Canales";
-    if(originalGroup.isEmpty()||originalGroup.equalsIgnoreCase("general")||originalGroup.equalsIgnoreCase("otros"))originalGroup=fallbackGroup;
-    String channelName=name==null||name.trim().isEmpty()?fallbackStreamName(url,seen.size()):name.trim();
-    String category="SUPER LATINO / "+originalGroup;
+    int index=kind.equals("live")?0:kind.equals("movie")?1:2;
+    int cap=kind.equals("live")?MAX_SUPER_LATINO_LIVE:MAX_SUPER_LATINO_VOD;
+    if(counts[index]>=cap)return;
+    String groupName=g.replaceAll("\\s+"," ").trim();
+    String fallback=kind.equals("series")?"Series":kind.equals("movie")?"Películas":"Canales";
+    if(groupName.isEmpty()||groupName.equalsIgnoreCase("general")||groupName.equalsIgnoreCase("otros"))groupName=fallback;
+    String label=name==null||name.trim().isEmpty()?fallbackStreamName(url,counts[0]+counts[1]+counts[2]+1):name.trim();
+    String category="SUPER LATINO / "+groupName;
     String poster=M3uReader.resolve(response.finalUrl,logo);
-    String channelCountry=inferPlaylistCountry(g,channelName,"");
-    String channelLanguage=inferPlaylistLanguage("SUPER LATINO "+g,channelName,"",channelCountry);if("other".equals(channelLanguage))channelLanguage="es";
-    Channel item=new Channel(channelName,url,category,channelCountry,kind,channelLanguage,"SUPER LATINO · Catálogo gratuito","","","",poster);
-    if(kind.equals("live")){liveBatch.add(item);counts[0]++;}else{vodBatch.add(item);counts[1]++;}
+    String co=inferPlaylistCountry(g,label,"");
+    String lang=inferPlaylistLanguage("SUPER LATINO "+g,label,"",co);if("other".equals(lang))lang="es";
+    Channel item=new Channel(label,url,category,co,kind,lang,"SUPER LATINO · Catálogo gratuito","","","",poster);
+    ArrayList<Channel> batch=index==0?tvBatch:index==1?movieBatch:seriesBatch;
+    batch.add(item);counts[index]++;
+    if(batch.size()>=250){
+      if(!catalogDb().appendImportBatch(kind,"",stages[index],batch))throw new IOException("No se pudo guardar un lote de "+kind+" en SQLite");
+      batch.clear();
+    }
    });
-   sourceComplete[0]=parsed<MAX_SUPER_LATINO_ENTRIES;
-   if(!sourceComplete[0])truncated[0]=true;
-  }catch(Exception error){if(counts[0]+counts[1]==0)return;truncated[0]=true;}
-  if(counts[0]+counts[1]==0)return;
-  final ArrayList<Channel> finalLive=new ArrayList<>(liveBatch),finalVod=new ArrayList<>(vodBatch);
+   if(parsed>=MAX_SUPER_LATINO_ENTRIES)throw new IOException("La fuente superó el límite seguro; se conserva el catálogo anterior");
+   if(!tvBatch.isEmpty()&&!catalogDb().appendImportBatch("live","",stages[0],tvBatch))throw new IOException("No se pudo guardar TV");
+   if(!movieBatch.isEmpty()&&!catalogDb().appendImportBatch("movie","",stages[1],movieBatch))throw new IOException("No se pudo guardar películas");
+   if(!seriesBatch.isEmpty()&&!catalogDb().appendImportBatch("series","",stages[2],seriesBatch))throw new IOException("No se pudo guardar series");
+   if(!catalogDb().finishCatalogImports("",kinds,stages,new String[]{target,target,target}))throw new IOException("No se pudo confirmar la importación completa");
+  }catch(Exception error){
+   try{catalogDb().discardCatalogImport("",kinds,stages);}catch(RuntimeException ignored){}
+   runOnUiThread(()->{if(!closing&&!destroyed)updateInfo.setText("Super Latino: importación incompleta; se conservó el catálogo anterior.");});
+   return;
+  }
   runOnUiThread(()->{
    if(closing||destroyed)return;
-   // Una sola publicación por fuente: evita acumular cientos de tareas en el hilo principal.
-   publishXtreamFreeBatch(finalLive,finalVod);
-   persistSuperLatinoCatalogToSqlite(finalLive,finalVod);
-   if(sourceComplete[0]&&!truncated[0])getPreferences(0).edit().putLong("xtream_free_catalog_updated",System.currentTimeMillis()).apply();
-   updateInfo.setText("Super Latino · TV "+counts[0]+" · Películas/series "+counts[1]+(truncated[0]?" · carga limitada para proteger memoria":" · catálogo actualizado"));
+   // SQLite es la fuente completa; la interfaz conserva solo sus ventanas paginadas.
+   openLiveChannels.removeIf(c->c!=null&&"SUPER LATINO · Catálogo gratuito".equals(c.description));
+   vod.removeIf(c->c!=null&&"SUPER LATINO · Catálogo gratuito".equals(c.description));
+   ArrayList<Channel> livePreview=catalogDb().readKind("live",1000);
+   ArrayList<Channel> moviePreview=catalogDb().readKind("movie",500);
+   ArrayList<Channel> seriesPreview=catalogDb().readKind("series",500);
+   for(Channel c:livePreview)if("SUPER LATINO · Catálogo gratuito".equals(c.description)&&freeSourceEnabled("super_latino_tv"))openLiveChannels.add(c);
+   for(Channel c:moviePreview)if("SUPER LATINO · Catálogo gratuito".equals(c.description)&&freeSourceEnabled("super_latino_movies"))vod.add(c);
+   for(Channel c:seriesPreview)if("SUPER LATINO · Catálogo gratuito".equals(c.description)&&freeSourceEnabled("super_latino_series"))vod.add(c);
+   getPreferences(0).edit().putLong("xtream_free_catalog_updated",System.currentTimeMillis()).apply();
+   updateInfo.setText("Super Latino · TV "+counts[0]+" · Películas "+counts[1]+" · Series "+counts[2]+" · guardado por lotes en SQLite");
+   if(section.equals("TV en vivo")||section.equals("Películas")||section.equals("Series")){refreshCategories();render();}
+   refreshHome();
   });
  }
  void publishXtreamFreeBatch(List<Channel> live,List<Channel> vodItems){
