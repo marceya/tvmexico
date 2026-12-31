@@ -378,7 +378,7 @@ String groupName(String raw){
   boolean radioPlaying=getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false);if(radioPlaying&&!force)return;
   if(!foreground&&!force)return;
   forceRadioCatalogRefresh=force;radioCatalogLoading=true;
-  try{radioLoader.execute(()->{try{loadOpenRadioCatalog();loadMexicoRadioCatalog();loadFamelackCatalog("radio");}catch(RuntimeException ignored){}finally{forceRadioCatalogRefresh=false;radioCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed){updateInfo.setText("Radio · "+radioChannels.size()+" estaciones · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(section.equals("Radio")){refreshCategories();render();}refreshHome();}});if(pendingRadioCatalogRefresh&&!closing){pendingRadioCatalogRefresh=false;refreshRadioCatalog(true);}}});}
+  try{radioLoader.execute(()->{try{loadOpenRadioCatalog();loadCuautlaRadio();loadMexicoRadioCatalog();loadFamelackCatalog("radio");}catch(RuntimeException ignored){}finally{forceRadioCatalogRefresh=false;radioCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed){updateInfo.setText("Radio · "+radioChannels.size()+" estaciones · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(section.equals("Radio")){refreshCategories();render();}refreshHome();}});if(pendingRadioCatalogRefresh&&!closing){pendingRadioCatalogRefresh=false;refreshRadioCatalog(true);}}});}
   catch(java.util.concurrent.RejectedExecutionException ignored){forceRadioCatalogRefresh=false;radioCatalogLoading=false;}
  }
  void refreshCatalog(){refreshCatalog(false);}
@@ -391,7 +391,7 @@ String groupName(String raw){
   forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
   try{catalogTask=loader.submit(()->{
    boolean complete=false;String failure="";
-   try{loadIptvOrgMexico();loadFreeTv();loadBbCanales();loadUserMexicoCatalog();loadOpenLiveCatalog();loadFamelackCatalog("tv");loadOfficial();
+   try{loadIptvOrgMexico();loadFreeTv();loadBbCanales();loadUserMexicoCatalog();loadOpenLiveCatalog();loadXtreamFreeCatalog();loadFamelackCatalog("tv");loadOfficial();
     runOnUiThread(()->{if(!closing&&!destroyed){saveLiveCache();refreshCategories();render();refreshHome();updateInfo.setText("Televisión y radio disponibles · Cargando películas y series…");}});
     loadVod();loadOpenVodCatalog();complete=loadInternational();}
    catch(RuntimeException e){failure=e.getClass().getSimpleName();}
@@ -400,19 +400,19 @@ String groupName(String raw){
    runOnUiThread(()->{loading=false;if(!closing&&!destroyed){if(done&&foreground)saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();});else saveLiveCache();HashSet<String> uniqueTv=new HashSet<>();for(Channel c:channels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)uniqueTv.add(canonicalChannelUrl(c.url));String summary=(done?"Actualización terminada":"Actualización parcial")+" · TV "+uniqueTv.size()+" · Radio "+radioChannels.size()+" · VOD "+vod.size();updateInfo.setText(summary+" · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();refreshCategories();render();refreshHome();}});
   });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;}
  }
- static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=8000,MAX_OPEN_VOD_TOTAL=35000,MAX_OPEN_VOD_PER_FEED=2500;
- ArrayList<Entry> readPlaylist(String source,int maxEntries)throws Exception{return readPlaylist(source,maxEntries,8000,10000);}
+ static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=70000,MAX_OPEN_VOD_TOTAL=35000,MAX_OPEN_VOD_PER_FEED=35000;
+ ArrayList<Entry> readPlaylist(String source,int maxEntries)throws Exception{return readPlaylist(source,maxEntries,12000,30000);}
  ArrayList<Entry> readPlaylist(String source,int maxEntries,int connectTimeoutMs,int readTimeoutMs)throws Exception{
   ArrayList<Entry> result=new ArrayList<>();java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeConnection=c;
   boolean validM3u=false;
   try{if(closing)throw new IOException("Cerrado");c.setConnectTimeout(connectTimeoutMs);c.setReadTimeout(readTimeoutMs);c.setRequestProperty("User-Agent","MexicoTV/3.15");c.setUseCaches(true);
-   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,name="",id="",group="";int cap=Math.max(1,Math.min(12000,maxEntries));while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&result.size()<cap){line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();if(line.equalsIgnoreCase("#EXTM3U")){validM3u=true;continue;}if(line.startsWith("#EXTINF:")){validM3u=true;name=M3uReader.title(line);if(name.isEmpty())name=M3uReader.attr(line,M3uReader.NAME);id=M3uReader.attr(line,M3uReader.ID).split("@",2)[0];group=M3uReader.attr(line,M3uReader.GROUP);}else if(line.regionMatches(true,0,"https://",0,8)||line.regionMatches(true,0,"http://",0,7)){String g=group.toLowerCase(Locale.ROOT),label=name.isEmpty()?fallbackStreamName(line,result.size()+1):name;if(!g.contains("adult")&&!g.contains("xxx")&&directMedia(line))result.add(new Entry(id,label,line,group));name="";}}}
+   try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,name="",id="",group="";int cap=Math.max(1,Math.min(70000,maxEntries));while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&result.size()<cap){line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();if(line.equalsIgnoreCase("#EXTM3U")){validM3u=true;continue;}if(line.startsWith("#EXTINF:")){validM3u=true;name=M3uReader.title(line);if(name.isEmpty())name=M3uReader.attr(line,M3uReader.NAME);id=M3uReader.attr(line,M3uReader.ID).split("@",2)[0];group=M3uReader.attr(line,M3uReader.GROUP);}else if(line.regionMatches(true,0,"https://",0,8)||line.regionMatches(true,0,"http://",0,7)){String g=group.toLowerCase(Locale.ROOT),label=name.isEmpty()?fallbackStreamName(line,result.size()+1):name;if(!g.contains("adult")&&!g.contains("xxx")&&directMedia(line))result.add(new Entry(id,label,line,group));name="";}}}
   }finally{c.disconnect();if(activeConnection==c)activeConnection=null;}
   if(!validM3u)throw new IOException("La fuente no devolvió una lista M3U válida");return result;
  }
  String attribute(String line,String key){java.util.regex.Matcher m=java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(key)+"=\"([^\"]*)\"").matcher(line);return m.find()?m.group(1):"";}
  static class Entry {String id,name,url,group;Entry(String i,String n,String u,String g){id=i;name=n;url=u;group=g;}}
- ArrayList<Entry> readPlaylist(String source)throws Exception{return readPlaylist(source,12000);}
+ ArrayList<Entry> readPlaylist(String source)throws Exception{return readPlaylist(source,70000);}
  String originCode(String id){int dot=id.lastIndexOf('.');if(dot>=0&&id.length()==dot+3){String co=id.substring(dot+1).toLowerCase(Locale.ROOT);if(Arrays.asList(countryCodes).contains(co))return co;}return "Otros";}
  HashMap<String,String> categoryMetadata(){
   long now=System.currentTimeMillis();HashMap<String,String> result=new HashMap<>();
@@ -636,6 +636,87 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();if(activeRadioConnection==conn)activeRadioConnection=null;}
   if(found.isEmpty())return;runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel x:radioChannels)merged.putIfAbsent(canonicalChannelUrl(x.url),x);for(Channel x:found){String key=canonicalChannelUrl(x.url);Channel previous=merged.get(key);if(previous==null||!previous.description.startsWith("México TV · Catálogo gratuito de radio verificado")||(previous.state.isEmpty()&&!x.state.isEmpty())||(previous.city.isEmpty()&&!x.city.isEmpty()))merged.put(key,x);}radioChannels.clear();radioChannels.addAll(merged.values());try{org.json.JSONArray a=new org.json.JSONArray();for(Channel x:found){org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);o.put("country",x.country);o.put("language",x.language);o.put("state",x.state);o.put("city",x.city);a.put(o);}getPreferences(0).edit().putString("mexico_radio_catalog",a.toString()).putLong("mexico_radio_updated",System.currentTimeMillis()).putBoolean("mexico_radio_state_schema",true).apply();}catch(Exception ignored){}if(section.equals("Radio")||section.equals("Favoritos")){refreshCategories();render();}refreshHome();});
  }
+
+ static final String XTREAM_FREE_M3U="http://superxlatino.com:8880/get.php?username=NJY6473&password=4gusfBUZnXcG&type=m3u_plus";
+ void loadXtreamFreeCatalog(){
+  long last=getPreferences(0).getLong("xtream_free_catalog_updated",0L);
+  if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  final HashSet<String> seen=new HashSet<>();
+  final ArrayList<Channel> liveBatch=new ArrayList<>(),vodBatch=new ArrayList<>();
+  final int[] counts={0,0};final boolean[] truncated={false};
+  try(PrivateHttp.Stream response=PrivateHttp.open(XTREAM_FREE_M3U,PrivateHttp.CATALOG_MAX,"audio/x-mpegurl,application/x-mpegURL,*/*")){
+   M3uReader.read(response.input,response.finalUrl,"Xtream · Catálogo gratuito",(name,group,url,hls,logo)->{
+    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+    if(!directMedia(url)||!seen.add(canonicalChannelUrl(url)))return;
+    String g=group==null?"":group.trim(),lower=g.toLowerCase(Locale.ROOT),path=android.net.Uri.parse(url).getPath();
+    String lowerPath=path==null?"":path.toLowerCase(Locale.ROOT);
+    boolean series=lower.contains("series")||lower.contains("serie")||lower.contains("episod")||lower.contains("temporada")||lowerPath.contains("/series/");
+    boolean movie=!series&&(lower.contains("movie")||lower.contains("pel")||lower.contains("cine")||lower.contains("film")||lowerPath.contains("/movie/")||lowerPath.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$"));
+    String kind=series?"series":movie?"movie":"live";
+    String category=groupName(g);if(category.equals("Otros")||category.equals("General"))category=series?"Series":movie?"Cine":groupName(name);
+    if(category.equals("Otros"))category="General";
+    String poster=M3uReader.resolve(response.finalUrl,logo);
+    Channel item=new Channel(name==null||name.trim().isEmpty()?fallbackStreamName(url,seen.size()):name.trim(),url,category,"Otros",kind,"Xtream · Catálogo gratuito","", "", "",poster);
+    if(kind.equals("live")){if(counts[0]>=MAX_OPEN_LIVE_TOTAL){truncated[0]=true;return;}liveBatch.add(item);counts[0]++;}
+    else{if(counts[1]>=MAX_OPEN_VOD_TOTAL){truncated[0]=true;return;}vodBatch.add(item);counts[1]++;}
+    if(liveBatch.size()+vodBatch.size()>=500){
+     ArrayList<Channel> live=new ArrayList<>(liveBatch),vodPart=new ArrayList<>(vodBatch);liveBatch.clear();vodBatch.clear();
+     runOnUiThread(()->publishXtreamFreeBatch(live,vodPart));
+    }
+   });
+  }catch(Exception error){
+   if(counts[0]+counts[1]==0)return;
+   truncated[0]=true;
+  }
+  ArrayList<Channel> finalLive=new ArrayList<>(liveBatch),finalVod=new ArrayList<>(vodBatch);
+  runOnUiThread(()->{
+   if(closing||destroyed)return;
+   publishXtreamFreeBatch(finalLive,finalVod);
+   try{
+    org.json.JSONArray live=new org.json.JSONArray();for(Channel x:openLiveChannels){if(!x.description.startsWith("Xtream · Catálogo gratuito"))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);o.put("country",x.country);o.put("language",x.language);o.put("description",x.description);live.put(o);}
+    getPreferences(0).edit().putString("xtream_free_live_catalog",live.toString()).apply();
+    org.json.JSONArray savedVod=new org.json.JSONArray();for(Channel x:vod){if(!x.description.startsWith("Xtream · Catálogo gratuito"))continue;org.json.JSONObject o=new org.json.JSONObject();o.put("title",x.name);o.put("url",x.url);o.put("genre",x.category);o.put("kind",x.kind);o.put("language",x.language);o.put("source",x.description);o.put("poster",x.poster);savedVod.put(o);}
+    getPreferences(0).edit().putString("xtream_free_vod_catalog",savedVod.toString()).putLong("xtream_free_catalog_updated",System.currentTimeMillis()).apply();
+   }catch(Exception ignored){}
+   updateInfo.setText("Catálogo gratuito · Xtream TV "+counts[0]+" · VOD "+counts[1]+(truncated[0]?" · capacidad de catálogo alcanzada":" · integrado"));
+   refreshCategories();render();refreshHome();
+  });
+ }
+ void publishXtreamFreeBatch(List<Channel> live,List<Channel> vodItems){
+  if(closing||destroyed)return;
+  HashSet<String> liveSeen=new HashSet<>();for(Channel x:openLiveChannels)liveSeen.add(canonicalChannelUrl(x.url));
+  for(Channel x:live)if(openLiveChannels.size()<MAX_OPEN_LIVE_TOTAL&&liveSeen.add(canonicalChannelUrl(x.url)))openLiveChannels.add(x);
+  HashSet<String> vodSeen=new HashSet<>();for(Channel x:vod)vodSeen.add(canonicalChannelUrl(x.url));
+  for(Channel x:vodItems)if(vod.size()<MAX_OPEN_VOD_TOTAL+5000&&vodSeen.add(canonicalChannelUrl(x.url)))vod.add(x);
+  if(section.equals("TV en vivo")||section.equals("Películas")||section.equals("Series")){refreshCategories();render();}
+  refreshHome();
+ }
+ void readXtreamFreeCatalogCache(){
+  try{
+   org.json.JSONArray live=new org.json.JSONArray(getPreferences(0).getString("xtream_free_live_catalog","[]"));
+   HashSet<String> seen=new HashSet<>();for(Channel x:openLiveChannels)seen.add(canonicalChannelUrl(x.url));
+   for(int i=0;i<live.length()&&i<MAX_OPEN_LIVE_TOTAL;i++){org.json.JSONObject o=live.getJSONObject(i);String u=o.optString("url"),n=o.optString("name");if(n.isEmpty()||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;openLiveChannels.add(new Channel(n,u,o.optString("category","General"),o.optString("country","Otros"),"live",o.optString("language","other"),o.optString("description","Xtream · Catálogo gratuito"),""));}
+  }catch(Exception ignored){}
+  try{
+   org.json.JSONArray saved=new org.json.JSONArray(getPreferences(0).getString("xtream_free_vod_catalog","[]"));
+   HashSet<String> seen=new HashSet<>();for(Channel x:vod)seen.add(canonicalChannelUrl(x.url));
+   for(int i=0;i<saved.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=saved.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind");if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","General"),"Otros",kind,o.optString("language","other"),o.optString("source","Xtream · Catálogo gratuito"),"","","",o.optString("poster","")));}
+  }catch(Exception ignored){}
+ }
+ void loadCuautlaRadio(){
+  final Channel station=new Channel("Radio Cuautla Web","https://stream9.mexiserver.com/8332/stream","Radio","mx","radio","es","México TV · Catálogo gratuito de radio verificado","","Morelos","Cuautla","");
+  runOnUiThread(()->{
+   if(closing||destroyed)return;
+   for(Channel c:radioChannels)if(canonicalChannelUrl(c.url).equals(canonicalChannelUrl(station.url)))return;
+   radioChannels.add(station);
+   try{org.json.JSONArray a=new org.json.JSONArray();org.json.JSONObject o=new org.json.JSONObject();o.put("name",station.name);o.put("url",station.url);o.put("category",station.category);o.put("country",station.country);o.put("language",station.language);o.put("state",station.state);o.put("city",station.city);o.put("description",station.description);a.put(o);getPreferences(0).edit().putString("cuautla_radio_catalog",a.toString()).apply();}catch(Exception ignored){}
+   if(section.equals("Radio")||section.equals("Favoritos")){refreshCategories();render();}refreshHome();
+  });
+ }
+ void readCuautlaRadioCache(){
+  try{org.json.JSONArray a=new org.json.JSONArray(getPreferences(0).getString("cuautla_radio_catalog","[]"));for(int i=0;i<a.length();i++){org.json.JSONObject o=a.getJSONObject(i);String u=o.optString("url");boolean exists=false;for(Channel x:radioChannels)if(canonicalChannelUrl(x.url).equals(canonicalChannelUrl(u))){exists=true;break;}if(!exists)radioChannels.add(new Channel(o.optString("name","Radio Cuautla Web"),u,o.optString("category","Radio"),o.optString("country","mx"),"radio",o.optString("language","es"),o.optString("description","México TV · Catálogo gratuito de radio verificado"),"",o.optString("state","Morelos"),o.optString("city","Cuautla"),""));}}catch(Exception ignored){}
+ }
+
  void loadOpenVodCatalog(){
   long now=System.currentTimeMillis();ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();ArrayList<String> completedFeedKeys=new ArrayList<>();boolean allFeedsSucceeded=true;
   for(String spec:OPEN_VOD_FEEDS){if(closing||Thread.currentThread().isInterrupted())break;if(additions.size()>=MAX_OPEN_VOD_TOTAL){allFeedsSucceeded=false;break;}String[] parts=spec.split("\\|",4);if(parts.length!=4)continue;String url=parts[0],forced=parts[1],source=parts[2],feedKey="open_vod_feed_updated_"+parts[3];long feedLast=getPreferences(0).getLong(feedKey,0L);if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L)continue;java.net.HttpURLConnection c=null;boolean feedSuccess=false,validHeader=false;
@@ -647,13 +728,13 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   }
   final boolean allVodFeedsSucceeded=allFeedsSucceeded;final ArrayList<String> vodFeedKeys=new ArrayList<>(completedFeedKeys);
   if(additions.isEmpty()){if(!vodFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:vodFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allVodFeedsSucceeded)stamp.putLong("open_vod_updated",System.currentTimeMillis());stamp.apply();}return;}
-  runOnUiThread(()->{if(closing||destroyed)return;HashSet<String> current=new HashSet<>();for(Channel c:vod)current.add(canonicalChannelUrl(c.url));for(Channel c:additions)if(current.add(canonicalChannelUrl(c.url))&&vod.size()<MAX_OPEN_VOD_TOTAL+5000)vod.add(c);boolean cacheSaved=false;try{org.json.JSONArray a=new org.json.JSONArray();int saved=0;for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;if(saved++>=MAX_OPEN_VOD_TOTAL)break;org.json.JSONObject o=new org.json.JSONObject();o.put("title",c.name);o.put("url",c.url);o.put("genre",c.category);o.put("kind",c.kind);o.put("language",c.language);o.put("source",c.description);a.put(o);}getPreferences(0).edit().putString("open_vod_catalog",a.toString()).apply();cacheSaved=true;}catch(Exception ignored){}if(cacheSaved){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:vodFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allVodFeedsSucceeded)stamp.putLong("open_vod_updated",System.currentTimeMillis());stamp.apply();}refreshCategories();render();});
+  runOnUiThread(()->{if(closing||destroyed)return;HashSet<String> current=new HashSet<>();for(Channel c:vod)current.add(canonicalChannelUrl(c.url));for(Channel c:additions)if(current.add(canonicalChannelUrl(c.url))&&vod.size()<MAX_OPEN_VOD_TOTAL+5000)vod.add(c);boolean cacheSaved=false;try{org.json.JSONArray a=new org.json.JSONArray();int saved=0;for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;if(saved++>=MAX_OPEN_VOD_TOTAL)break;org.json.JSONObject o=new org.json.JSONObject();o.put("title",c.name);o.put("url",c.url);o.put("genre",c.category);o.put("kind",c.kind);o.put("language",c.language);o.put("source",c.description);o.put("poster",c.poster);a.put(o);}getPreferences(0).edit().putString("open_vod_catalog",a.toString()).apply();cacheSaved=true;}catch(Exception ignored){}if(cacheSaved){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:vodFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allVodFeedsSucceeded)stamp.putLong("open_vod_updated",System.currentTimeMillis());stamp.apply();}refreshCategories();render();});
  }
- void readOpenVodCache(){try{String raw=getPreferences(0).getString("open_vod_catalog","[]");if(raw.length()>24000000)return;org.json.JSONArray a=new org.json.JSONArray(raw);HashSet<String> seen=new HashSet<>();for(Channel c:vod)seen.add(canonicalChannelUrl(c.url));for(int i=0;i<a.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=a.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind");if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","Cine"),"Otros",kind,o.optString("language","other"),o.optString("source","Catálogo gratuito"),""));}}catch(Exception ignored){}}
+ void readOpenVodCache(){try{String raw=getPreferences(0).getString("open_vod_catalog","[]");if(raw.length()>24000000)return;org.json.JSONArray a=new org.json.JSONArray(raw);HashSet<String> seen=new HashSet<>();for(Channel c:vod)seen.add(canonicalChannelUrl(c.url));for(int i=0;i<a.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=a.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind");if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","Cine"),"Otros",kind,o.optString("language","other"),o.optString("source","Catálogo gratuito"),"","","",o.optString("poster","")));}}catch(Exception ignored){}}
  void readFreeTvCache(){try{org.json.JSONArray a=new org.json.JSONArray(getPreferences(0).getString("free_tv_mx","[]"));for(int i=0;i<a.length()&&i<12000;i++){org.json.JSONObject o=a.getJSONObject(i);String g=o.optString("category");if(g.isEmpty())g=freeTvCategory(o.optString("id"));String u=o.optString("url"),n=o.optString("name");if(!n.isEmpty()&&directMedia(u))freeTvChannels.add(new Channel(n,u,g,"mx","live","es","Free-TV · Fuente adicional",""));}}catch(Exception ignored){}}
  void readBbCanalesCache(){try{org.json.JSONArray a=new org.json.JSONArray(getPreferences(0).getString("bb_canales_catalog","[]"));HashSet<String> seen=new HashSet<>();for(int i=0;i<a.length()&&i<8000;i++){org.json.JSONObject o=a.getJSONObject(i);String u=o.optString("url"),n=o.optString("name"),g=o.optString("category","General");if(!n.isEmpty()&&directMedia(u)&&seen.add(canonicalChannelUrl(u)))bbCanalesChannels.add(new Channel(n,u,g,"mx","live","es","CuautlaWeb · Catálogo integrado",""));}}catch(Exception ignored){}}
  
-void loadBbCanales(){try{long last=getPreferences(0).getLong("cuautlaweb_catalog_updated",0L);int schema=getPreferences(0).getInt("cuautlaweb_schema",0);if(!forceCatalogRefresh&&schema>=2&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;ArrayList<Entry> entries=readPlaylist(BB_CANALES_M3U,8000);ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();for(Channel x:bbCanalesChannels)seen.add(canonicalChannelUrl(x.url));for(Entry e:entries){if(!directMedia(e.url)||!seen.add(canonicalChannelUrl(e.url)))continue;String group=groupName(e.group);if(group.equals("Otros")||group.equals("General")){String fromName=groupName(e.name);group=fromName.equals("Otros")?"General":fromName;}String name=e.name.trim();if(name.isEmpty())continue;next.add(new Channel(name,e.url,group,"mx","live","es","CuautlaWeb · Catálogo gratuito",""));}if(next.isEmpty()){getPreferences(0).edit().putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",2).apply();return;}runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel x:bbCanalesChannels)merged.putIfAbsent(canonicalChannelUrl(x.url),x);for(Channel x:next)merged.putIfAbsent(canonicalChannelUrl(x.url),x);bbCanalesChannels.clear();bbCanalesChannels.addAll(merged.values());reofferSignals(next,freeRefreshStarted);try{org.json.JSONArray cache=new org.json.JSONArray();for(Channel x:bbCanalesChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);cache.put(o);}getPreferences(0).edit().putString("bb_canales_catalog",cache.toString()).putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",2).apply();}catch(Exception ignored){}render();});}catch(Exception ignored){/* Keep last known CuautlaWeb catalogue when the source is unavailable. */}}
+void loadBbCanales(){try{long last=getPreferences(0).getLong("cuautlaweb_catalog_updated",0L);int schema=getPreferences(0).getInt("cuautlaweb_schema",0);if(!forceCatalogRefresh&&schema>=2&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;ArrayList<Entry> entries=readPlaylist(BB_CANALES_M3U,70000);ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();for(Channel x:bbCanalesChannels)seen.add(canonicalChannelUrl(x.url));for(Entry e:entries){if(!directMedia(e.url)||!seen.add(canonicalChannelUrl(e.url)))continue;String group=groupName(e.group);if(group.equals("Otros")||group.equals("General")){String fromName=groupName(e.name);group=fromName.equals("Otros")?"General":fromName;}String name=e.name.trim();if(name.isEmpty())continue;next.add(new Channel(name,e.url,group,"mx","live","es","CuautlaWeb · Catálogo gratuito",""));}if(next.isEmpty()){getPreferences(0).edit().putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",2).apply();return;}runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel x:bbCanalesChannels)merged.putIfAbsent(canonicalChannelUrl(x.url),x);for(Channel x:next)merged.putIfAbsent(canonicalChannelUrl(x.url),x);bbCanalesChannels.clear();bbCanalesChannels.addAll(merged.values());reofferSignals(next,freeRefreshStarted);try{org.json.JSONArray cache=new org.json.JSONArray();for(Channel x:bbCanalesChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);cache.put(o);}getPreferences(0).edit().putString("bb_canales_catalog",cache.toString()).putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",2).apply();}catch(Exception ignored){}render();});}catch(Exception ignored){/* Keep last known CuautlaWeb catalogue when the source is unavailable. */}}
 void loadUserMexicoCatalog(){
  try{
   ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();
@@ -778,7 +859,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void restoreSavedPlayback(){android.content.SharedPreferences p=getPreferences(0);if(!p.getBoolean("resume_playback",false)||selected!=null||player==null)return;String kind=p.getString("resume_kind","live");if(kind.equals("radio")&&!getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false))return;String url=p.getString("resume_url","");if(url.isEmpty())return;if(!kind.equals("live")&&!kind.equals("radio")&&!kind.equals("movie")&&!kind.equals("series"))return;Channel c=new Channel(p.getString("resume_name","Canal"),url,p.getString("resume_category","General"),p.getString("resume_country","Otros"),kind,p.getString("resume_language","other"),p.getString("resume_description",""),p.getString("resume_subtitle",""),p.getString("resume_city",""));boolean valid=kind.equals("radio")?isPlayableAudio(c):directMedia(url);if(!valid)return;catalogHandler.postDelayed(()->{if(!closing&&!destroyed&&selected==null&&player!=null){homeVisible=false;if(kind.equals("radio")){selected=c;refreshSelected();showChannelTitle();showSignal("♫ "+c.name+"\nRadio activa en segundo plano · Bluetooth disponible");resumeRadioServiceIfNeeded();refreshPip();}else play(c);}},350);}
  void readCachedCatalog(){cacheLoading=true;privateDisk.execute(()->{ArrayList<Channel> list=new ArrayList<>();try{String raw=getPreferences(0).getString("live_catalog_v21","[]");android.util.JsonReader reader=new android.util.JsonReader(new StringReader(raw));reader.beginArray();while(reader.hasNext()&&list.size()<70000){String n="",u="",g="General",co="Otros",l="other";reader.beginObject();while(reader.hasNext()){String k=reader.nextName();if(reader.peek()!=android.util.JsonToken.STRING){reader.skipValue();continue;}String v=reader.nextString();switch(k){case "name":n=v;break;case "url":u=v;break;case "category":g=v;break;case "country":co=v;break;case "language":l=v;break;}}reader.endObject();if(!n.isEmpty()&&!u.isEmpty())list.add(new Channel(n,u,g,co,"live",l,"",""));}reader.close();}catch(Exception ignored){}
   // Leer catálogos persistidos en segundo plano para que Inicio no se congele.
-  try{readFreeTvCache();readBbCanalesCache();readOpenLiveCache();readOpenVodCache();readRadioCache();readFamelackRadioCache();readMexicoRadioCache();}catch(RuntimeException ignored){}
+  try{readFreeTvCache();readBbCanalesCache();readOpenLiveCache();readXtreamFreeCatalogCache();readCuautlaRadioCache();readOpenVodCache();readRadioCache();readFamelackRadioCache();readMexicoRadioCache();}catch(RuntimeException ignored){}
   runOnUiThread(()->{if(closing)return;cacheLoading=false;if(!list.isEmpty()){channels.clear();channels.addAll(list);}try{applyVod(getPreferences(0).getString("vod_catalog","{\"schema\":1,\"items\":[]}"));}catch(Exception ignored){}restoreSavedPlayback();ArrayList<Channel> favoriteItems=new ArrayList<>(channels);addOfficialChannels(favoriteItems);favoriteItems.addAll(openLiveChannels);favoriteItems.addAll(vod);upgradeFavoriteKeys(favoriteItems);refreshCategories();render();if(foreground&&xtActive==null){firstRefresh=false;if(freeTvChannels.isEmpty()||channels.size()<baseChannels.size()+10||System.currentTimeMillis()-getPreferences(0).getLong("catalog_updated",0)>REFRESH_MS)refreshCatalog();refreshRadioCatalog(false);}});
  });}
  void cancelRetry(){if(nextTask!=null)catalogHandler.removeCallbacks(nextTask);nextTask=null;if(retryTask!=null)catalogHandler.removeCallbacks(retryTask);if(timeoutTask!=null)catalogHandler.removeCallbacks(timeoutTask);retryTask=null;timeoutTask=null;}
