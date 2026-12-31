@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -267,7 +268,7 @@ public final class RadioPlaybackService extends MediaSessionService {
  }
  private ResolvedStream resolvePlaylist(String source)throws Exception{
   HttpURLConnection connection=(HttpURLConnection)new URL(source).openConnection();
-  connection.setConnectTimeout(10000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);
+  connection.setConnectTimeout(10000);connection.setReadTimeout(3500);connection.setInstanceFollowRedirects(true);
   connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) MexicoTV/4.0");
   connection.setRequestProperty("Accept","audio/*,application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,text/plain,*/*");
   connection.setRequestProperty("Icy-MetaData","1");connection.setRequestProperty("Range","bytes=0-16383");
@@ -284,7 +285,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    if(!playlistType)return new ResolvedStream(finalUrl,false,normalized.isEmpty()?null:normalized);
    ByteArrayOutputStream bytes=new ByteArrayOutputStream();
    try(InputStream in=connection.getInputStream()){
-    byte[] buffer=new byte[4096];int n;while(bytes.size()<65536&&(n=in.read(buffer,0,Math.min(buffer.length,65536-bytes.size())))>0)bytes.write(buffer,0,n);
+    byte[] buffer=new byte[4096];int n;while(bytes.size()<16384&&(n=in.read(buffer,0,Math.min(buffer.length,16384-bytes.size())))>0)bytes.write(buffer,0,n);
    }
    String body=new String(bytes.toByteArray(),StandardCharsets.UTF_8).replace("\uFEFF",""),trimmed=body.trim(),lower=trimmed.toLowerCase(Locale.ROOT);
    if(lower.startsWith("<!doctype html")||lower.startsWith("<html")||lower.startsWith("<head"))return new ResolvedStream(finalUrl,false,normalized);
