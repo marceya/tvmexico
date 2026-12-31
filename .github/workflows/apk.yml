@@ -121,7 +121,7 @@ jobs:
           assert "source.startsWith(\"SUPER LATINO\"))continue" in main
           assert "!c.description.startsWith(\"SUPER LATINO\")" in main
           assert "pendingCatalogRefresh=true" in main and "postDelayed(()->refreshCatalog(true),300)" not in main and "postDelayed(()->refreshCatalog(true),500)" not in main
-          assert "Una sola publicación por fuente" in main and "Bounded reader stops at item budget" in m3u_test
+          assert "catalogDb().appendImportBatch(kind,\"\",stages[index],batch)" in main and "Bounded reader stops at item budget" in m3u_test
           assert "SQLiteOpenHelper" in catalog_db and "CREATE TABLE catalog_items" in catalog_db and "CREATE INDEX idx_catalog_kind_name" in catalog_db
           assert "db.beginTransaction()" in catalog_db and "db.setTransactionSuccessful()" in catalog_db and "PRAGMA quick_check" in catalog_db
           assert "catalogDb().mergeKind(\"live\",snapshot)" in main and "catalogDb().readKind(\"live\",1000)" in main and "catalogDb().readKind(\"movie\",500)" in main and "catalogDb().readKind(\"series\",500)" in main and "catalogDb().readKind(\"radio\",500)" in main
