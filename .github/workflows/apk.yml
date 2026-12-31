@@ -1,5 +1,6 @@
 # Build trigger: México TV 4.0
 name: Compilar APK
+# Build trigger for Mexico TV 4.0.4 revision
 
 on: [workflow_dispatch, push, pull_request]
 
