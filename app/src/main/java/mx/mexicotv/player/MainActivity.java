@@ -155,7 +155,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
     db.putSetting("settings_migrated","1");
    }
    if(!sqlitePreferencesListenerRegistered){
-    sqlitePreferencesListener=(shared,key)->{try{Object v=shared.getAll().get(key);if(v instanceof String||v instanceof Boolean||v instanceof Integer||v instanceof Long||v instanceof Float)catalogDb().putSetting("pref:"+key,String.valueOf(v));}catch(RuntimeException ignored){}};
+    sqlitePreferencesListener=(shared,key)->{try{Object v=shared.getAll().get(key);if(v==null)catalogDb().removeSetting("pref:"+key);else if(v instanceof String||v instanceof Boolean||v instanceof Integer||v instanceof Long||v instanceof Float)catalogDb().putSetting("pref:"+key,String.valueOf(v));}catch(RuntimeException ignored){}};
     prefs.registerOnSharedPreferenceChangeListener(sqlitePreferencesListener);sqlitePreferencesListenerRegistered=true;
    }
   }catch(RuntimeException ignored){}
