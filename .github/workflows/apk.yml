@@ -44,6 +44,12 @@ jobs:
           legacy_backup_rules = Path("app/src/main/res/xml/backup_rules.xml").read_text()
           private_provision = Path("app/src/main/java/mx/mexicotv/player/PrivateProvision.java").read_text()
           catalog_db = Path("app/src/main/java/mx/mexicotv/player/CatalogDatabase.java").read_text()
+          assert "showCatalogPreparation()" in main and "catalogPreparationBar" in main
+          assert "countAllCatalogItems()" in catalog_db
+          mx_loader = main[main.index("boolean loadIptvOrgMexico()"):main.index("boolean loadInternational()")]
+          international_loader = main[main.index("boolean loadInternational()"):main.index("final ArrayList<Channel> officialChannels")]
+          assert "streamPublicM3uToSqlite(" in mx_loader and "readPlaylist(" not in mx_loader
+          assert "streamPublicM3uToSqlite(" in international_loader and "readPlaylist(" not in international_loader
           assert "FUENTES GRATIS" not in main and "selectedCatalogSource" not in main
           assert "requestPermissions(" not in main and "POST_NOTIFICATIONS" not in manifest
           assert "RadioPlaybackService" in main + manifest
