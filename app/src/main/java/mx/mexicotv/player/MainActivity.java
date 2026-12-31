@@ -865,17 +865,61 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  }
 
  void loadOpenVodCatalog(){
-  long now=System.currentTimeMillis();ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();ArrayList<String> completedFeedKeys=new ArrayList<>();boolean allFeedsSucceeded=true;
-  for(String spec:OPEN_VOD_FEEDS){if(closing||Thread.currentThread().isInterrupted())break;if(additions.size()>=MAX_OPEN_VOD_TOTAL){allFeedsSucceeded=false;break;}String[] parts=spec.split("\\|",4);if(parts.length!=4)continue;String url=parts[0],forced=parts[1],source=parts[2],feedKey="open_vod_feed_updated_"+parts[3];long feedLast=getPreferences(0).getLong(feedKey,0L);if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L)continue;java.net.HttpURLConnection c=null;boolean feedSuccess=false,validHeader=false;
-   try{c=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=c;c.setConnectTimeout(12000);c.setReadTimeout(20000);c.setUseCaches(false);c.setRequestProperty("User-Agent","MexicoTV/3.15");if(c.getResponseCode()<200||c.getResponseCode()>=300)throw new IOException("HTTP "+c.getResponseCode());try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line,title="",group="",kind=forced,language="other",poster="";int count=0;while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&count<MAX_OPEN_VOD_PER_FEED&&additions.size()<MAX_OPEN_VOD_TOTAL){line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();if(line.equalsIgnoreCase("#EXTM3U")){validHeader=true;continue;}if(line.startsWith("#EXTINF:")){validHeader=true;title=M3uReader.title(line);if(title.isEmpty())title=M3uReader.attr(line,M3uReader.NAME);String explicit=M3uReader.attr(line,M3uReader.TYPE).toLowerCase(Locale.ROOT);group=M3uReader.attr(line,M3uReader.GROUP);poster=M3uReader.attr(line,M3uReader.LOGO);String groupKey=group.toLowerCase(Locale.ROOT);kind=explicit.equals("movie")||explicit.equals("series")?explicit:groupKey.contains("series")||groupKey.contains("serie")||groupKey.contains("episod")||groupKey.contains("temporada")?"series":groupKey.contains("movie")||groupKey.contains("pel")||groupKey.contains("cine")||groupKey.contains("film")?"movie":forced;String lang=M3uReader.attr(line,M3uReader.LANGUAGE).toLowerCase(Locale.ROOT);language=lang.contains("spanish")||lang.equals("es")||lang.contains("español")?"es":"other";}else if(line.regionMatches(true,0,"https://",0,8)||line.regionMatches(true,0,"http://",0,7)){if(title.isEmpty())title=fallbackStreamName(line,count+1);if(directMedia(line)&&seen.add(canonicalChannelUrl(line))){String clean=group.replaceFirst("(?i)^(movies?|series)\\s*:\\s*","").trim();String category=groupName(clean);if(category.equals("Otros"))category=kind.equals("series")?"Series":"Cine";String artwork=M3uReader.resolve(c.getURL().toString(),poster);additions.add(new Channel(title,line,category,"Otros",kind,language,source+" · VOD gratuito","","","",artwork));count++;}title="";poster="";}}}
-    if(!validHeader)throw new IOException("La fuente VOD no devolvió una lista M3U válida");
-    feedSuccess=true;
-   }catch(Exception ignored){allFeedsSucceeded=false;}finally{if(c!=null)c.disconnect();if(activeConnection==c)activeConnection=null;}
-   if(feedSuccess)completedFeedKeys.add(feedKey);
+  long now=System.currentTimeMillis();ArrayList<String> completedFeedKeys=new ArrayList<>();boolean allFeedsSucceeded=true;int feedIndex=0;
+  for(String spec:OPEN_VOD_FEEDS){
+   if(closing||Thread.currentThread().isInterrupted())break;
+   String[] parts=spec.split("\\|",4);if(parts.length!=4)continue;
+   String url=parts[0],forced=parts[1],source=parts[2],feedKey="open_vod_feed_updated_"+parts[3];
+   long feedLast=getPreferences(0).getLong(feedKey,0L);if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L){feedIndex++;continue;}
+   String token=java.util.UUID.randomUUID().toString();
+   String movieTarget=source+" · VOD gratuito",seriesTarget=source+" · VOD gratuito";
+   String movieStage=movieTarget+"#stage:"+token+":movie",seriesStage=seriesTarget+"#stage:"+token+":series";
+   ArrayList<Channel> movieBatch=new ArrayList<>(200),seriesBatch=new ArrayList<>(200);
+   int[] counts={0,0};java.net.HttpURLConnection connection=null;boolean promoted=false;
+   try{
+    connection=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=connection;
+    connection.setConnectTimeout(12000);connection.setReadTimeout(20000);connection.setUseCaches(false);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+    if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
+    try(BufferedReader reader=new BufferedReader(new InputStreamReader(connection.getInputStream(),"UTF-8"),32768)){
+     String line,title="",group="",kind=forced,language="other",poster="";boolean validHeader=false;long chars=0;int total=0;
+     while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null&&total<MAX_OPEN_VOD_PER_FEED){
+      chars+=line.length();if(line.length()>16384||chars>32L*1024L*1024L)throw new IOException("Lista VOD excede límites seguros");
+      line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();
+      if(line.equalsIgnoreCase("#EXTM3U")){validHeader=true;continue;}
+      if(line.startsWith("#EXTINF:")){
+       validHeader=true;title=M3uReader.title(line);if(title.isEmpty())title=M3uReader.attr(line,M3uReader.NAME);
+       String explicit=M3uReader.attr(line,M3uReader.TYPE).toLowerCase(Locale.ROOT);group=M3uReader.attr(line,M3uReader.GROUP);poster=M3uReader.attr(line,M3uReader.LOGO);
+       String groupKey=group.toLowerCase(Locale.ROOT);
+       kind=explicit.equals("movie")||explicit.equals("series")?explicit:groupKey.contains("series")||groupKey.contains("serie")||groupKey.contains("episod")||groupKey.contains("temporada")?"series":groupKey.contains("movie")||groupKey.contains("pel")||groupKey.contains("cine")||groupKey.contains("film")?"movie":forced;
+       String lang=M3uReader.attr(line,M3uReader.LANGUAGE).toLowerCase(Locale.ROOT);language=lang.contains("spanish")||lang.equals("es")||lang.contains("español")?"es":"other";
+      }else if(line.regionMatches(true,0,"https://",0,8)||line.regionMatches(true,0,"http://",0,7)){
+       if(title.isEmpty())title=fallbackStreamName(line,total+1);
+       if((kind.equals("movie")||kind.equals("series"))&&directMedia(line)&&!group.toLowerCase(Locale.ROOT).matches(".*(adult|xxx|porn).*")){
+        String clean=group.replaceFirst("(?i)^(movies?|series)\\s*:\\s*","").trim();String category=groupName(clean);if(category.equals("Otros"))category=kind.equals("series")?"Series":"Cine";
+        String artwork=M3uReader.resolve(connection.getURL().toString(),poster);
+        Channel item=new Channel(title,line,category,"Otros",kind,language,source+" · VOD gratuito","","","",artwork);
+        ArrayList<Channel> batch=kind.equals("series")?seriesBatch:movieBatch;int index=kind.equals("series")?1:0;
+        if(counts[index]<MAX_OPEN_VOD_TOTAL){batch.add(item);counts[index]++;total++;
+         if(batch.size()==200){String stage=kind.equals("series")?seriesStage:movieStage;if(!catalogDb().appendImportBatch(kind,"",stage,batch))throw new IOException("No se pudo guardar bloque VOD en SQLite");batch.clear();}
+        }
+       }
+       title="";poster="";
+      }
+     }
+     if(!validHeader)throw new IOException("La fuente VOD no devolvió una lista válida");
+    }
+    if(!movieBatch.isEmpty()&&!catalogDb().appendImportBatch("movie","",movieStage,movieBatch))throw new IOException("Error al guardar películas");
+    if(!seriesBatch.isEmpty()&&!catalogDb().appendImportBatch("series","",seriesStage,seriesBatch))throw new IOException("Error al guardar series");
+    movieBatch.clear();seriesBatch.clear();
+    if(counts[0]+counts[1]==0)throw new IOException("La fuente VOD no contiene registros válidos");
+    promoted=catalogDb().finishCatalogImports("",new String[]{"movie","series"},new String[]{movieStage,seriesStage},new String[]{movieTarget,seriesTarget});
+    if(!promoted)throw new IOException("No se pudo activar el catálogo VOD");
+    completedFeedKeys.add(feedKey);
+   }catch(Exception ignored){allFeedsSucceeded=false;if(!promoted)catalogDb().discardCatalogImport("",new String[]{"movie","series"},new String[]{movieStage,seriesStage});}
+   finally{movieBatch.clear();seriesBatch.clear();if(connection!=null)connection.disconnect();if(activeConnection==connection)activeConnection=null;}
+   feedIndex++;updateCatalogPreparation(76+(int)(12.0*feedIndex/Math.max(1,OPEN_VOD_FEEDS.length)),"Películas y series",source+" · "+feedIndex+" fuentes procesadas");
   }
-  final boolean allVodFeedsSucceeded=allFeedsSucceeded;final ArrayList<String> vodFeedKeys=new ArrayList<>(completedFeedKeys);
-  if(additions.isEmpty()){if(!vodFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:vodFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allVodFeedsSucceeded)stamp.putLong("open_vod_updated",System.currentTimeMillis());stamp.apply();}return;}
-  runOnUiThread(()->{if(closing||destroyed)return;HashSet<String> current=new HashSet<>();for(Channel c:vod)current.add(canonicalChannelUrl(c.url));for(Channel c:additions)if(current.add(canonicalChannelUrl(c.url))&&vod.size()<MAX_OPEN_VOD_TOTAL+5000)vod.add(c);boolean cacheSaved=false;try{org.json.JSONArray a=new org.json.JSONArray();int saved=0;for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;if(saved++>=MAX_OPEN_VOD_TOTAL)break;org.json.JSONObject o=new org.json.JSONObject();o.put("title",c.name);o.put("url",c.url);o.put("genre",c.category);o.put("kind",c.kind);o.put("language",c.language);o.put("source",c.description);o.put("poster",c.poster);a.put(o);}getPreferences(0).edit().putString("open_vod_catalog",a.toString()).apply();cacheSaved=true;}catch(Exception ignored){}if(cacheSaved){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:vodFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allVodFeedsSucceeded)stamp.putLong("open_vod_updated",System.currentTimeMillis());stamp.apply();}persistPublicCatalogSources();refreshCategories();render();});
+  if(!completedFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:completedFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allFeedsSucceeded&&completedFeedKeys.size()==OPEN_VOD_FEEDS.length)stamp.putLong("open_vod_updated",System.currentTimeMillis());stamp.apply();}
  }
  void readOpenVodCache(){try{String raw=getPreferences(0).getString("open_vod_catalog","[]");if(raw.length()>24000000)return;org.json.JSONArray a=new org.json.JSONArray(raw);HashSet<String> seen=new HashSet<>();for(Channel c:vod)seen.add(canonicalChannelUrl(c.url));for(int i=0;i<a.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=a.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind");if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","Cine"),"Otros",kind,o.optString("language","other"),o.optString("source","Catálogo gratuito"),"","","",o.optString("poster","")));}}catch(Exception ignored){}}
  void readFreeTvCache(){try{org.json.JSONArray a=new org.json.JSONArray(getPreferences(0).getString("free_tv_mx","[]"));for(int i=0;i<a.length()&&i<12000;i++){org.json.JSONObject o=a.getJSONObject(i);String g=o.optString("category");if(g.isEmpty())g=freeTvCategory(o.optString("id"));String u=o.optString("url"),n=o.optString("name");if(!n.isEmpty()&&directMedia(u))freeTvChannels.add(new Channel(n,u,g,"mx","live","es","Free-TV · Fuente adicional",""));}}catch(Exception ignored){}}
