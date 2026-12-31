@@ -82,10 +82,11 @@ public final class RadioPlaybackService extends MediaSessionService {
   super.onCreate();
   AudioAttributes audio=new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build();
   DefaultHttpDataSource.Factory http=new DefaultHttpDataSource.Factory()
-    .setUserAgent("MexicoTV/3.16")
-    .setConnectTimeoutMs(15000)
-    .setReadTimeoutMs(30000)
-    .setAllowCrossProtocolRedirects(true);
+    .setUserAgent("MexicoTV/4.0")
+    .setConnectTimeoutMs(12000)
+    .setReadTimeoutMs(25000)
+    .setAllowCrossProtocolRedirects(true)
+    .setDefaultRequestProperties(java.util.Collections.unmodifiableMap(new java.util.HashMap<String,String>(){{put("Accept","audio/*,application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,*/*");put("Icy-MetaData","1");}}));
   DefaultLoadControl loadControl=new DefaultLoadControl.Builder()
     .setBufferDurationsMs(8000,30000,1500,3000)
     .setPrioritizeTimeOverSizeThresholds(true)
@@ -309,8 +310,14 @@ public final class RadioPlaybackService extends MediaSessionService {
   MediaItem.Builder item=new MediaItem.Builder().setUri(url).setMediaMetadata(metadata);
   String path=android.net.Uri.parse(url).getPath();
   String lower=path==null?"":path.toLowerCase(Locale.ROOT);
-  if(hls||lower.endsWith(".m3u8"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
+  if(hls||lower.endsWith(".m3u8")||lower.endsWith(".m3u"))item.setMimeType(MimeTypes.APPLICATION_M3U8);
   else if(lower.endsWith(".mpd"))item.setMimeType(MimeTypes.APPLICATION_MPD);
+  else if(lower.endsWith(".mp3"))item.setMimeType("audio/mpeg");
+  else if(lower.endsWith(".aac")||lower.endsWith(".aacp"))item.setMimeType("audio/aac");
+  else if(lower.endsWith(".m4a"))item.setMimeType("audio/mp4");
+  else if(lower.endsWith(".ogg")||lower.endsWith(".opus"))item.setMimeType("audio/ogg");
+  else if(lower.endsWith(".flac"))item.setMimeType("audio/flac");
+  else if(lower.endsWith(".wav"))item.setMimeType("audio/wav");
   try{
    player.setMediaItem(item.build());
    player.prepare();
