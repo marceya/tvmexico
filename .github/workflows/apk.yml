@@ -145,7 +145,7 @@ jobs:
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
-          assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
+          assert "legacyLive.size()<70000" in main and "i<12000" in main and "i<6000" in main
           assert "versionCode 82" in gradle and "versionName '4.0.4'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
           print("México TV 4.0.4: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
