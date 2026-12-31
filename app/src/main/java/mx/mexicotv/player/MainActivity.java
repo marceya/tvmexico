@@ -770,12 +770,12 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   try{
    org.json.JSONArray live=new org.json.JSONArray(getPreferences(0).getString("xtream_free_live_catalog","[]"));
    HashSet<String> seen=new HashSet<>();for(Channel x:openLiveChannels)seen.add(canonicalChannelUrl(x.url));
-   for(int i=0;i<live.length()&&i<MAX_OPEN_LIVE_TOTAL;i++){org.json.JSONObject o=live.getJSONObject(i);String u=o.optString("url"),n=o.optString("name"),source=o.optString("description","Xtream · Catálogo gratuito");if(source.startsWith("SUPER LATINO")&&!freeSourceEnabled("super_latino_tv"))continue;if(n.isEmpty()||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;openLiveChannels.add(new Channel(n,u,o.optString("category","General"),o.optString("country","Otros"),"live",o.optString("language","other"),source,""));}
+   for(int i=0;i<live.length()&&i<MAX_OPEN_LIVE_TOTAL;i++){org.json.JSONObject o=live.getJSONObject(i);String u=o.optString("url"),n=o.optString("name"),source=o.optString("description","Xtream · Catálogo gratuito");if(source.startsWith("SUPER LATINO"))continue;if(n.isEmpty()||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;openLiveChannels.add(new Channel(n,u,o.optString("category","General"),o.optString("country","Otros"),"live",o.optString("language","other"),source,""));}
   }catch(Exception ignored){}
   try{
    org.json.JSONArray saved=new org.json.JSONArray(getPreferences(0).getString("xtream_free_vod_catalog","[]"));
    HashSet<String> seen=new HashSet<>();for(Channel x:vod)seen.add(canonicalChannelUrl(x.url));
-   for(int i=0;i<saved.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=saved.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind"),source=o.optString("source","Xtream · Catálogo gratuito");if(source.startsWith("SUPER LATINO")&&((kind.equals("movie")&&!freeSourceEnabled("super_latino_movies"))||(kind.equals("series")&&!freeSourceEnabled("super_latino_series"))))continue;if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","General"),"Otros",kind,o.optString("language","other"),source,"","","",o.optString("poster","")));}
+   for(int i=0;i<saved.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=saved.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind"),source=o.optString("source","Xtream · Catálogo gratuito");if(source.startsWith("SUPER LATINO"))continue;if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","General"),"Otros",kind,o.optString("language","other"),source,"","","",o.optString("poster","")));}
   }catch(Exception ignored){}
  }
  void loadCuautlaRadio(){
@@ -1013,8 +1013,8 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
    void persistPublicCatalogSources(){
    if(closing||destroyed)return;
    final ArrayList<Channel> liveSnapshot=new ArrayList<>(),vodSnapshot=new ArrayList<>();
-   for(Channel c:openLiveChannels)if(c!=null&&c.description!=null&&c.description.contains("Catálogo gratuito"))liveSnapshot.add(c);
-   for(Channel c:vod)if(c!=null&&c.description!=null&&(c.description.contains("Catálogo gratuito")||c.description.contains("VOD gratuito")))vodSnapshot.add(c);
+   for(Channel c:openLiveChannels)if(c!=null&&c.description!=null&&c.description.contains("Catálogo gratuito")&&!c.description.startsWith("SUPER LATINO"))liveSnapshot.add(c);
+   for(Channel c:vod)if(c!=null&&c.description!=null&&!c.description.startsWith("SUPER LATINO")&&(c.description.contains("Catálogo gratuito")||c.description.contains("VOD gratuito")))vodSnapshot.add(c);
    try{privateDisk.execute(()->{try{
     HashMap<String,ArrayList<Channel>> liveBySource=new HashMap<>(),movieBySource=new HashMap<>(),seriesBySource=new HashMap<>();
     for(Channel c:liveSnapshot)liveBySource.computeIfAbsent(c.description,k->new ArrayList<>()).add(c);
