@@ -976,7 +976,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
     try(BufferedReader reader=new BufferedReader(new InputStreamReader(connection.getInputStream(),"UTF-8"),32768)){
      String line,title="",group="",kind=forced,language="other",poster="";boolean validHeader=false;long chars=0;int total=0;
-     while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null&&total<MAX_OPEN_VOD_PER_FEED){
+     while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null){
       chars+=line.length();if(line.length()>16384||chars>32L*1024L*1024L)throw new IOException("Lista VOD excede límites seguros");
       line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();
       if(line.equalsIgnoreCase("#EXTM3U")){validHeader=true;continue;}
@@ -993,7 +993,8 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
         String artwork=M3uReader.resolve(connection.getURL().toString(),poster);
         Channel item=new Channel(title,line,category,"Otros",kind,language,source+" · VOD gratuito","","","",artwork);
         ArrayList<Channel> batch=kind.equals("series")?seriesBatch:movieBatch;int index=kind.equals("series")?1:0;
-        if(counts[index]<MAX_OPEN_VOD_TOTAL){batch.add(item);counts[index]++;total++;
+        if(counts[index]>=MAX_OPEN_VOD_TOTAL||total>=MAX_OPEN_VOD_PER_FEED)throw new IOException("La fuente VOD supera los límites seguros; se conserva la versión anterior");
+        batch.add(item);counts[index]++;total++;
          if(batch.size()==200){String stage=kind.equals("series")?seriesStage:movieStage;if(!catalogDb().appendImportBatch(kind,"",stage,batch))throw new IOException("No se pudo guardar bloque VOD en SQLite");batch.clear();}
         }
        }
