@@ -458,7 +458,7 @@ String groupName(String raw){
   if(xtActive!=null&&!force){refreshXtream(false);return;}
   if(loading){if(force)pendingCatalogRefresh=true;return;}
   forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
-  boolean firstPreparation=false;try{firstPreparation=catalogDb().countAllCatalogItems()==0;}catch(RuntimeException ignored){}if(firstPreparation)showCatalogPreparation();
+  boolean firstPreparation=!"1".equals(catalogDb().getSetting("free_catalog_ready","0"));if(firstPreparation)showCatalogPreparation();
   try{catalogTask=loader.submit(()->{
    boolean complete=false;String failure="";
    try{
@@ -478,7 +478,7 @@ String groupName(String raw){
    catch(RuntimeException e){failure=e.getClass().getSimpleName();}
    finally{forceCatalogRefresh=false;}
    final boolean done=complete;final String error=failure;
-   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){persistVodCatalog();saveLiveCache(()->{if(closing||destroyed)return;if(done&&foreground)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();HashSet<String> uniqueTv=new HashSet<>();for(Channel c:channels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)uniqueTv.add(canonicalChannelUrl(c.url));String summary=(done?"Actualización terminada":"Actualización parcial")+" · TV "+uniqueTv.size()+" · Radio "+radioChannels.size()+" · VOD "+vod.size();updateInfo.setText(summary+" · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();finishCatalogPreparation(done);refreshCategories();render();refreshHome();if(pendingCatalogRefresh){pendingCatalogRefresh=false;catalogHandler.post(()->refreshCatalog(true));}});}});
+   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){persistVodCatalog();saveLiveCache(()->{if(closing||destroyed)return;if(done&&foreground)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();HashSet<String> uniqueTv=new HashSet<>();for(Channel c:channels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)uniqueTv.add(canonicalChannelUrl(c.url));String summary=(done?"Actualización terminada":"Actualización parcial")+" · TV "+uniqueTv.size()+" · Radio "+radioChannels.size()+" · VOD "+vod.size();updateInfo.setText(summary+" · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();boolean catalogReady=catalogDb().countKind("live")>0&&(catalogDb().countKind("movie")>0||catalogDb().countKind("series")>0);if(catalogReady)catalogDb().putSetting("free_catalog_ready","1");finishCatalogPreparation(catalogReady);refreshCategories();render();refreshHome();if(pendingCatalogRefresh){pendingCatalogRefresh=false;catalogHandler.post(()->refreshCatalog(true));}});}});
   });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;finishCatalogPreparation(false);}
  }
  static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=70000,MAX_OPEN_VOD_TOTAL=35000,MAX_OPEN_VOD_PER_FEED=35000;
@@ -818,15 +818,47 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   }catch(Exception ignored){}
  }
  void loadMexicoRadioCatalog(){
-  long last=getPreferences(0).getLong("mexico_radio_updated",0L);boolean stateSchema=getPreferences(0).getBoolean("mexico_radio_state_schema",false);if(!forceRadioCatalogRefresh&&stateSchema&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
-  ArrayList<Channel> found=new ArrayList<>();java.net.HttpURLConnection conn=null;
-  try{String source="https://raw.githubusercontent.com/marceya/tvmexico/work/radio-national-verification-20261230/radio-mexico.m3u";conn=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeRadioConnection=conn;conn.setConnectTimeout(10000);conn.setReadTimeout(18000);conn.setUseCaches(false);conn.setRequestProperty("User-Agent","MexicoTV-Premium/4.0");try(BufferedReader r=new BufferedReader(new InputStreamReader(conn.getInputStream(),"UTF-8"))){String line,title="",group="",countryName="",stateName="",cityName="";int count=0;while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&count<6000){line=line.trim();if(line.startsWith("#EXTINF:")){int comma=line.lastIndexOf(',');title=comma>=0?line.substring(comma+1).trim():playlistMeta(line,"tvg-name");group=playlistMeta(line,"group-title");countryName=playlistMeta(line,"tvg-country");stateName=playlistMeta(line,"tvg-state");cityName=playlistMeta(line,"tvg-city");}else if(!title.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){android.net.Uri uri=android.net.Uri.parse(line);if(uri.getHost()!=null&&uri.getUserInfo()==null){String[] groupParts=group.split("\\|",-1);String genre=groupParts.length>0?groupParts[0].trim():group.trim();if(genre.isEmpty())genre="Música Variada";if(stateName.trim().isEmpty()&&groupParts.length>2)stateName=groupParts[2].trim();if(stateName.trim().isEmpty()&&!cityName.trim().isEmpty()){String[] loc=cityName.split("\\s*,\\s*");if(loc.length>1){stateName=loc[loc.length-1].trim();cityName=String.join(", ",Arrays.copyOf(loc,loc.length-1));}}if(cityName.trim().isEmpty()&&groupParts.length>3)cityName=groupParts[3].trim();String code=radioCountryCode(countryName);if(countryName.trim().isEmpty()&&genre.equals("Regional Mexicano"))code="mx";String lang=(code.equals("mx")||genre.equals("Cumbia")||genre.equals("Regional Mexicano"))?"es":"other";found.add(new Channel(title,line,genre,code,"radio",lang,"México TV · Catálogo gratuito de radio verificado","",stateName,cityName,""));count++;}title="";}}}
-  }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();if(activeRadioConnection==conn)activeRadioConnection=null;}
-  if(found.isEmpty())return;runOnUiThread(()->{if(closing||destroyed)return;LinkedHashMap<String,Channel> merged=new LinkedHashMap<>();for(Channel x:radioChannels)merged.putIfAbsent(canonicalChannelUrl(x.url),x);for(Channel x:found){String key=canonicalChannelUrl(x.url);Channel previous=merged.get(key);if(previous==null||!previous.description.startsWith("México TV · Catálogo gratuito de radio verificado")||(previous.state.isEmpty()&&!x.state.isEmpty())||(previous.city.isEmpty()&&!x.city.isEmpty()))merged.put(key,x);}radioChannels.clear();radioChannels.addAll(merged.values());try{org.json.JSONArray a=new org.json.JSONArray();for(Channel x:found){org.json.JSONObject o=new org.json.JSONObject();o.put("name",x.name);o.put("url",x.url);o.put("category",x.category);o.put("country",x.country);o.put("language",x.language);o.put("state",x.state);o.put("city",x.city);a.put(o);}getPreferences(0).edit().putString("mexico_radio_catalog",a.toString()).putLong("mexico_radio_updated",System.currentTimeMillis()).putBoolean("mexico_radio_state_schema",true).apply();}catch(Exception ignored){}if(section.equals("Radio")||section.equals("Favoritos")){refreshCategories();render();}refreshHome();});
+  long last=getPreferences(0).getLong("mexico_radio_updated",0L);boolean stateSchema=getPreferences(0).getBoolean("mexico_radio_state_schema",false);
+  if(!forceRadioCatalogRefresh&&stateSchema&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  final String target="México · Radio nacional verificada",stage=target+"#stage:"+java.util.UUID.randomUUID();
+  ArrayList<Channel> batch=new ArrayList<>(250);java.net.HttpURLConnection conn=null;boolean promoted=false;int saved=0;
+  try{
+   String source="https://raw.githubusercontent.com/marceya/tvmexico/work/radio-national-verification-20261230/radio-mexico.m3u";
+   conn=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeRadioConnection=conn;conn.setConnectTimeout(10000);conn.setReadTimeout(18000);conn.setUseCaches(false);conn.setRequestProperty("User-Agent","MexicoTV-Premium/4.0");
+   if(conn.getResponseCode()<200||conn.getResponseCode()>=300)throw new IOException("HTTP "+conn.getResponseCode());
+   try(BufferedReader r=new BufferedReader(new InputStreamReader(conn.getInputStream(),"UTF-8"),32768)){
+    String line,title="",group="",countryName="",stateName="",cityName="";boolean valid=false;long chars=0;
+    while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&saved<6000){
+     chars+=line.length();if(line.length()>16384||chars>12L*1024L*1024L)throw new IOException("Radio M3U excede límites seguros");
+     line=line.trim();if(line.equalsIgnoreCase("#EXTM3U")){valid=true;continue;}
+     if(line.startsWith("#EXTINF:")){valid=true;int comma=line.lastIndexOf(',');title=comma>=0?line.substring(comma+1).trim():playlistMeta(line,"tvg-name");group=playlistMeta(line,"group-title");countryName=playlistMeta(line,"tvg-country");stateName=playlistMeta(line,"tvg-state");cityName=playlistMeta(line,"tvg-city");}
+     else if(!title.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){
+      android.net.Uri uri=android.net.Uri.parse(line);
+      if(uri.getHost()!=null&&uri.getUserInfo()==null){
+       String[] groupParts=group.split("\\|",-1);String genre=groupParts.length>0?groupParts[0].trim():group.trim();if(genre.isEmpty())genre="Música Variada";
+       String state=stateName,city=cityName;if(state.trim().isEmpty()&&groupParts.length>2)state=groupParts[2].trim();
+       if(state.trim().isEmpty()&&!city.trim().isEmpty()){String[] loc=city.split("\\s*,\\s*");if(loc.length>1){state=loc[loc.length-1].trim();city=String.join(", ",Arrays.copyOf(loc,loc.length-1));}}
+       if(city.trim().isEmpty()&&groupParts.length>3)city=groupParts[3].trim();
+       String code=radioCountryCode(countryName);if(countryName.trim().isEmpty()&&genre.equals("Regional Mexicano"))code="mx";
+       String lang=(code.equals("mx")||genre.equals("Cumbia")||genre.equals("Regional Mexicano"))?"es":"other";
+       batch.add(new Channel(title,line,genre,code,"radio",lang,"México TV · Catálogo gratuito de radio verificado","",state,city,""));saved++;
+       if(batch.size()==250){if(!catalogDb().appendImportBatch("radio","",stage,batch))throw new IOException("No se pudo guardar el bloque de radio");batch.clear();}
+      }
+      title="";group="";countryName="";stateName="";cityName="";
+     }
+    }
+    if(!valid)throw new IOException("La lista de radio no es válida");
+   }
+   if(!batch.isEmpty()&&!catalogDb().appendImportBatch("radio","",stage,batch))throw new IOException("No se pudo guardar el último bloque de radio");
+   if(saved==0)throw new IOException("La fuente no contiene estaciones válidas");
+   promoted=catalogDb().finishCatalogImports("",new String[]{"radio"},new String[]{stage},new String[]{target});
+   if(!promoted)throw new IOException("No se pudo activar la radio verificada");
+   getPreferences(0).edit().remove("mexico_radio_catalog").putLong("mexico_radio_updated",System.currentTimeMillis()).putBoolean("mexico_radio_state_schema",true).apply();
+   updateCatalogPreparation(89,"Radio de México",saved+" estaciones guardadas en SQLite por bloques");
+   runOnUiThread(()->{if(closing||destroyed)return;refreshCategories();render();refreshHome();});
+  }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",new String[]{"radio"},new String[]{stage});}
+  finally{batch.clear();if(conn!=null)conn.disconnect();if(activeRadioConnection==conn)activeRadioConnection=null;}
  }
-
- static final String XTREAM_FREE_M3U="http://superxlatino.com:8880/get.php?username=NJY6473&password=4gusfBUZnXcG&type=m3u_plus";
- static final int MAX_SUPER_LATINO_ENTRIES=16000,MAX_SUPER_LATINO_LIVE=10000,MAX_SUPER_LATINO_VOD=6000;
  void loadXtreamFreeCatalog(){
   final boolean tvEnabled=freeSourceEnabled("super_latino_tv"),moviesEnabled=freeSourceEnabled("super_latino_movies"),seriesEnabled=freeSourceEnabled("super_latino_series");
   if(!tvEnabled&&!moviesEnabled&&!seriesEnabled)return;
