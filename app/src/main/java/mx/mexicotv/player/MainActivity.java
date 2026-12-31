@@ -135,7 +135,31 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  String favoriteIdentity(Channel c){try{String raw=c.kind+"|"+c.name.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+"," ")+"|"+c.description.trim().toLowerCase(Locale.ROOT);byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));StringBuilder out=new StringBuilder("fav:v1:");for(byte b:digest)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}catch(Exception e){return "fav:v1:"+c.kind+":"+c.name.trim().toLowerCase(Locale.ROOT);}}
  boolean isFavorite(Channel c){return c!=null&&(favorites.contains(c.url)||favorites.contains(favoriteIdentity(c)));}
  void persistFavorites(){getPreferences(0).edit().putStringSet("favorites",new HashSet<>(favorites)).apply();try{for(String key:favorites){boolean identity=key!=null&&key.startsWith("fav:v1:");catalogDb().setFavorite(key,identity?"":key,"",true);}}catch(RuntimeException ignored){}}
- void syncPreferencesToSqlite(){try{android.content.SharedPreferences prefs=getPreferences(0);for(java.util.Map.Entry<String,?> e:prefs.getAll().entrySet()){Object v=e.getValue();if(v instanceof String||v instanceof Boolean||v instanceof Integer||v instanceof Long||v instanceof Float)catalogDb().putSetting("pref:"+e.getKey(),String.valueOf(v));}if(!sqlitePreferencesListenerRegistered){sqlitePreferencesListener=(shared,key)->{try{Object v=shared.getAll().get(key);if(v instanceof String||v instanceof Boolean||v instanceof Integer||v instanceof Long||v instanceof Float)catalogDb().putSetting("pref:"+key,String.valueOf(v));}catch(RuntimeException ignored){}};prefs.registerOnSharedPreferenceChangeListener(sqlitePreferencesListener);sqlitePreferencesListenerRegistered=true;}}catch(RuntimeException ignored){}}
+ void syncPreferencesToSqlite(){
+  try{
+   android.content.SharedPreferences prefs=getPreferences(0);CatalogDatabase db=catalogDb();
+   boolean migrated="1".equals(db.getSetting("settings_migrated","0"));
+   if(migrated){
+    java.util.Map<String,String> stored=db.readSettings("pref:");android.content.SharedPreferences.Editor restore=prefs.edit();
+    for(java.util.Map.Entry<String,String> entry:stored.entrySet()){
+     String key=entry.getKey().substring(5),value=entry.getValue();Object old=prefs.getAll().get(key);
+     if(old instanceof Boolean)restore.putBoolean(key,Boolean.parseBoolean(value));
+     else if(old instanceof Integer)try{restore.putInt(key,Integer.parseInt(value));}catch(NumberFormatException ignored){}
+     else if(old instanceof Long)try{restore.putLong(key,Long.parseLong(value));}catch(NumberFormatException ignored){}
+     else if(old instanceof Float)try{restore.putFloat(key,Float.parseFloat(value));}catch(NumberFormatException ignored){}
+     else restore.putString(key,value);
+    }
+    restore.commit();
+   }else{
+    for(java.util.Map.Entry<String,?> e:prefs.getAll().entrySet()){Object v=e.getValue();if(v instanceof String||v instanceof Boolean||v instanceof Integer||v instanceof Long||v instanceof Float)db.putSetting("pref:"+e.getKey(),String.valueOf(v));}
+    db.putSetting("settings_migrated","1");
+   }
+   if(!sqlitePreferencesListenerRegistered){
+    sqlitePreferencesListener=(shared,key)->{try{Object v=shared.getAll().get(key);if(v instanceof String||v instanceof Boolean||v instanceof Integer||v instanceof Long||v instanceof Float)catalogDb().putSetting("pref:"+key,String.valueOf(v));}catch(RuntimeException ignored){}};
+    prefs.registerOnSharedPreferenceChangeListener(sqlitePreferencesListener);sqlitePreferencesListenerRegistered=true;
+   }
+  }catch(RuntimeException ignored){}
+ }
  void upgradeFavoriteKeys(Collection<Channel> items){boolean changed=false;for(Channel c:items)if(c!=null&&favorites.contains(c.url))changed|=favorites.add(favoriteIdentity(c));if(changed)persistFavorites();}
  String favoriteLabel(Channel c){return isFavorite(c)?"Quitar de favoritos":"Agregar a favoritos";}
  void toggleFavorite(Channel c){if(c==null){Toast.makeText(this,"Selecciona un contenido primero",Toast.LENGTH_SHORT).show();return;}String identity=favoriteIdentity(c);boolean added=!isFavorite(c);if(added){favorites.add(c.url);favorites.add(identity);}else{favorites.remove(c.url);favorites.remove(identity);try{catalogDb().setFavorite(identity,c.url,c.kind,false);}catch(RuntimeException ignored){}}persistFavorites();View star=rows==null?null:rows.findViewWithTag("item:star:"+c.url);if(star instanceof Button)((Button)star).setText(added?"★":"☆");Toast.makeText(this,added?"Guardado en favoritos":"Eliminado de favoritos",Toast.LENGTH_SHORT).show();refreshSelected();render();}
