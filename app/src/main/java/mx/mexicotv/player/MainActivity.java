@@ -641,11 +641,45 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   "https://iptv-org.github.io/iptv/categories/series.m3u|series|IPTV-org|series_iptvorg"
  };
 
+ interface CatalogEntryMapper { Channel map(Entry entry,int index); }
+ int streamPublicM3uToSqlite(String url,String targetSource,int maxEntries,int connectTimeoutMs,int readTimeoutMs,CatalogEntryMapper mapper)throws Exception{
+  final String token=java.util.UUID.randomUUID().toString(),stage=targetSource+"#stage:"+token;
+  final ArrayList<Channel> batch=new ArrayList<>(250);int accepted=0;boolean promoted=false;java.net.HttpURLConnection connection=null;
+  try{
+   connection=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=connection;
+   connection.setConnectTimeout(connectTimeoutMs);connection.setReadTimeout(readTimeoutMs);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+   if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
+   try(BufferedReader reader=new BufferedReader(new InputStreamReader(connection.getInputStream(),"UTF-8"),32768)){
+    String line,name="",id="",group="";boolean valid=false;long chars=0;
+    while(!closing&&!Thread.currentThread().isInterrupted()&&(line=reader.readLine())!=null&&accepted<Math.max(1,Math.min(70000,maxEntries))){
+     chars+=line.length();if(line.length()>16384||chars>32L*1024L*1024L)throw new IOException("Lista M3U excede límites seguros");
+     line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();
+     if(line.equalsIgnoreCase("#EXTM3U")){valid=true;continue;}
+     if(line.startsWith("#EXTINF:")){valid=true;name=M3uReader.title(line);if(name.isEmpty())name=M3uReader.attr(line,M3uReader.NAME);id=M3uReader.attr(line,M3uReader.ID).split("@",2)[0];group=M3uReader.attr(line,M3uReader.GROUP);}
+     else if(line.regionMatches(true,0,"https://",0,8)||line.regionMatches(true,0,"http://",0,7)){
+      String lower=group.toLowerCase(Locale.ROOT);String label=name.isEmpty()?fallbackStreamName(line,accepted+1):name;
+      if(!lower.contains("adult")&&!lower.contains("xxx")&&directMedia(line)){
+       Channel item=mapper.map(new Entry(id,label,line,group),accepted);
+       if(item!=null&&item.name!=null&&!item.name.trim().isEmpty()&&directMedia(item.url)){
+        batch.add(item);accepted++;
+        if(batch.size()==250){if(!catalogDb().appendImportBatch("live","",stage,batch))throw new IOException("No se pudo guardar un bloque SQLite");batch.clear();}
+       }
+      }
+      name="";id="";group="";
+     }
+    }
+    if(!valid)throw new IOException("Lista M3U inválida");
+   }
+   if(!batch.isEmpty()){if(!catalogDb().appendImportBatch("live","",stage,batch))throw new IOException("No se pudo guardar el último bloque SQLite");batch.clear();}
+   if(accepted==0)throw new IOException("La fuente no contiene señales válidas");
+   promoted=catalogDb().finishCatalogImports("",new String[]{"live"},new String[]{stage},new String[]{targetSource});
+   if(!promoted)throw new IOException("No se pudo activar el catálogo verificado");
+   return accepted;
+  }catch(Exception error){if(!promoted)catalogDb().discardCatalogImport("",new String[]{"live"},new String[]{stage});throw error;}
+  finally{if(connection!=null)connection.disconnect();if(activeConnection==connection)activeConnection=null;batch.clear();}
+ }
  void loadOpenLiveCatalog(){
-  long now=System.currentTimeMillis();
-  // Una fuente caída no debe impedir reintentar las demás durante seis horas.
-  ArrayList<Channel> additions=new ArrayList<>();HashSet<String> seen=new HashSet<>();ArrayList<String> completedFeedKeys=new ArrayList<>();boolean allFeedsSucceeded=true;
-  // El merge final en UI elimina duplicados contra el resto de catálogos sin leer listas mutables desde este hilo.
+  long now=System.currentTimeMillis();boolean allFeedsSucceeded=true;ArrayList<String> completedFeedKeys=new ArrayList<>();
   String[][] feeds={
    {NEXONIC_VERIFIED,"Nexonic IPTV","other","","","tv_nexonic"},
    {LEGALFREE_LIVE,"LegalFree IPTV","other","","","tv_legalfree"},
@@ -659,18 +693,24 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    {"https://www.tdtchannels.com/lists/tv.m3u8","TDTChannels · TV M3U8","es","","","tv_tdt"},
    {"https://www.tdtchannels.com/lists/tv_mpd.m3u8","TDTChannels · TV M3U8 + MPD","es","","","tv_tdt_mpd"}
   };
-  for(String[] feed:feeds){
-   if(closing||Thread.currentThread().isInterrupted())break;
-   if(additions.size()>=MAX_OPEN_LIVE_TOTAL){allFeedsSucceeded=false;break;}
+  for(int feedIndex=0;feedIndex<feeds.length;feedIndex++){
+   String[] feed=feeds[feedIndex];if(closing||Thread.currentThread().isInterrupted())break;
    String feedKey="open_live_feed_updated_"+feed[5];long feedLast=getPreferences(0).getLong(feedKey,0L);
    if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L)continue;
-   try{ArrayList<Entry> entries=readPlaylist(feed[0],MAX_OPEN_LIVE_PER_FEED);completedFeedKeys.add(feedKey);for(Entry e:entries){if(additions.size()>=MAX_OPEN_LIVE_TOTAL)break;String key=canonicalChannelUrl(e.url);if(!seen.add(key))continue;String co=feed[3].isEmpty()?originCode(e.id):feed[3];String group=feed[4].isEmpty()?groupName(e.group):feed[4];if(group.equals("Otros")||group.equals("General"))group=groupName(e.name);if(group.equals("Otros"))group="General";if(!feed[4].isEmpty())group=feed[4];String lang=co.equals("mx")?"es":feed[2];additions.add(new Channel(e.name,e.url,group,co,"live",lang,feed[1]+" · Catálogo gratuito",""));}}catch(Exception ignored){allFeedsSucceeded=false;}
+   final String target=feed[1]+" · Catálogo gratuito";
+   try{
+    int saved=streamPublicM3uToSqlite(feed[0],target,MAX_OPEN_LIVE_PER_FEED,12000,20000,(entry,index)->{
+     String co=feed[3].isEmpty()?originCode(entry.id):feed[3];String group=feed[4].isEmpty()?groupName(entry.group):feed[4];
+     if(group.equals("Otros")||group.equals("General"))group=groupName(entry.name);if(group.equals("Otros"))group="General";if(!feed[4].isEmpty())group=feed[4];
+     String lang=co.equals("mx")?"es":feed[2];
+     return new Channel(entry.name,entry.url,group,co,"live",lang,target,"");
+    });
+    if(saved>0)completedFeedKeys.add(feedKey);
+   }catch(Exception ignored){allFeedsSucceeded=false;}
+   updateCatalogPreparation(40+((feedIndex+1)*22/feeds.length),"Televisión gratuita",feed[1]+" · "+(feedIndex+1)+" de "+feeds.length+" fuentes revisadas");
   }
-  final boolean allLiveFeedsSucceeded=allFeedsSucceeded;final ArrayList<String> liveFeedKeys=new ArrayList<>(completedFeedKeys);
-  if(additions.isEmpty()){if(!liveFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:liveFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allLiveFeedsSucceeded)stamp.putLong("open_live_updated",System.currentTimeMillis()).putInt("open_live_schema",3);stamp.apply();}return;}
-  runOnUiThread(()->{if(closing||destroyed)return;HashSet<String> current=new HashSet<>();for(Channel c:openLiveChannels)current.add(canonicalChannelUrl(c.url));for(Channel c:additions)if(current.add(canonicalChannelUrl(c.url))&&openLiveChannels.size()<MAX_OPEN_LIVE_TOTAL)openLiveChannels.add(c);boolean cacheSaved=false;try{org.json.JSONArray a=new org.json.JSONArray();for(Channel c:openLiveChannels){org.json.JSONObject o=new org.json.JSONObject();o.put("name",c.name);o.put("url",c.url);o.put("category",c.category);o.put("country",c.country);o.put("language",c.language);o.put("description",c.description);a.put(o);}getPreferences(0).edit().putString("open_live_catalog",a.toString()).apply();cacheSaved=true;}catch(Exception ignored){}if(cacheSaved){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:liveFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allLiveFeedsSucceeded)stamp.putLong("open_live_updated",System.currentTimeMillis()).putInt("open_live_schema",3);stamp.apply();}persistPublicCatalogSources();render();});
+  if(!completedFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:completedFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allFeedsSucceeded&&completedFeedKeys.size()==feeds.length)stamp.putLong("open_live_updated",System.currentTimeMillis()).putInt("open_live_schema",4);stamp.apply();}
  }
-
  void readOpenLiveCache(){try{String raw=getPreferences(0).getString("open_live_catalog","[]");if(raw.length()>24000000)return;org.json.JSONArray a=new org.json.JSONArray(raw);HashSet<String> seen=new HashSet<>();for(Channel c:openLiveChannels)seen.add(canonicalChannelUrl(c.url));for(int i=0;i<a.length()&&i<MAX_OPEN_LIVE_TOTAL;i++){org.json.JSONObject o=a.getJSONObject(i);String u=o.optString("url"),n=o.optString("name"),source=o.optString("description","Catálogo gratuito");if(n.isEmpty()||source.contains("IPTV-org · Películas")||source.contains("IPTV-org · Series")||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;openLiveChannels.add(new Channel(n,u,o.optString("category","General"),o.optString("country","Otros"),"live",o.optString("language","other"),source,""));}}catch(Exception ignored){}}
  String playlistMeta(String line,String key){java.util.regex.Matcher x=java.util.regex.Pattern.compile("(?:^|\\s)"+java.util.regex.Pattern.quote(key)+"\\s*=\\s*\"([^\"]*)\"",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);return x.find()?x.group(1):"";}
  void loadOpenRadioCatalog(){
