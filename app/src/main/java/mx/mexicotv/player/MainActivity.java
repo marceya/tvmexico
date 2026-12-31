@@ -696,7 +696,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     String category="SUPER LATINO / "+originalGroup;
     String poster=M3uReader.resolve(response.finalUrl,logo);
     String channelCountry=inferPlaylistCountry(g,channelName,"");
-    String channelLanguage=inferPlaylistLanguage(g,channelName,"",channelCountry);
+    String channelLanguage=inferPlaylistLanguage("SUPER LATINO "+g,channelName,"",channelCountry);
     Channel item=new Channel(channelName,url,category,channelCountry,kind,channelLanguage,"SUPER LATINO · Catálogo gratuito","", "", "",poster);
     if(kind.equals("live")){if(counts[0]>=MAX_OPEN_LIVE_TOTAL){truncated[0]=true;return;}liveBatch.add(item);counts[0]++;}
     else{if(counts[1]>=MAX_OPEN_VOD_TOTAL){truncated[0]=true;return;}vodBatch.add(item);counts[1]++;}
@@ -810,7 +810,6 @@ void loadUserMexicoCatalog(){
   try(BufferedReader in=new BufferedReader(new InputStreamReader(getAssets().open("paste.txt"),"UTF-8"))){
    String line,name="",group="",logo="",explicitCountry="",explicitLanguage="",type="";
    HashSet<String> seen=new HashSet<>();
-   for(Channel c:openLiveChannels)seen.add(canonicalChannelUrl(c.url));for(Channel c:vod)seen.add(canonicalChannelUrl(c.url));
    while((line=in.readLine())!=null){
     line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();
     if(line.regionMatches(true,0,"#EXTINF:",0,8)){
