@@ -231,7 +231,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (spanishOnly) where.append(" AND (language='es' OR language LIKE 'es-%' OR language='sub-es')");
         if (otherLanguages) where.append(" AND NOT (language='es' OR language LIKE 'es-%' OR language='sub-es')");
         if (favoritesOnly) where.append(" AND EXISTS (SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)");
-        String sql = "SELECT name,url,category,country,kind,language,description,subtitle,state,city,poster FROM catalog_items WHERE " + where + " ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?";
+        String sql = "SELECT name,url,category,country,kind,language,description,subtitle,state,city,poster FROM catalog_items WHERE " + where + " GROUP BY url ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?";
         args.add(Integer.toString(limit)); args.add(Integer.toString(offset));
         try (Cursor c = getReadableDatabase().rawQuery(sql, args.toArray(new String[0]))) {
             while (c.moveToNext()) result.add(new MainActivity.Channel(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getString(8),c.getString(9),c.getString(10)));
