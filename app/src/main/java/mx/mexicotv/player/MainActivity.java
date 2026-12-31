@@ -563,36 +563,47 @@ String groupName(String raw){
  boolean loadIptvOrgMexico(){
   long last=getPreferences(0).getLong("iptv_org_mx_updated",0L);if(!forceCatalogRefresh&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return true;
   try{
-   ArrayList<Entry> entries=readPlaylist("https://iptv-org.github.io/iptv/countries/mx.m3u",12000);
-   if(entries.isEmpty())return false;
    HashMap<String,String> meta=categoryMetadata();
-   ArrayList<Channel> additions=new ArrayList<>();
-   HashSet<String> seen=new HashSet<>();
-   // El merge de publishLive deduplica con el catálogo visible en el hilo principal.
-   for(Entry e:entries){
-    if("!".equals(meta.get(e.id))||!directMedia(e.url))continue;
-    String key=canonicalChannelUrl(e.url);
-    if(!seen.add(key))continue;
-    String group=channelGroup(e,meta);
-    if(group.equals("Otros"))group=groupName(e.group);
-    if(group.equals("Otros"))group="General";
-    additions.add(new Channel(e.name,e.url,group,"mx","live","es","IPTV-org México · Fuente gratuita",""));
-   }
-   if(additions.isEmpty()){runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});});return true;}
-   publishLive(additions,"IPTV-org México · catálogo actualizado",false,Collections.singleton("mx"));
-   runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(!closing&&!destroyed)getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();});});
+   int saved=streamPublicM3uToSqlite("https://iptv-org.github.io/iptv/countries/mx.m3u","IPTV-org México · Fuente gratuita · Catálogo gratuito",12000,12000,30000,(e,index)->{
+    if("!".equals(meta.get(e.id)))return null;
+    String group=channelGroup(e,meta);if(group.equals("Otros"))group=groupName(e.group);if(group.equals("Otros"))group="General";
+    return new Channel(e.name,e.url,group,"mx","live","es","IPTV-org México · Fuente gratuita · Catálogo gratuito","");
+   });
+   if(saved<=0)return false;
+   getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();
+   updateCatalogPreparation(18,"Canales de México",saved+" señales guardadas directamente en SQLite");
    return true;
   }catch(Exception ignored){return false;}
  }
  boolean loadInternational(){
-  ArrayList<Channel> spanish=new ArrayList<>();HashSet<String> urls=new HashSet<>();HashMap<String,String> meta=categoryMetadata();ArrayList<String> completedCountryKeys=new ArrayList<>();long countryNow=System.currentTimeMillis();boolean spanishComplete=true;
-  try{for(Entry e:readPlaylist("https://iptv-org.github.io/iptv/languages/spa.m3u")){if("!".equals(meta.get(e.id)))continue;urls.add(e.url);String co=originCode(e.id);spanish.add(new Channel(e.name,e.url,channelGroup(e,meta),co,"live","es","",""));}if(spanish.isEmpty())throw new IOException("Lista vacía");
-   publishLive(spanish,"Lista en español cargada",true,Collections.emptySet());
-  }catch(Exception e){spanishComplete=false;runOnUiThread(()->{if(!closing)updateInfo.setText("Lista española no disponible; se continúa con los catálogos por país.");});}
-  ArrayList<Channel> batch=new ArrayList<>();HashSet<String> updated=new HashSet<>();int n=0;boolean complete=spanishComplete;String spanishCountryCodes=" mx ar bo cl co cr cu do ec sv es gt hn ni pa py pe pr uy ve gq ";
-  ArrayList<String> prioritized=new ArrayList<>(Arrays.asList(countryCodes));prioritized.remove("mx");prioritized.add(0,"mx");for(String co:prioritized){if(closing)return false;if(!foreground){complete=false;break;}if(co.length()!=2)continue;String countryKey="iptv_country_updated_"+co;long countryLast=getPreferences(0).getLong(countryKey,0L);if(!forceCatalogRefresh&&countryLast>0&&countryNow-countryLast<24L*60L*60L*1000L)continue;try{ArrayList<Entry> entries=readPlaylist("https://iptv-org.github.io/iptv/countries/"+co+".m3u",12000,4000,6000);if(entries.isEmpty()){complete=false;continue;}for(Entry e:entries){if("!".equals(meta.get(e.id)))continue;batch.add(new Channel(e.name,e.url,channelGroup(e,meta),co,"live",urls.contains(e.url)||spanishCountryCodes.contains(" "+co+" ")?"es":"other","",""));}for(Channel item:spanish)if(item.country.equals(co))batch.add(item);updated.add(co);completedCountryKeys.add(countryKey);if(co.equals("mx")||++n%5==0){publishLive(batch,"Actualizando países",false,updated);batch.clear();updated.clear();}}catch(Exception ignored){complete=false;}}
-  if(!batch.isEmpty())publishLive(batch,"Catálogo internacional actualizado",false,updated);
-  if(!completedCountryKeys.isEmpty()){final ArrayList<String> keys=new ArrayList<>(completedCountryKeys);runOnUiThread(()->{if(closing||destroyed)return;saveLiveCache(()->{if(closing||destroyed)return;android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:keys)stamp.putLong(key,System.currentTimeMillis());stamp.apply();});});}
+  HashMap<String,String> meta=categoryMetadata();long now=System.currentTimeMillis();boolean complete=true;
+  try{
+   int spanishSaved=streamPublicM3uToSqlite("https://iptv-org.github.io/iptv/languages/spa.m3u","IPTV-org · Canales en español · Catálogo gratuito",70000,12000,30000,(e,index)->{
+    if("!".equals(meta.get(e.id)))return null;String co=originCode(e.id);
+    return new Channel(e.name,e.url,channelGroup(e,meta),co,"live","es","IPTV-org · Canales en español · Catálogo gratuito","");
+   });
+   if(spanishSaved<=0)complete=false;
+   updateCatalogPreparation(91,"Canales en español",Math.max(0,spanishSaved)+" señales guardadas en SQLite");
+  }catch(Exception error){complete=false;}
+  ArrayList<String> completed=new ArrayList<>();int processed=0;
+  String spanishCountryCodes=" mx ar bo cl co cr cu do ec sv es gt hn ni pa py pe pr uy ve gq ";
+  ArrayList<String> prioritized=new ArrayList<>(Arrays.asList(countryCodes));prioritized.remove("mx");prioritized.add(0,"mx");
+  for(String co:prioritized){
+   if(closing||Thread.currentThread().isInterrupted())return false;if(!foreground){complete=false;break;}if(co.length()!=2||co.equals("mx"))continue;
+   String key="iptv_country_updated_"+co;long last=getPreferences(0).getLong(key,0L);
+   if(!forceCatalogRefresh&&last>0&&now-last<24L*60L*60L*1000L)continue;
+   final String country=co,target="IPTV-org · "+co.toUpperCase(Locale.ROOT)+" · Catálogo gratuito";
+   try{
+    int saved=streamPublicM3uToSqlite("https://iptv-org.github.io/iptv/countries/"+co+".m3u",target,12000,4000,6000,(e,index)->{
+     if("!".equals(meta.get(e.id)))return null;
+     String language=spanishCountryCodes.contains(" "+country+" ")?"es":"other";
+     return new Channel(e.name,e.url,channelGroup(e,meta),country,"live",language,target,"");
+    });
+    if(saved>0)completed.add(key);
+   }catch(Exception ignored){complete=false;}
+   processed++;if(processed%4==0)updateCatalogPreparation(91+Math.min(7,processed*7/Math.max(1,prioritized.size()-1)),"Catálogo internacional",processed+" países revisados · datos guardados por bloques");
+  }
+  if(!completed.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:completed)stamp.putLong(key,System.currentTimeMillis());stamp.apply();}
   return complete;
  }
  final ArrayList<Channel> officialChannels=new ArrayList<>();
