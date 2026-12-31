@@ -730,18 +730,17 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    if(closing||destroyed)return;
    // Una sola publicación por fuente: evita acumular cientos de tareas en el hilo principal.
    publishXtreamFreeBatch(finalLive,finalVod);
-   persistPublicCatalogSources();
+   persistSuperLatinoCatalogToSqlite(finalLive,finalVod);
    if(sourceComplete[0]&&!truncated[0])getPreferences(0).edit().putLong("xtream_free_catalog_updated",System.currentTimeMillis()).apply();
    updateInfo.setText("Super Latino · TV "+counts[0]+" · Películas/series "+counts[1]+(truncated[0]?" · carga limitada para proteger memoria":" · catálogo actualizado"));
-   refreshCategories();render();refreshHome();
   });
  }
  void publishXtreamFreeBatch(List<Channel> live,List<Channel> vodItems){
   if(closing||destroyed)return;
-  HashSet<String> liveSeen=new HashSet<>();for(Channel x:openLiveChannels)liveSeen.add(canonicalChannelUrl(x.url));
-  for(Channel x:live)if(openLiveChannels.size()<MAX_OPEN_LIVE_TOTAL&&liveSeen.add(canonicalChannelUrl(x.url)))openLiveChannels.add(x);
-  HashSet<String> vodSeen=new HashSet<>();for(Channel x:vod)vodSeen.add(canonicalChannelUrl(x.url));
-  for(Channel x:vodItems)if(vod.size()<MAX_OPEN_VOD_TOTAL+5000&&vodSeen.add(canonicalChannelUrl(x.url)))vod.add(x);
+  // La fuente M3U ya llega deduplicada; la consulta SQL agrupa por URL entre fuentes.
+  // Evita construir dos HashSet gigantes adicionales en memoria en cada carga.
+  for(Channel x:live)if(openLiveChannels.size()<MAX_OPEN_LIVE_TOTAL)openLiveChannels.add(x);
+  for(Channel x:vodItems)if(vod.size()<MAX_OPEN_VOD_TOTAL+5000)vod.add(x);
   if(section.equals("TV en vivo")||section.equals("Películas")||section.equals("Series")){refreshCategories();render();}
   refreshHome();
  }
@@ -749,12 +748,12 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   try{
    org.json.JSONArray live=new org.json.JSONArray(getPreferences(0).getString("xtream_free_live_catalog","[]"));
    HashSet<String> seen=new HashSet<>();for(Channel x:openLiveChannels)seen.add(canonicalChannelUrl(x.url));
-   for(int i=0;i<live.length()&&i<MAX_OPEN_LIVE_TOTAL;i++){org.json.JSONObject o=live.getJSONObject(i);String u=o.optString("url"),n=o.optString("name");if(n.isEmpty()||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;openLiveChannels.add(new Channel(n,u,o.optString("category","General"),o.optString("country","Otros"),"live",o.optString("language","other"),o.optString("description","Xtream · Catálogo gratuito"),""));}
+   for(int i=0;i<live.length()&&i<MAX_OPEN_LIVE_TOTAL;i++){org.json.JSONObject o=live.getJSONObject(i);String u=o.optString("url"),n=o.optString("name"),source=o.optString("description","Xtream · Catálogo gratuito");if(source.startsWith("SUPER LATINO")&&!freeSourceEnabled("super_latino_tv"))continue;if(n.isEmpty()||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;openLiveChannels.add(new Channel(n,u,o.optString("category","General"),o.optString("country","Otros"),"live",o.optString("language","other"),source,""));}
   }catch(Exception ignored){}
   try{
    org.json.JSONArray saved=new org.json.JSONArray(getPreferences(0).getString("xtream_free_vod_catalog","[]"));
    HashSet<String> seen=new HashSet<>();for(Channel x:vod)seen.add(canonicalChannelUrl(x.url));
-   for(int i=0;i<saved.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=saved.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind");if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","General"),"Otros",kind,o.optString("language","other"),o.optString("source","Xtream · Catálogo gratuito"),"","","",o.optString("poster","")));}
+   for(int i=0;i<saved.length()&&i<MAX_OPEN_VOD_TOTAL;i++){org.json.JSONObject o=saved.getJSONObject(i);String u=o.optString("url"),n=o.optString("title"),kind=o.optString("kind"),source=o.optString("source","Xtream · Catálogo gratuito");if(source.startsWith("SUPER LATINO")&&((kind.equals("movie")&&!freeSourceEnabled("super_latino_movies"))||(kind.equals("series")&&!freeSourceEnabled("super_latino_series"))))continue;if(n.isEmpty()||(!kind.equals("movie")&&!kind.equals("series"))||!directMedia(u)||!seen.add(canonicalChannelUrl(u)))continue;vod.add(new Channel(n,u,o.optString("genre","General"),"Otros",kind,o.optString("language","other"),source,"","","",o.optString("poster","")));}
   }catch(Exception ignored){}
  }
  void loadCuautlaRadio(){
@@ -1001,6 +1000,16 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
     for(Map.Entry<String,ArrayList<Channel>> e:liveBySource.entrySet())catalogDb().replaceScopedKind("live","",e.getKey(),e.getValue());
     for(Map.Entry<String,ArrayList<Channel>> e:movieBySource.entrySet())catalogDb().replaceScopedKind("movie","",e.getKey(),e.getValue());
     for(Map.Entry<String,ArrayList<Channel>> e:seriesBySource.entrySet())catalogDb().replaceScopedKind("series","",e.getKey(),e.getValue());
+   }catch(RuntimeException ignored){}});}catch(java.util.concurrent.RejectedExecutionException ignored){}
+  }
+  void persistSuperLatinoCatalogToSqlite(List<Channel> liveItems,List<Channel> vodItems){
+   if(closing||destroyed)return;
+   final ArrayList<Channel> live=new ArrayList<>(liveItems),movies=new ArrayList<>(),series=new ArrayList<>();
+   for(Channel c:vodItems)if(c!=null){if("series".equals(c.kind))series.add(c);else if("movie".equals(c.kind))movies.add(c);}
+   try{privateDisk.execute(()->{try{
+    if(!live.isEmpty())catalogDb().replaceScopedKind("live","","SUPER LATINO · Catálogo gratuito",live);
+    if(!movies.isEmpty())catalogDb().replaceScopedKind("movie","","SUPER LATINO · Catálogo gratuito",movies);
+    if(!series.isEmpty())catalogDb().replaceScopedKind("series","","SUPER LATINO · Catálogo gratuito",series);
    }catch(RuntimeException ignored){}});}catch(java.util.concurrent.RejectedExecutionException ignored){}
   }
   void clearDirectoryContents(File directory){if(directory==null||!directory.exists())return;File[] children=directory.listFiles();if(children==null)return;for(File child:children){if(child.isDirectory())clearDirectoryContents(child);try{child.delete();}catch(RuntimeException ignored){}}}
