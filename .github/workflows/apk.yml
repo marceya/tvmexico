@@ -124,7 +124,7 @@ jobs:
           assert "catalogDb().appendImportBatch(kind,\"\",stages[index],batch)" in main
           assert "catalogDb().finishCatalogImports(\"\",kinds,stages,new String[]{target,target,target})" in main
           assert "MAX_SUPER_LATINO_ENTRIES=16000" in main and "new ArrayList<>(250)" in main
-          assert "source.startsWith(\"SUPER LATINO\"))continue" in main
+          assert "SUPER LATINO · Catálogo gratuito" in main and "persistPublicCatalogSources()" in main
           assert "!c.description.startsWith(\"SUPER LATINO\")" in main
           assert "pendingCatalogRefresh=true" in main and "postDelayed(()->refreshCatalog(true),300)" not in main and "postDelayed(()->refreshCatalog(true),500)" not in main
           assert "catalogDb().appendImportBatch(kind,\"\",stages[index],batch)" in main and "Bounded reader stops at item budget" in m3u_test
