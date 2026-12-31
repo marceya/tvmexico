@@ -93,6 +93,48 @@ final class CatalogDatabase extends SQLiteOpenHelper {
      * Atomically replaces one catalog kind. Empty snapshots are rejected so a
      * failed/partial source refresh cannot erase the last valid local catalog.
      */
+    /**
+     * Merge a partial in-memory snapshot without deleting rows already persisted.
+     * Startup hydration and paged UI data are intentionally incomplete snapshots.
+     */
+    synchronized boolean mergeKind(String kind, ArrayList<MainActivity.Channel> items) {
+        if (!validKind(kind) || items == null || items.isEmpty()) return false;
+        int cap = kind.equals("live") || kind.equals("radio") ? MAX_LIVE : MAX_VOD;
+        if (items.size() > cap) return false;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            int written = 0;
+            for (MainActivity.Channel channel : items) {
+                if (channel == null || channel.name == null || channel.name.trim().isEmpty()
+                        || channel.url == null || channel.url.trim().isEmpty()) continue;
+                ContentValues row = new ContentValues();
+                row.put("kind", kind); row.put("scope", ""); row.put("source", "");
+                row.put("name", channel.name); row.put("url", channel.url);
+                row.put("category", channel.category); row.put("country", channel.country);
+                row.put("language", channel.language); row.put("description", channel.description);
+                row.put("subtitle", channel.subtitle); row.put("state", channel.state);
+                row.put("city", channel.city); row.put("poster", channel.poster);
+                row.put("search_text", normalize(channel.name + " " + channel.category + " "
+                        + channel.description + " " + channel.state + " " + channel.city
+                        + " " + channel.country));
+                db.insertWithOnConflict("catalog_items", null, row, SQLiteDatabase.CONFLICT_REPLACE);
+                written++;
+            }
+            if (written == 0) return false;
+            ContentValues meta = new ContentValues();
+            meta.put("key", "last_merge_" + kind);
+            meta.put("value", Long.toString(System.currentTimeMillis()));
+            db.insertWithOnConflict("catalog_meta", null, meta, SQLiteDatabase.CONFLICT_REPLACE);
+            db.setTransactionSuccessful();
+            return true;
+        } catch (RuntimeException error) {
+            return false;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     synchronized boolean replaceKind(String kind, ArrayList<MainActivity.Channel> items) {
         if (!validKind(kind) || items == null || items.isEmpty()) return false;
         int cap = kind.equals("live") || kind.equals("radio") ? MAX_LIVE : MAX_VOD;
