@@ -238,7 +238,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APK_ARTIFACT }}
+          name: MexicoTV-4.0.8-APK-TEST-DOWNLOAD
           path: dist/MexicoTV-4.0.8-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
