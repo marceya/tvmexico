@@ -89,11 +89,11 @@ jobs:
           assert user_catalog.startswith("#EXTM3U") and user_catalog.count("#EXTINF:") >= 200
           assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=35000" in main
           assert "BB_CANALES_M3U,70000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
-          assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
+          assert "raw.length()>24000000" in main and "legacy catalog caches are migration sources, not disposable temp files" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "iptv_country_updated_" in main and "iptv_channel_meta_cache" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
-          assert "edit.remove(key)" in main and "MAX_OPEN_VOD_TOTAL=35000" in main
+          assert "void trimOversizedCatalogCaches()" in main and "Never delete a large catalog" in main and "MAX_OPEN_VOD_TOTAL=35000" in main
           assert "famelack_tv_updated" in main and "official_catalog_updated" in main and "vod_catalog_updated" in main
           assert "readPlaylist(source,maxEntries,12000,30000)" in main
           assert "readPlaylist(\"https://iptv-org.github.io/iptv/countries/\"+co+\".m3u\",12000,4000,6000)" in main
