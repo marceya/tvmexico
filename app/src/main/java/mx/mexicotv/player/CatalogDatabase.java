@@ -270,7 +270,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             return c!=0?c:a.compareToIgnoreCase(b);
         });
         if(!validKind(kind))return out;
-        StringBuilder where=new StringBuilder("kind=?");ArrayList<String> args=new ArrayList<>();args.add(kind);
+        StringBuilder where=new StringBuilder("kind=? AND scope=?");ArrayList<String> args=new ArrayList<>();args.add(kind);args.add(scope==null?"":scope);
         if(search!=null&&!search.trim().isEmpty()){where.append(" AND search_text LIKE ?");args.add("%"+normalize(search)+"%");}
         if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){where.append(" AND country=?");args.add(country);}
         if(state!=null&&!state.isEmpty()&&!"Todos".equals(state)){where.append(" AND state=? COLLATE NOCASE");args.add(state);}
