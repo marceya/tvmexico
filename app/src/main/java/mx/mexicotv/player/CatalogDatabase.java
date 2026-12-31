@@ -190,13 +190,17 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     }
 
     /** SQL-backed filtering and real LIMIT/OFFSET paging. */
-    synchronized ArrayList<MainActivity.Channel> queryPage(String kind, String search,
+    synchronized ArrayList<MainActivity.Channel> queryPage(String kind,String search,String country,String category,String state,String city,boolean favoritesOnly,boolean spanishOnly,boolean otherLanguages,int limit,int offset) {
+        return queryScopedPage(kind,"",search,country,category,state,city,favoritesOnly,spanishOnly,otherLanguages,limit,offset);
+    }
+
+    synchronized ArrayList<MainActivity.Channel> queryScopedPage(String kind,String scope,String search,
             String country, String category, String state, String city, boolean favoritesOnly,
             boolean spanishOnly, boolean otherLanguages, int limit, int offset) {
         ArrayList<MainActivity.Channel> result = new ArrayList<>();
         if (!validKind(kind) || limit <= 0 || offset < 0) return result;
-        StringBuilder where = new StringBuilder("kind=? AND scope=''");
-        ArrayList<String> args = new ArrayList<>(); args.add(kind);
+        StringBuilder where = new StringBuilder("kind=? AND scope=?");
+        ArrayList<String> args = new ArrayList<>(); args.add(kind); args.add(scope==null?"":scope);
         if (search != null && !search.trim().isEmpty()) { where.append(" AND search_text LIKE ?"); args.add("%" + normalize(search) + "%"); }
         if (country != null && !country.isEmpty() && !"Todos".equals(country)) { where.append(" AND country=?"); args.add(country); }
         if (category != null && !category.isEmpty() && !"Todos".equals(category)) { where.append(" AND category=? COLLATE NOCASE"); args.add(category); }
