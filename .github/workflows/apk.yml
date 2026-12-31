@@ -84,7 +84,7 @@ jobs:
           assert 'android:fullBackupContent="@xml/backup_rules"' in manifest and "full-backup-content" in legacy_backup_rules
           assert 'android:name=".RadioPlaybackService" android:exported="false"' in manifest
           assert "Build.VERSION.SDK_INT>=21" not in main
-          assert 'android:stopWithTask="false"' in manifest
+          assert 'android:stopWithTask="true"' in manifest
           assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=70000" in main
           user_catalog = Path("app/src/main/assets/mexico-user-channels.m3u").read_text()
           assert user_catalog.startswith("#EXTM3U") and user_catalog.count("#EXTINF:") >= 200
@@ -123,6 +123,8 @@ jobs:
           assert "pendingBatchSize=section.equals(\"TV en vivo\")?250" in main
           assert "section.equals(\"Películas\")||section.equals(\"Series\")?200:200" in main
           assert "void appendNextPage()" in main and "scroll.setOnScrollChangeListener" in main
+          assert "MAX_RENDERED_CATALOG_ITEMS=1000" in main and "loadNextCatalogWindow()" in main
+          assert "deleteScopedKind(" in main and "void deleteScopedKind(" in catalog_db and "persistPrivateCatalogToSqlite(p,snap,true)" in main
           assert "queryScopedPage(databaseKind" in main and "search_text LIKE ?" in catalog_db and "LIMIT ? OFFSET ?" in catalog_db, "La búsqueda y la paginación deben ejecutarse en SQLite, antes del renderizado"
           assert "replaceFavoriteKeys(snapshot)" in main and "void replaceFavoriteKeys" in catalog_db
           assert "distinctValues(" in catalog_db and "catalogDb().distinctValues(" in main
@@ -138,7 +140,7 @@ jobs:
           assert "void stopRadioFromControls()" in main and "setAction(RadioPlaybackService.ACTION_STOP)" in main and "remove(\"resume_playback\")" in main
           assert "estimate>MAX/2" in private_catalog and "Catálogo excede los límites seguros" in private_catalog
           assert "saveProfileMetadataOnly" in main and "old.password.equals(p.password)" in main
-          assert "ArrayBlockingQueue<Runnable>(256)" in main and "artworkTargets" in main and "LruCache<String,android.graphics.Bitmap>(4*1024*1024)" in main
+          assert "ArrayBlockingQueue<Runnable>(48)" in main and "artworkTargets" in main and "LruCache<String,android.graphics.Bitmap>(4*1024*1024)" in main
           assert "total>2*1024*1024" in main and "line.length()>16384" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
           assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
