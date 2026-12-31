@@ -257,6 +257,12 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         java.util.HashMap<String,String> out=new java.util.HashMap<>();if(scope==null||scope.isEmpty())return out;
         try(Cursor c=getReadableDatabase().rawQuery("SELECT ref_url,media_url FROM private_media WHERE scope=?",new String[]{scope})){while(c.moveToNext())out.put(c.getString(0),c.getString(1));}catch(RuntimeException ignored){out.clear();}return out;
     }
+    synchronized int countAllCatalogItems() {
+        try (Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM catalog_items",null)) {
+            return c.moveToFirst()?c.getInt(0):0;
+        } catch (RuntimeException error) { return 0; }
+    }
+
     synchronized void deleteScopedKind(String kind,String scope,String source) {
         if(!validKind(kind)||scope==null)return;
         getWritableDatabase().delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source});
