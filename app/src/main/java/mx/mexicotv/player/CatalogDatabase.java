@@ -118,7 +118,8 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 row.put("search_text", normalize(channel.name + " " + channel.category + " "
                         + channel.description + " " + channel.state + " " + channel.city
                         + " " + channel.country));
-                db.insertWithOnConflict("catalog_items", null, row, SQLiteDatabase.CONFLICT_REPLACE);
+                db.delete("catalog_items", "kind=? AND scope='' AND source='' AND url=?", new String[]{kind, channel.url});
+                db.insert("catalog_items", null, row);
                 written++;
             }
             if (written == 0) return false;
