@@ -284,6 +284,33 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         return out;
     }
 
+    synchronized ArrayList<MainActivity.Channel> queryFavoritesPage(String scope,String search,String country,String category,String city,String state,int limit,int offset) {
+        ArrayList<MainActivity.Channel> out=new ArrayList<>();if(limit<=0||offset<0)return out;
+        StringBuilder where=new StringBuilder("scope IN ('')");if(scope!=null&&!scope.isEmpty()){where.append(" OR scope=?");}
+        String scopeClause="("+where+") AND kind IN ('live','movie','series','radio') AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
+        ArrayList<String> args=new ArrayList<>();if(scope!=null&&!scope.isEmpty())args.add(scope);
+        if(search!=null&&!search.trim().isEmpty()){scopeClause+=" AND search_text LIKE ?";args.add("%"+normalize(search)+"%");}
+        if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){scopeClause+=" AND country=?";args.add(country);}
+        if(category!=null&&!category.isEmpty()&&!"Todos".equals(category)){scopeClause+=" AND category=? COLLATE NOCASE";args.add(category);}
+        if(city!=null&&!city.isEmpty()&&!"Todos".equals(city)){scopeClause+=" AND city=? COLLATE NOCASE";args.add(city);}
+        if(state!=null&&!state.isEmpty()&&!"Todos".equals(state)){scopeClause+=" AND state=? COLLATE NOCASE";args.add(state);}
+        args.add(Integer.toString(limit));args.add(Integer.toString(offset));
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT name,url,category,country,kind,language,description,subtitle,state,city,poster FROM catalog_items WHERE "+scopeClause+" GROUP BY url ORDER BY name COLLATE NOCASE LIMIT ? OFFSET ?",args.toArray(new String[0]))){
+            while(c.moveToNext())out.add(new MainActivity.Channel(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getString(8),c.getString(9),c.getString(10)));
+        }catch(RuntimeException ignored){out.clear();}return out;
+    }
+    synchronized int countFavorites(String scope,String search,String country,String category,String city,String state) {
+        StringBuilder where=new StringBuilder("scope IN ('')");if(scope!=null&&!scope.isEmpty())where.append(" OR scope=?");
+        String clause="("+where+") AND kind IN ('live','movie','series','radio') AND EXISTS(SELECT 1 FROM app_favorites f WHERE f.url=catalog_items.url)";
+        ArrayList<String> args=new ArrayList<>();if(scope!=null&&!scope.isEmpty())args.add(scope);
+        if(search!=null&&!search.trim().isEmpty()){clause+=" AND search_text LIKE ?";args.add("%"+normalize(search)+"%");}
+        if(country!=null&&!country.isEmpty()&&!"Todos".equals(country)){clause+=" AND country=?";args.add(country);}
+        if(category!=null&&!category.isEmpty()&&!"Todos".equals(category)){clause+=" AND category=? COLLATE NOCASE";args.add(category);}
+        if(city!=null&&!city.isEmpty()&&!"Todos".equals(city)){clause+=" AND city=? COLLATE NOCASE";args.add(city);}
+        if(state!=null&&!state.isEmpty()&&!"Todos".equals(state)){clause+=" AND state=? COLLATE NOCASE";args.add(state);}
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(DISTINCT url) FROM catalog_items WHERE "+clause,args.toArray(new String[0]))){return c.moveToFirst()?c.getInt(0):0;}catch(RuntimeException ignored){return 0;}
+    }
+
     synchronized void setFavorite(String identity, String url, String kind, boolean enabled) {
         if(identity==null||identity.isEmpty())return;
         SQLiteDatabase db=getWritableDatabase();
