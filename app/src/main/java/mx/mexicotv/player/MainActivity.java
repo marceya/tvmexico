@@ -863,6 +863,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",new String[]{"radio"},new String[]{stage});}
   finally{batch.clear();if(conn!=null)conn.disconnect();if(activeRadioConnection==conn)activeRadioConnection=null;}
  }
+ static final String XTREAM_FREE_M3U="http://superxlatino.com:8880/get.php?username=NJY6473&password=4gusfBUZnXcG&type=m3u_plus";
  static final int MAX_SUPER_LATINO_ENTRIES=16000,MAX_SUPER_LATINO_LIVE=10000,MAX_SUPER_LATINO_VOD=6000;
  void loadXtreamFreeCatalog(){
   final boolean tvEnabled=freeSourceEnabled("super_latino_tv"),moviesEnabled=freeSourceEnabled("super_latino_movies"),seriesEnabled=freeSourceEnabled("super_latino_series");
