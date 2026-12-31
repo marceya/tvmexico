@@ -16,10 +16,11 @@ final class M3uReader {
  static String title(String line){char quote=0;for(int i=0;i<line.length();i++){char c=line.charAt(i);if(quote!=0){if(c==quote)quote=0;}else if(c=='"'||c=='\'')quote=c;else if(c==',')return line.substring(i+1).trim();}return "";}
  static boolean network(String raw){try{URI u=new URI(raw);return ("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))&&u.getHost()!=null&&u.getRawUserInfo()==null;}catch(Exception e){return false;}}
  static String resolve(String base,String raw){if(raw==null||raw.length()>2048)return "";String url=raw.trim().replace(" ","%20");if(network(url))return url;try{if(network(base)){URI resolved=new URI(base).resolve(url);if(network(resolved.toString()))return resolved.toString();}}catch(Exception ignored){}return "";}
- static int read(InputStream input,String base,String fallback,Sink sink)throws Exception{
+ static int read(InputStream input,String base,String fallback,Sink sink)throws Exception{return read(input,base,fallback,100000,sink);}
+ static int read(InputStream input,String base,String fallback,int maxEntries,Sink sink)throws Exception{
   BufferedReader reader=new BufferedReader(new InputStreamReader(input,"UTF-8"),32768);
-  String name="",group="",logo="",line;boolean header=false,pending=false,firstEntry=false;int count=0;
-  while((line=reader.readLine())!=null){
+  String name="",group="",logo="",line;boolean header=false,pending=false,firstEntry=false;int count=0;int cap=Math.max(1,Math.min(100000,maxEntries));
+  while(count<cap&&(line=reader.readLine())!=null){
    if(line.length()>16384)throw new PrivateHttp.Failure("Línea M3U demasiado grande");
    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
    line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();if(line.isEmpty())continue;
