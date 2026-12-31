@@ -134,7 +134,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  }
  String favoriteIdentity(Channel c){try{String raw=c.kind+"|"+c.name.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+"," ")+"|"+c.description.trim().toLowerCase(Locale.ROOT);byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));StringBuilder out=new StringBuilder("fav:v1:");for(byte b:digest)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}catch(Exception e){return "fav:v1:"+c.kind+":"+c.name.trim().toLowerCase(Locale.ROOT);}}
  boolean isFavorite(Channel c){return c!=null&&(favorites.contains(c.url)||favorites.contains(favoriteIdentity(c)));}
- void persistFavorites(){getPreferences(0).edit().putStringSet("favorites",new HashSet<>(favorites)).apply();try{for(String key:favorites){boolean identity=key!=null&&key.startsWith("fav:v1:");catalogDb().setFavorite(key,identity?"":key,"",true);}}catch(RuntimeException ignored){}}
+ void persistFavorites(){HashSet<String> snapshot=new HashSet<>(favorites);getPreferences(0).edit().putStringSet("favorites",snapshot).apply();try{catalogDb().replaceFavoriteKeys(snapshot);}catch(RuntimeException ignored){}}
  void syncPreferencesToSqlite(){
   try{
    android.content.SharedPreferences prefs=getPreferences(0);CatalogDatabase db=catalogDb();
