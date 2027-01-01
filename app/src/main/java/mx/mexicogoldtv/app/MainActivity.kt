@@ -385,7 +385,7 @@ class MainActivity : FragmentActivity() {
             Text("SALIDA", color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = {
                 muted = !muted
-                player.volume = if (muted) 0f else 1f
+                pair.second.volume = if (muted) 0f else 1f
             }) {
                 Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, null, tint = Gold)
                 Spacer(Modifier.width(5.dp))
