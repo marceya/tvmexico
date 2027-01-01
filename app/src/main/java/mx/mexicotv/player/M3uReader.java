@@ -5,6 +5,7 @@ import java.util.*;
 import java.util.regex.*;
 
 final class M3uReader {
+ static final int MAX_LINE_CHARS=1024*1024;
  interface Sink {void accept(String name,String group,String url,boolean hls,String logo)throws Exception;}
  static final Pattern GROUP=Pattern.compile("(?:^|\\s)group-title\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))",Pattern.CASE_INSENSITIVE);
  static final Pattern NAME=Pattern.compile("(?:^|\\s)tvg-name\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))",Pattern.CASE_INSENSITIVE);
@@ -21,7 +22,7 @@ final class M3uReader {
   BufferedReader reader=new BufferedReader(new InputStreamReader(input,"UTF-8"),32768);
   String name="",group="",logo="",line;boolean header=false,pending=false,firstEntry=false;int count=0;int cap=Math.max(1,Math.min(100000,maxEntries));
   while(count<cap&&(line=reader.readLine())!=null){
-   if(line.length()>16384)throw new PrivateHttp.Failure("Línea M3U demasiado grande");
+   if(line.length()>MAX_LINE_CHARS)throw new PrivateHttp.Failure("Línea M3U supera el límite de seguridad (1 MiB)");
    if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
    line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1).trim();if(line.isEmpty())continue;
    if(!header){if(!(line.regionMatches(true,0,"#EXTM3U",0,7)||line.regionMatches(true,0,"#EXTINF:",0,8)))throw new PrivateHttp.Failure("El servidor no devolvió una lista M3U válida");header=true;}
