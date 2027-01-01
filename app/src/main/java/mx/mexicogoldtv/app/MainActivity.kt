@@ -28,6 +28,9 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.compose.ui.text.font.FontWeight
@@ -266,7 +269,12 @@ class MainActivity : ComponentActivity() {
     val context = LocalContext.current
     var playbackError by remember(url) { mutableStateOf<String?>(null) }
     val player = remember(url) {
-        ExoPlayer.Builder(context).build().apply {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("VLC/3.0.20 (Android) MexicoGoldTV/1.0")
+            .setAllowCrossProtocolRedirects(true)
+        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        val sourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+        ExoPlayer.Builder(context).setMediaSourceFactory(sourceFactory).build().apply {
             val lower = url.substringBefore("?").lowercase()
             val mime = when {
                 lower.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
