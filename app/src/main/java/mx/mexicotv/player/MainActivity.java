@@ -549,6 +549,7 @@ String groupName(String raw){
    // si falló temporalmente, sin volver a descargar TV, VOD ni radio.
    if(!catalogPrefs.getBoolean("free_catalog_ready_v2",false))catalogPrefs.edit().putBoolean("free_catalog_ready_v2",true).commit();
    maybeRefreshInternationalCatalog();
+   maybeRefreshOpenLiveCatalog();
    updateInfo.setText("Catálogo guardado · listo para explorar");
    refreshCategories();render();refreshHome();return;
   }
@@ -715,6 +716,18 @@ String groupName(String raw){
   }catch(Exception error){complete=false;android.util.Log.w("MexicoTV.Catalog","Country index failed",error);}
   return complete;
  }
+ boolean openLiveCatalogLoading=false;
+ void maybeRefreshOpenLiveCatalog(){
+  if(closing||destroyed||!foreground||openLiveCatalogLoading||loading)return;
+  android.content.SharedPreferences p=getPreferences(0);long last=p.getLong("open_live_updated",0L);int schema=p.getInt("open_live_schema",0);
+  if(schema>=5&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  openLiveCatalogLoading=true;
+  try{loader.submit(()->{
+   try{loadOpenLiveCatalog();}
+   catch(Exception error){android.util.Log.w("MexicoTV.Catalog","Retry thematic TV categories failed",error);}
+   finally{openLiveCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed){refreshCategories();render();refreshHome();}});}
+  });}catch(java.util.concurrent.RejectedExecutionException ignored){openLiveCatalogLoading=false;}
+ }
  void maybeRefreshInternationalCatalog(){
   if(closing||destroyed||!foreground||internationalCatalogLoading||loading)return;
   android.content.SharedPreferences p=getPreferences(0);long last=p.getLong("iptv_country_index_updated",0L);int schema=p.getInt("iptv_country_index_schema",0);
@@ -863,7 +876,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   for(int feedIndex=0;feedIndex<feeds.length;feedIndex++){
    String[] feed=feeds[feedIndex];if(closing||Thread.currentThread().isInterrupted())break;
    String feedKey="open_live_feed_updated_"+feed[5];long feedLast=getPreferences(0).getLong(feedKey,0L);
-   if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L)continue;
+   if(!forceCatalogRefresh&&feedLast>0&&now-feedLast<6L*60L*60L*1000L){completedFeedKeys.add(feedKey);continue;}
    final String target=feed[1]+" · Catálogo gratuito";
    try{
     int saved=streamPublicM3uToSqlite(feed[0],target,MAX_OPEN_LIVE_PER_FEED,12000,20000,(entry,index)->{
