@@ -131,6 +131,7 @@ jobs:
           assert "ArrayBlockingQueue<Runnable>(96)" in main and "LruCache<String,android.graphics.Bitmap>(12*1024*1024)" in main
           assert "artworkCacheDir()" in main and "writeArtworkFile(diskFile,bytes)" in main and "trimArtworkCache()" in main
           assert "lastMatchCount>limit" in main and "tabsScroll" in main and "Cargando entorno de diversión" in main
+          assert "boolean intentionalRadio=getSharedPreferences" in main and "if(!foreground||closing)return" in main
           assert "android:icon=\"@mipmap/ic_gold_app\"" in Path("app/src/main/AndroidManifest.xml").read_text()
           assert "total>512*1024" in main and "line.length()>16384" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
