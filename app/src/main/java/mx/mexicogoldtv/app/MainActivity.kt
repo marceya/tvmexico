@@ -43,9 +43,9 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun GoldApp() {
-    var section by remember { mutableStateOf("Inicio") }
-    var ready by remember { mutableStateOf(CatalogFileStore(LocalContext.current).isReady()) }
     val context = LocalContext.current
+    var section by remember { mutableStateOf("Inicio") }
+    var ready by remember { mutableStateOf(CatalogFileStore(context).isReady()) }
     val sections = listOf("Inicio", "TV", "Películas", "Series", "Radio", "Cine Web", "Deportes Web", "Cuentas", "Temporizador", "Ajustes")
     LaunchedEffect(Unit) {
         while (!ready) {
