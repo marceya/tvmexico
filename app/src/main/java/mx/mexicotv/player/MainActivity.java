@@ -33,7 +33,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  static class Channel { final String name,url,category,country,kind,language,description,subtitle,state,city,poster; Channel(String n,String u){this(n,u,"General","mx","live","es","","","","","");} Channel(String n,String u,String g,String co,String k,String l,String d,String sub){this(n,u,g,co,k,l,d,sub,"","","");} Channel(String n,String u,String g,String co,String k,String l,String d,String sub,String cityValue){this(n,u,g,co,k,l,d,sub,"",cityValue,"");} Channel(String n,String u,String g,String co,String k,String l,String d,String sub,String cityValue,String artwork){this(n,u,g,co,k,l,d,sub,"",cityValue,artwork);} Channel(String n,String u,String g,String co,String k,String l,String d,String sub,String stateValue,String cityValue,String artwork){name=n;url=u;category=g;country=co;kind=k;language=l;description=d;subtitle=sub;state=stateValue==null?"":stateValue.trim();city=cityValue==null?"":cityValue.trim();poster=artwork==null?"":artwork.trim();} }
  final ArrayList<Channel> channels=new ArrayList<>(); final ArrayList<Channel> baseChannels=new ArrayList<>(); final ArrayList<Channel> radioChannels=new ArrayList<>();
  final ArrayList<Channel> vod=new ArrayList<>();
- final ArrayList<Xtream.Profile> xtProfiles=new ArrayList<>(); final ArrayList<Channel> xtLive=new ArrayList<>(),xtVod=new ArrayList<>(); final HashMap<String,String> xtPlaylistMedia=new HashMap<>(); static final int PICK_M3U=719,PICK_PRIVATE=720,PICK_EXPORT_ACCOUNTS=721,PICK_IMPORT_ACCOUNTS=722,PICK_EXPORT_PLAIN=723,PICK_IMPORT_PLAIN=724; char[] pendingExportPassword; Xtream.Profile xtActive; boolean xtBusy=false,xtStoreError=false,xtAllowHls=true,xtAllowTs=true; String xtPlayingFormat="",xtDiagnostic=""; boolean xtTriedAlternative=false; int xtGeneration=0; long xtLast=0; final java.util.concurrent.ExecutorService xtLoader=java.util.concurrent.Executors.newSingleThreadExecutor(); java.util.concurrent.Future<?> xtTask; final java.util.concurrent.ExecutorService privateDisk=java.util.concurrent.Executors.newSingleThreadExecutor(); final java.util.concurrent.ExecutorService radioLoader=java.util.concurrent.Executors.newSingleThreadExecutor(); volatile java.net.HttpURLConnection activeRadioConnection; volatile boolean radioCatalogLoading=false,forceRadioCatalogRefresh=false,pendingRadioCatalogRefresh=false; boolean xtRestored=false; String xtStage="",xtImportDiagnostic=""; final java.util.concurrent.ExecutorService privateValidation=java.util.concurrent.Executors.newSingleThreadExecutor(); final Handler catalogHandler=new Handler(Looper.getMainLooper()); final Runnable autoRefresh=new Runnable(){public void run(){if(!closing){if(foreground&&!inPip()&&!getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false)){refreshCatalog();refreshRadioCatalog(false);}catalogHandler.postDelayed(this,REFRESH_MS);}}};
+ final ArrayList<Xtream.Profile> xtProfiles=new ArrayList<>(); final ArrayList<Channel> xtLive=new ArrayList<>(),xtVod=new ArrayList<>(); final HashMap<String,String> xtPlaylistMedia=new HashMap<>(); static final int PICK_M3U=719,PICK_PRIVATE=720,PICK_EXPORT_ACCOUNTS=721,PICK_IMPORT_ACCOUNTS=722,PICK_EXPORT_PLAIN=723,PICK_IMPORT_PLAIN=724; char[] pendingExportPassword; Xtream.Profile xtActive; boolean xtBusy=false,xtStoreError=false,xtAllowHls=true,xtAllowTs=true; String xtPlayingFormat="",xtDiagnostic=""; boolean xtTriedAlternative=false; int xtGeneration=0; long xtLast=0; final java.util.concurrent.ExecutorService xtLoader=java.util.concurrent.Executors.newSingleThreadExecutor(); java.util.concurrent.Future<?> xtTask; final java.util.concurrent.ExecutorService privateDisk=java.util.concurrent.Executors.newSingleThreadExecutor(); final java.util.concurrent.ExecutorService radioLoader=java.util.concurrent.Executors.newSingleThreadExecutor(); java.util.concurrent.Future<?> radioTask; volatile java.net.HttpURLConnection activeRadioConnection; volatile boolean radioCatalogLoading=false,forceRadioCatalogRefresh=false,pendingRadioCatalogRefresh=false; boolean xtRestored=false; String xtStage="",xtImportDiagnostic=""; final java.util.concurrent.ExecutorService privateValidation=java.util.concurrent.Executors.newSingleThreadExecutor(); final Handler catalogHandler=new Handler(Looper.getMainLooper()); final Runnable autoRefresh=new Runnable(){public void run(){if(!closing){if(foreground&&!inPip()&&!getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false)){refreshCatalog();refreshRadioCatalog(false);}catalogHandler.postDelayed(this,REFRESH_MS);}}};
  final Set<String> favorites=new HashSet<>();
  LinearLayout root,header,bar,rows; LinearLayout home,rail,browser,categoryColumn,categoryRows,preview; ScrollView homeScroll; TextView homeAccount,previewTitle,previewInfo,listTitle,homeCount; Button previewFavorite,barFavorite,homeMovies,homeSeries,homeRadio,railMovies,railSeries,railHome; boolean homeVisible=true; int presentationMode=-1; String categorySignature=""; String artworkSectionSignature=""; final java.util.concurrent.ExecutorService viewLoader=java.util.concurrent.Executors.newSingleThreadExecutor(); static final android.util.LruCache<String,android.graphics.Bitmap> PRIVATE_ART_CACHE=new android.util.LruCache<String,android.graphics.Bitmap>(4*1024*1024){protected int sizeOf(String key,android.graphics.Bitmap value){return value.getByteCount();}}; final java.util.concurrent.ConcurrentHashMap<String,java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>>> artworkTargets=new java.util.concurrent.ConcurrentHashMap<>(); final java.util.concurrent.ThreadPoolExecutor artworkLoader=new java.util.concurrent.ThreadPoolExecutor(2,2,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.ArrayBlockingQueue<Runnable>(48),new java.util.concurrent.ThreadPoolExecutor.AbortPolicy()); java.util.concurrent.Future<?> viewTask; int viewGeneration=0; TextView homeClock,browserClock; boolean focusAfterRender=false,cacheLoading=false; boolean autoNext=false, advancing=false; int autoSteps=0;
  Button timerButton;
@@ -427,7 +427,7 @@ String groupName(String raw){
   boolean radioPlaying=getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false);if(radioPlaying&&!force)return;
   if(!foreground&&!force)return;
   forceRadioCatalogRefresh=force;radioCatalogLoading=true;
-  try{radioLoader.execute(()->{try{loadOpenRadioCatalog();loadCuautlaRadio();loadMexicoRadioCatalog();loadFamelackCatalog("radio");}catch(RuntimeException ignored){}finally{forceRadioCatalogRefresh=false;radioCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed){persistRadioCatalog();updateInfo.setText("Radio · "+radioChannels.size()+" estaciones · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(section.equals("Radio")){refreshCategories();render();}refreshHome();}});if(pendingRadioCatalogRefresh&&!closing){pendingRadioCatalogRefresh=false;refreshRadioCatalog(true);}}});}
+  try{radioTask=radioLoader.submit(()->{try{loadOpenRadioCatalog();loadCuautlaRadio();loadMexicoRadioCatalog();loadFamelackCatalog("radio");}catch(RuntimeException ignored){}finally{forceRadioCatalogRefresh=false;radioCatalogLoading=false;runOnUiThread(()->{if(!closing&&!destroyed&&foreground){persistRadioCatalog();updateInfo.setText("Radio · "+radioChannels.size()+" estaciones · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(section.equals("Radio")){refreshCategories();render();}refreshHome();}});if(pendingRadioCatalogRefresh&&!closing&&foreground){pendingRadioCatalogRefresh=false;refreshRadioCatalog(true);}}});}
   catch(java.util.concurrent.RejectedExecutionException ignored){forceRadioCatalogRefresh=false;radioCatalogLoading=false;}
  }
  void showCatalogPreparation(){
@@ -468,7 +468,7 @@ String groupName(String raw){
     loadBbCanales();loadUserMexicoCatalog();updateCatalogPreparation(30,"Catálogo mexicano","Organizando canales nacionales y regionales…");
     loadUserPasteCatalog();updateCatalogPreparation(38,"Listas integradas","Procesando las listas adicionales…");
     loadOpenLiveCatalog();updateCatalogPreparation(49,"Televisión internacional","Clasificando canales por país y categoría…");
-    loadXtreamFreeCatalog();updateCatalogPreparation(58,"Super Latino","Separando televisión, películas y series…");
+    loadXtreamFreeCatalog();updateCatalogPreparation(58,"Catálogo complementario","Separando televisión, películas y series…");
     loadFamelackCatalog("tv");loadOfficial();updateCatalogPreparation(66,"Verificando televisión","Guardando y validando las fuentes de TV…");
     runOnUiThread(()->{if(!closing&&!destroyed){saveLiveCache();refreshCategories();render();refreshHome();updateInfo.setText("Televisión y radio disponibles · Cargando películas y series…");}});
     loadVod();updateCatalogPreparation(76,"Películas y series","Preparando el catálogo VOD…");
@@ -559,8 +559,8 @@ String groupName(String raw){
    getPreferences(0).edit().remove(mediaType.equals("radio")?"famelack_radio_catalog":"famelack_tv_catalog").putLong(updatedKey,System.currentTimeMillis()).apply();
    final int total=saved;
    runOnUiThread(()->{if(closing||destroyed)return;if(mediaType.equals("radio")){refreshCategories();render();}else{refreshCategories();render();}refreshHome();});
-   if(mediaType.equals("tv"))updateCatalogPreparation(64,"Famelack México",saved+" señales guardadas en SQLite");
-   else updateCatalogPreparation(90,"Radio de México",saved+" señales guardadas en SQLite");
+   if(mediaType.equals("tv"))updateCatalogPreparation(64,"Televisión",saved+" señales disponibles");
+   else updateCatalogPreparation(90,"Radio",saved+" estaciones disponibles");
   }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",new String[]{kind},new String[]{stage});}
   finally{batch.clear();if(connection!=null)connection.disconnect();if(mediaType.equals("radio")){if(activeRadioConnection==connection)activeRadioConnection=null;}else if(activeConnection==connection)activeConnection=null;}
  }
@@ -575,7 +575,7 @@ String groupName(String raw){
    });
    if(saved<=0)return false;
    getPreferences(0).edit().putLong("iptv_org_mx_updated",System.currentTimeMillis()).apply();
-   updateCatalogPreparation(18,"Canales de México",saved+" señales guardadas directamente en SQLite");
+   updateCatalogPreparation(18,"Canales de México",saved+" señales disponibles");
    return true;
   }catch(Exception ignored){return false;}
  }
@@ -587,7 +587,7 @@ String groupName(String raw){
     return new Channel(e.name,e.url,channelGroup(e,meta),co,"live","es","IPTV-org · Canales en español · Catálogo gratuito","");
    });
    if(spanishSaved<=0)complete=false;
-   updateCatalogPreparation(91,"Canales en español",Math.max(0,spanishSaved)+" señales guardadas en SQLite");
+   updateCatalogPreparation(91,"Canales en español",Math.max(0,spanishSaved)+" señales disponibles");
   }catch(Exception error){complete=false;}
   ArrayList<String> completed=new ArrayList<>();int processed=0;
   String spanishCountryCodes=" mx ar bo cl co cr cu do ec sv es gt hn ni pa py pe pr uy ve gq ";
@@ -605,7 +605,7 @@ String groupName(String raw){
     });
     if(saved>0)completed.add(key);
    }catch(Exception ignored){complete=false;}
-   processed++;if(processed%4==0)updateCatalogPreparation(91+Math.min(7,processed*7/Math.max(1,prioritized.size()-1)),"Catálogo internacional",processed+" países revisados · datos guardados por bloques");
+   processed++;if(processed%4==0)updateCatalogPreparation(91+Math.min(7,processed*7/Math.max(1,prioritized.size()-1)),"Catálogo internacional",processed+" países revisados · contenido organizado");
   }
   if(!completed.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:completed)stamp.putLong(key,System.currentTimeMillis());stamp.apply();}
   return complete;
@@ -647,8 +647,8 @@ void loadFreeTv(){
     return new Channel(name,e.url,category,"mx","live","es",target,"");
    });
    if(saved>0){getPreferences(0).edit().putLong("free_tv_updated",System.currentTimeMillis()).putInt("free_tv_schema",3).apply();
-    updateCatalogPreparation(25,"Televisión gratuita",saved+" canales de Free-TV guardados en SQLite");
-    runOnUiThread(()->{if(!closing&&!destroyed){updateInfo.setText("Free-TV · "+saved+" señales incorporadas a SQLite");refreshCategories();render();refreshHome();}});
+    updateCatalogPreparation(25,"Televisión gratuita",saved+" canales disponibles");
+    runOnUiThread(()->{if(!closing&&!destroyed){updateInfo.setText(saved+" señales de televisión disponibles");refreshCategories();render();refreshHome();}});
    }
   }catch(Exception ignored){/* El catálogo anterior permanece activo si la fuente falla. */}
  }
@@ -735,7 +735,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     });
     if(saved>0)completedFeedKeys.add(feedKey);
    }catch(Exception ignored){allFeedsSucceeded=false;}
-   updateCatalogPreparation(40+((feedIndex+1)*22/feeds.length),"Televisión gratuita",feed[1]+" · "+(feedIndex+1)+" de "+feeds.length+" fuentes revisadas");
+   updateCatalogPreparation(40+((feedIndex+1)*22/feeds.length),"Televisión gratuita","Revisando señales · "+(feedIndex+1)+" de "+feeds.length);
   }
   if(!completedFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:completedFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allFeedsSucceeded&&completedFeedKeys.size()==feeds.length)stamp.putLong("open_live_updated",System.currentTimeMillis()).putInt("open_live_schema",4);stamp.apply();}
  }
@@ -858,7 +858,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    promoted=catalogDb().finishCatalogImports("",new String[]{"radio"},new String[]{stage},new String[]{target});
    if(!promoted)throw new IOException("No se pudo activar la radio verificada");
    getPreferences(0).edit().remove("mexico_radio_catalog").putLong("mexico_radio_updated",System.currentTimeMillis()).putBoolean("mexico_radio_state_schema",true).apply();
-   updateCatalogPreparation(89,"Radio de México",saved+" estaciones guardadas en SQLite por bloques");
+   updateCatalogPreparation(89,"Radio",saved+" estaciones disponibles");
    runOnUiThread(()->{if(closing||destroyed)return;refreshCategories();render();refreshHome();});
   }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",new String[]{"radio"},new String[]{stage});}
   finally{batch.clear();if(conn!=null)conn.disconnect();if(activeRadioConnection==conn)activeRadioConnection=null;}
@@ -927,7 +927,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    for(Channel c:moviePreview)if("SUPER LATINO · Catálogo gratuito".equals(c.description)&&freeSourceEnabled("super_latino_movies"))vod.add(c);
    for(Channel c:seriesPreview)if("SUPER LATINO · Catálogo gratuito".equals(c.description)&&freeSourceEnabled("super_latino_series"))vod.add(c);
    getPreferences(0).edit().putLong("xtream_free_catalog_updated",System.currentTimeMillis()).apply();
-   updateInfo.setText("Super Latino · TV "+counts[0]+" · Películas "+counts[1]+" · Series "+counts[2]+" · guardado por lotes en SQLite");
+   updateInfo.setText("Contenido complementario · TV "+counts[0]+" · Películas "+counts[1]+" · Series "+counts[2]);
    if(section.equals("TV en vivo")||section.equals("Películas")||section.equals("Series")){refreshCategories();render();}
    refreshHome();
   });
@@ -1012,7 +1012,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     completedFeedKeys.add(feedKey);
    }catch(Exception ignored){allFeedsSucceeded=false;if(!promoted)catalogDb().discardCatalogImport("",new String[]{"movie","series"},new String[]{movieStage,seriesStage});}
    finally{movieBatch.clear();seriesBatch.clear();if(connection!=null)connection.disconnect();if(activeConnection==connection)activeConnection=null;}
-   feedIndex++;updateCatalogPreparation(76+(int)(12.0*feedIndex/Math.max(1,OPEN_VOD_FEEDS.length)),"Películas y series",source+" · "+feedIndex+" fuentes procesadas");
+   feedIndex++;updateCatalogPreparation(76+(int)(12.0*feedIndex/Math.max(1,OPEN_VOD_FEEDS.length)),"Películas y series","Preparando contenido · "+feedIndex+" de "+OPEN_VOD_FEEDS.length);
   }
   if(!completedFeedKeys.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:completedFeedKeys)stamp.putLong(key,System.currentTimeMillis());if(allFeedsSucceeded&&completedFeedKeys.size()==OPEN_VOD_FEEDS.length)stamp.putLong("open_vod_updated",System.currentTimeMillis());stamp.apply();}
  }
@@ -1031,7 +1031,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     return new Channel(name,e.url,group,"mx","live","es",target,"");
    });
    if(saved>0){getPreferences(0).edit().putLong("cuautlaweb_catalog_updated",System.currentTimeMillis()).putInt("cuautlaweb_schema",3).apply();
-    updateCatalogPreparation(34,"Canales de CuautlaWeb",saved+" señales guardadas por bloques en SQLite");
+    updateCatalogPreparation(34,"Canales adicionales",saved+" señales disponibles");
     runOnUiThread(()->{if(!closing&&!destroyed){refreshCategories();render();refreshHome();}});
    }
   }catch(Exception ignored){/* No se borra la última versión válida. */}
@@ -1061,7 +1061,7 @@ int streamBundledLiveAssetToSqlite(String assetName,String targetSource,String d
   finally{batch.clear();}
  }
  void loadUserMexicoCatalog(){
-  try{String target="Lista México · Catálogo integrado";int saved=streamBundledLiveAssetToSqlite("mexico-user-channels.m3u",target,"mx");updateCatalogPreparation(30,"Lista de México",saved+" canales integrados en SQLite");}
+  try{String target="Lista México · Catálogo integrado";int saved=streamBundledLiveAssetToSqlite("mexico-user-channels.m3u",target,"mx");updateCatalogPreparation(30,"Lista de México",saved+" canales disponibles");}
   catch(Exception ignored){/* Se conserva la última copia válida. */}
  }
 String inferPlaylistCountry(String group,String name,String explicit){
@@ -1312,7 +1312,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
    promoted=catalogDb().finishCatalogImports("",new String[]{"movie","series"},new String[]{movieStage,seriesStage},new String[]{movieTarget,seriesTarget});
    if(!promoted)throw new IOException("No se pudo verificar el catálogo oficial en SQLite");
    getPreferences(0).edit().putLong("vod_catalog_updated",System.currentTimeMillis()).apply();
-   updateCatalogPreparation(94,"Catálogo VOD oficial",counts[0]+" películas y "+counts[1]+" series guardadas en SQLite");
+   updateCatalogPreparation(94,"Catálogo VOD oficial",counts[0]+" películas y "+counts[1]+" series disponibles");
    runOnUiThread(()->{if(!closing&&!destroyed){refreshCategories();render();refreshHome();}});
   }catch(Exception error){
    if(!promoted)catalogDb().discardCatalogImport("",new String[]{"movie","series"},new String[]{movieStage,seriesStage});
@@ -1518,13 +1518,49 @@ void launchCinePlatform(int platform){launchWebPlatform(platform,false);}
  @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);layoutMode();render();}
  @Override public void onBackPressed(){if(fullscreen)toggle();else if(!homeVisible)showHome();else confirmExit();}
  @Override protected void onStart(){super.onStart();foreground=true;restoreShutdownTimer();if(closing)return;catalogHandler.removeCallbacks(tickClock);catalogHandler.post(tickClock);catalogHandler.removeCallbacks(autoRefresh);catalogHandler.postDelayed(autoRefresh,REFRESH_MS);updateKeepScreenOn();resumeRadioServiceIfNeeded();if(xtActive!=null){if(!xtRestored)restorePrivateCatalog();else if(xtLast==0||System.currentTimeMillis()-xtLast>REFRESH_MS)refreshXtream(false);}if(!cacheLoading&&!closing&&(firstRefresh||System.currentTimeMillis()-getPreferences(0).getLong("catalog_updated",0)>REFRESH_MS)){firstRefresh=false;if(freeTvChannels.isEmpty()||channels.size()<baseChannels.size()+10||System.currentTimeMillis()-getPreferences(0).getLong("catalog_updated",0)>REFRESH_MS)refreshCatalog();}refreshRadioCatalog(false);resumePlaybackIfNeeded();}
- @Override protected void onStop(){super.onStop();if(isFinishing()&&!closing){closeApp();return;}foreground=false;catalogHandler.removeCallbacks(tickClock);catalogHandler.removeCallbacks(autoRefresh);updateKeepScreenOn();if(closing||destroyed||inPip())return;android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);boolean screenOff=pm!=null&&!pm.isInteractive();if(maussanWeb!=null&&!screenOff){closeMaussan();selected=null;refreshSelected();showSignal("MÉXICO TV\nSelecciona un canal");}if(player!=null){cancelRetry();wasPlaying=player.getPlayWhenReady();if(!screenOff)player.pause();refreshPip();}}
+ @Override protected void onStop(){super.onStop();if(isFinishing()&&!closing){closeApp();return;}foreground=false;catalogHandler.removeCallbacks(tickClock);catalogHandler.removeCallbacks(autoRefresh);updateKeepScreenOn();if(closing||destroyed||inPip())return;pauseForegroundWork();android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);boolean screenOff=pm!=null&&!pm.isInteractive();if(maussanWeb!=null&&!screenOff){closeMaussan();selected=null;refreshSelected();showSignal("MÉXICO TV\nSelecciona un canal");}if(player!=null){cancelRetry();wasPlaying=player.getPlayWhenReady();if(!screenOff)player.pause();refreshPip();}}
+ void pauseForegroundWork(){
+  java.util.concurrent.Future<?> task=catalogTask;if(task!=null&&!task.isDone())task.cancel(true);
+  task=xtTask;if(task!=null&&!task.isDone())task.cancel(true);
+  task=radioTask;if(task!=null&&!task.isDone())task.cancel(true);
+  task=databasePageTask;if(task!=null&&!task.isDone())task.cancel(true);
+  task=viewTask;if(task!=null&&!task.isDone())task.cancel(true);
+  java.net.HttpURLConnection connection=activeConnection;if(connection!=null)connection.disconnect();
+  connection=activeRadioConnection;if(connection!=null)connection.disconnect();
+  loading=false;forceCatalogRefresh=false;pendingCatalogRefresh=false;
+  xtBusy=false;xtStage="";radioCatalogLoading=false;forceRadioCatalogRefresh=false;pendingRadioCatalogRefresh=false;
+  databasePageLoading=false;viewGeneration++;
+  if(searchUpdateTask!=null){searchHandler.removeCallbacks(searchUpdateTask);searchUpdateTask=null;}
+  searchHandler.removeCallbacksAndMessages(null);cancelRetry();
+  if(titleHideTask!=null){catalogHandler.removeCallbacks(titleHideTask);titleHideTask=null;}
+  if(stablePlaybackReset!=null){catalogHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}
+  if(catalogPreparationDialog!=null){catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}
+  artworkLoader.getQueue().clear();artworkLoader.purge();artworkTargets.clear();
+ }
  void resumeRadioServiceIfNeeded(){if(closing||destroyed)return;android.content.SharedPreferences prefs=getSharedPreferences("radio_playback",MODE_PRIVATE);if(!prefs.getBoolean("playing",false))return;String url=prefs.getString("url",""),title=prefs.getString("title","Radio");if(url==null||url.isEmpty())return;android.content.Intent intent=new android.content.Intent(this,RadioPlaybackService.class).setAction(RadioPlaybackService.ACTION_RESUME).putExtra(RadioPlaybackService.EXTRA_AUTH_TOKEN,radioServiceToken()).putExtra(RadioPlaybackService.EXTRA_URL,url).putExtra(RadioPlaybackService.EXTRA_TITLE,title);try{if(Build.VERSION.SDK_INT>=26)startForegroundService(intent);else startService(intent);}catch(RuntimeException ignored){}}
  void resumePlaybackIfNeeded(){if(!closing&&!destroyed&&player!=null&&wasPlaying){wasPlaying=false;if(player.getPlaybackState()==Player.STATE_IDLE||player.getPlaybackState()==Player.STATE_ENDED)player.prepare();player.play();if(player.getPlaybackState()==Player.STATE_BUFFERING)armTimeout();}}
  @Override protected void onResume(){super.onResume();if(pipExitTask!=null){catalogHandler.removeCallbacks(pipExitTask);pipExitTask=null;}if(closing||destroyed)return;foreground=true;updateKeepScreenOn();resumeRadioServiceIfNeeded();resumePlaybackIfNeeded();layoutMode();refreshPip();}
  @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&!inPip()&&!closing&&!destroyed){layoutMode();refreshPip();}}
  void releaseResources(){releaseResources(false);}
- void releaseResources(boolean stopRadio){if(closing)return;closing=true;java.util.concurrent.Future<?> pendingCatalog=catalogTask;if(pendingCatalog!=null)pendingCatalog.cancel(true);radioLoader.shutdownNow();java.net.HttpURLConnection radioConn=activeRadioConnection;if(radioConn!=null)radioConn.disconnect();if(stablePlaybackReset!=null){catalogHandler.removeCallbacks(stablePlaybackReset);stablePlaybackReset=null;}if(stopRadio){stopService(new android.content.Intent(this,RadioPlaybackService.class));getSharedPreferences("radio_playback",MODE_PRIVATE).edit().clear().apply();PRIVATE_ART_CACHE.evictAll();}closeMaussan();cancelRetry();catalogHandler.removeCallbacksAndMessages(null);generation++;selected=null;refreshSelected();wasPlaying=false;loader.shutdownNow();if(castContext!=null)try{castContext.getSessionManager().removeSessionManagerListener(castSessionListener,CastSession.class);}catch(RuntimeException ignored){}detachCastRemote(castSession);castSession=null;if(dlnaManager!=null){dlnaManager.close();dlnaManager=null;}xtLoader.shutdownNow();privateValidation.shutdownNow();viewLoader.shutdownNow();artworkLoader.shutdownNow();artworkTargets.clear();privateDisk.shutdown();java.net.HttpURLConnection c=activeConnection;if(c!=null)c.disconnect();if(player!=null){video.setPlayer(null);player.release();player=null;}if(stopRadio)clearPlaybackTemporaryCache();if(video!=null)video.setKeepScreenOn(false);}
+ void releaseResources(boolean stopRadio){
+  if(closing)return;closing=true;
+  java.util.concurrent.Future<?> task=catalogTask;if(task!=null)task.cancel(true);
+  task=xtTask;if(task!=null)task.cancel(true);
+  task=radioTask;if(task!=null)task.cancel(true);
+  task=databasePageTask;if(task!=null)task.cancel(true);
+  task=viewTask;if(task!=null)task.cancel(true);
+  java.net.HttpURLConnection connection=activeConnection;if(connection!=null)connection.disconnect();
+  connection=activeRadioConnection;if(connection!=null)connection.disconnect();
+  if(stopRadio){stopService(new android.content.Intent(this,RadioPlaybackService.class));getSharedPreferences("radio_playback",MODE_PRIVATE).edit().clear().apply();PRIVATE_ART_CACHE.evictAll();}
+  closeMaussan();cancelRetry();catalogHandler.removeCallbacksAndMessages(null);searchHandler.removeCallbacksAndMessages(null);
+  if(catalogPreparationDialog!=null){catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}
+  generation++;viewGeneration++;selected=null;wasPlaying=false;
+  loader.shutdownNow();radioLoader.shutdownNow();xtLoader.shutdownNow();privateValidation.shutdownNow();viewLoader.shutdownNow();artworkLoader.getQueue().clear();artworkLoader.shutdownNow();artworkTargets.clear();privateDisk.shutdownNow();
+  if(castContext!=null)try{castContext.getSessionManager().removeSessionManagerListener(castSessionListener,CastSession.class);}catch(RuntimeException ignored){}
+  detachCastRemote(castSession);castSession=null;if(dlnaManager!=null){dlnaManager.close();dlnaManager=null;}
+  if(player!=null){video.setPlayer(null);player.release();player=null;}
+  if(stopRadio)clearPlaybackTemporaryCache();if(video!=null)video.setKeepScreenOn(false);
+ }
  void refreshShutdownTimerButton(){if(timerButton==null)return;long end=getPreferences(0).getLong("timer_shutdown_at",0L);timerButton.setText(end>System.currentTimeMillis()?"⏱  TEMPORIZADOR ACTIVO":"⏱  TEMPORIZADOR");}
  void activateShutdownTimer(long durationMs){if(durationMs<60000L)return;shutdownAtMs=System.currentTimeMillis()+durationMs;getPreferences(0).edit().putLong("timer_shutdown_at",shutdownAtMs).apply();catalogHandler.removeCallbacks(shutdownTimerTask);catalogHandler.postDelayed(shutdownTimerTask,durationMs);refreshShutdownTimerButton();Toast.makeText(this,"Cierre programado",Toast.LENGTH_SHORT).show();}
  void cancelShutdownTimer(){catalogHandler.removeCallbacks(shutdownTimerTask);shutdownAtMs=0L;getPreferences(0).edit().remove("timer_shutdown_at").apply();refreshShutdownTimerButton();Toast.makeText(this,"Temporizador desactivado",Toast.LENGTH_SHORT).show();}
