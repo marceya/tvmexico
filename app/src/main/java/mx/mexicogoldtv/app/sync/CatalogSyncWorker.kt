@@ -2,7 +2,7 @@ package mx.mexicogoldtv.app.sync
 
 import android.content.Context
 import android.net.Uri
-import android.util.JsonReader
+import com.google.gson.stream.JsonReader
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.google.gson.JsonParser
