@@ -161,7 +161,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 row.put("kind", kind);
                 row.put("name", channel.name);
                 row.put("url", channel.url);
-                row.put("category", channel.category);
+                row.put("category_original", channel.category); row.put("category", CatalogTaxonomy.classify(kind, channel.category, channel.name));
                 row.put("country", channel.country);
                 row.put("language", channel.language);
                 row.put("description", channel.description);
@@ -265,7 +265,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source});int inserted=0;
             for(MainActivity.Channel c:items){if(c==null||c.name==null||c.name.trim().isEmpty()||c.url==null||c.url.trim().isEmpty())continue;
-                ContentValues v=new ContentValues();v.put("kind",kind);v.put("scope",scope);v.put("source",source==null?"":source);v.put("name",c.name);v.put("url",c.url);v.put("category",c.category);v.put("country",c.country);v.put("language",c.language);v.put("description",c.description);v.put("subtitle",c.subtitle);v.put("state",c.state);v.put("city",c.city);v.put("poster",c.poster);v.put("search_text",normalize(c.name+" "+c.category+" "+c.description+" "+c.state+" "+c.city+" "+c.country));db.insertOrThrow("catalog_items",null,v);inserted++;}
+                ContentValues v=new ContentValues();v.put("kind",kind);v.put("scope",scope);v.put("source",source==null?"":source);v.put("name",c.name);v.put("url",c.url);v.put("category_original",c.category);v.put("category",CatalogTaxonomy.classify(kind,c.category,c.name));v.put("country",c.country);v.put("language",c.language);v.put("description",c.description);v.put("subtitle",c.subtitle);v.put("state",c.state);v.put("city",c.city);v.put("poster",c.poster);v.put("search_text",normalize(c.name+" "+c.category+" "+c.description+" "+c.state+" "+c.city+" "+c.country));db.insertOrThrow("catalog_items",null,v);inserted++;}
             if(inserted==0)return false;try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source})){if(!c.moveToFirst()||c.getInt(0)!=inserted)return false;}
             db.setTransactionSuccessful();return true;
         }catch(RuntimeException e){return false;}finally{db.endTransaction();}
