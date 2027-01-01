@@ -160,18 +160,16 @@ class MainActivity : FragmentActivity() {
                                 colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Gold.copy(alpha = .15f), unselectedIconColor = Muted, unselectedTextColor = Muted)
                             )
                         }
-                        Box {
-                            NavigationBarItem(
-                                selected = section == "Cuentas" || section == "Ajustes",
-                                onClick = { moreExpanded = true },
-                                icon = { Icon(Icons.Default.Menu, contentDescription = "Más") },
-                                label = { Text("Más", fontSize = 10.sp) },
-                                colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Gold.copy(alpha = .15f), unselectedIconColor = Muted, unselectedTextColor = Muted)
-                            )
-                            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                                DropdownMenuItem(text = { Text("Cuentas") }, leadingIcon = { Icon(Icons.Default.AccountCircle, null) }, onClick = { section = "Cuentas"; moreExpanded = false })
-                                DropdownMenuItem(text = { Text("Ajustes") }, leadingIcon = { Icon(Icons.Default.Settings, null) }, onClick = { section = "Ajustes"; moreExpanded = false })
-                            }
+                        NavigationBarItem(
+                            selected = section == "Cuentas" || section == "Ajustes",
+                            onClick = { moreExpanded = true },
+                            icon = { Icon(Icons.Default.Menu, contentDescription = "Más") },
+                            label = { Text("Más", fontSize = 10.sp) },
+                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Gold.copy(alpha = .15f), unselectedIconColor = Muted, unselectedTextColor = Muted)
+                        )
+                        DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                            DropdownMenuItem(text = { Text("Cuentas") }, leadingIcon = { Icon(Icons.Default.AccountCircle, null) }, onClick = { section = "Cuentas"; moreExpanded = false })
+                            DropdownMenuItem(text = { Text("Ajustes") }, leadingIcon = { Icon(Icons.Default.Settings, null) }, onClick = { section = "Ajustes"; moreExpanded = false })
                         }
                     }
                 }
@@ -418,7 +416,7 @@ class MainActivity : FragmentActivity() {
             }
             AndroidView(
                 factory = { viewContext ->
-                    val castContext = ContextThemeWrapper(viewContext, R.style.GoldCastButtonTheme)
+                    val castContext = ContextThemeWrapper(viewContext, android.R.style.Theme_Material_Light_NoActionBar)
                     MediaRouteButton(castContext).apply {
                         contentDescription = "Enviar a Chromecast"
                         MediaRouteButtonFactory.setUpMediaRouteButton(castContext, this)
