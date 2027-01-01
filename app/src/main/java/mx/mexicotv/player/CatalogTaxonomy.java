@@ -7,7 +7,7 @@ final class CatalogTaxonomy {
  static String classify(String kind,String rawCategory,String title) {
   String raw=clean(rawCategory), text=clean((rawCategory==null?"":rawCategory)+" "+(title==null?"":title));
   if("radio".equals(kind)) {
-   if(has(text,"regional mexicano","banda","nortena","ranchera","grupera"))return "Regional Mexicano";
+   if(has(text,"regional mexicano","regional mexican","banda","nortena","ranchera","grupera"))return "Regional Mexicano";
    if(has(text,"cumbia","sonidera"))return "Cumbia";
    if(has(text,"noticias","news","informativo"))return "Noticias";
    if(has(text,"deportes","sports","futbol"))return "Deportes";
@@ -45,7 +45,7 @@ final class CatalogTaxonomy {
   if("live".equals(kind)) {
    if(has(text,"noticias","news","informativo"))return "Noticias";
    if(has(text,"deportes","sports","futbol"))return "Deportes";
-   if(has(text,"documental","documentary"))return "Documentales";
+   if(has(text,"documental","documentary","documentaries"))return "Documentales";
    if(has(text,"peliculas","movies","cine","cinema"))return "Cine";
    if(has(text,"series"))return "Series";
    if(has(text,"infantil","kids","children","cartoon","animacion"))return "Infantil y Animación";
