@@ -25,3 +25,15 @@ Abrir en Android Studio con JDK 17 y Android SDK 35. El workflow \`México Gold 
 
 ## Estado
 Se ha sustituido el almacenamiento JSONL como vía principal por Room/SQLite. Esta es todavía una cimentación técnica, no una versión lista para distribución: faltan interfaz conectada al catálogo real, reproducción, importación de cuentas M3U/Xtream, módulos Cine Web y Deportes Web, temporizador funcional, filtros completos, pruebas de volumen y validación real de señales. La compilación debe verificarse antes de considerar válida esta etapa.
+
+
+## Cuentas IPTV independientes
+- Súper Latino se registra como cuenta privada separada de las fuentes gratuitas.
+- El formulario acepta la URL Xtream `get.php`; extrae servidor y usuario, y cifra la contraseña con AES-GCM usando una clave protegida por Android Keystore.
+- Las credenciales no están escritas en el código ni se suben a GitHub. Se capturan una sola vez en la pantalla Cuentas y se conservan localmente; Android backup está desactivado.
+- El sincronizador consulta la API Xtream y crea particiones independientes para TV, películas (VOD) y series. La importación es por lotes y conserva cada última generación válida por tipo.
+- Si la API Xtream no está disponible, intenta importar la lista M3U Plus como respaldo.
+- El acceso HTTP sin TLS se permite únicamente para el dominio del proveedor indicado por el usuario. El tráfico HTTP no cifra las credenciales durante el transporte; se recomienda HTTPS si el proveedor lo ofrece.
+- El catálogo gratuito usa el filtro de fuente `free`; la cuenta se consulta por su identificador, evitando mezclar sus registros con el catálogo gratuito.
+
+El alta y la importación de la cuenta ya están implementadas en el código. La reproducción de los elementos Xtream y la conexión de todas las pantallas de catálogo al repositorio siguen pendientes de integración y pruebas.
