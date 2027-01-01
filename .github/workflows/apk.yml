@@ -128,7 +128,10 @@ jobs:
           assert "void stopRadioFromControls()" in main and "setAction(RadioPlaybackService.ACTION_STOP)" in main and "remove(\"resume_playback\")" in main
           assert "estimate>MAX/2" in private_catalog and "Catálogo excede los límites seguros" in private_catalog
           assert "saveProfileMetadataOnly" in main and "old.password.equals(p.password)" in main
-          assert "ArrayBlockingQueue<Runnable>(12)" in main and "LruCache<String,android.graphics.Bitmap>(4*1024*1024)" in main
+          assert "ArrayBlockingQueue<Runnable>(96)" in main and "LruCache<String,android.graphics.Bitmap>(12*1024*1024)" in main
+          assert "artworkCacheDir()" in main and "writeArtworkFile(diskFile,bytes)" in main and "trimArtworkCache()" in main
+          assert "lastMatchCount>limit" in main and "tabsScroll" in main and "Cargando entorno de diversión" in main
+          assert "android:icon=\"@mipmap/ic_gold_app\"" in Path("app/src/main/AndroidManifest.xml").read_text()
           assert "total>512*1024" in main and "line.length()>16384" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert "canonicalChannelUrl(c.url)" in main and "restoreSavedPlayback()" in main
           assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
