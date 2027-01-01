@@ -79,6 +79,9 @@ interface CatalogDao {
     @Query("SELECT * FROM accounts WHERE enabled=1 ORDER BY name")
     suspend fun accounts(): List<AccountEntity>
 
+    @Query("SELECT * FROM accounts ORDER BY name")
+    suspend fun allAccounts(): List<AccountEntity>
+
     @Query("DELETE FROM catalog_items WHERE sourceId=:sourceId OR sourceId LIKE :sourcePrefix")
     suspend fun deleteAccountCatalog(sourceId: String, sourcePrefix: String)
 
