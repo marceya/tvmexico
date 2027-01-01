@@ -1431,20 +1431,43 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void scheduleArtworkForTile(LinearLayout tile,int itemTop,int viewportTop,int viewportBottom){
   if(itemTop>viewportBottom||itemTop+dp(210)<viewportTop)return;
   View found=tile.findViewWithTag("vod-poster");
-  if(found instanceof ImageView){Object value=found.getTag();if(value instanceof Channel)loadPrivateArtwork((ImageView)found,(Channel)value);}
+  if(found instanceof ImageView){Object value=found.getTag(android.R.id.icon);if(value instanceof Channel)loadPrivateArtwork((ImageView)found,(Channel)value);}
+ }
+ File artworkDiskFile(String url){
+  try{byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8));StringBuilder key=new StringBuilder();for(byte b:digest)key.append(String.format(Locale.ROOT,"%02x",b&255));File dir=new File(getCacheDir(),"vod-artwork");if(!dir.exists()&&!dir.mkdirs())return null;return new File(dir,key+".img");}catch(Exception e){return null;}
+ }
+ android.graphics.Bitmap decodeArtworkBytes(byte[] bytes){
+  if(bytes==null||bytes.length==0)return null;
+  android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
+  if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>12000||bounds.outHeight>12000||(long)bounds.outWidth*bounds.outHeight>80000000L)return null;
+  android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();options.inSampleSize=Math.max(1,(int)Math.ceil(Math.max(bounds.outWidth,bounds.outHeight)/384.0));options.inPreferredConfig=android.graphics.Bitmap.Config.RGB_565;return android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+ }
+ android.graphics.Bitmap decodeArtworkFile(File file){
+  if(file==null||!file.isFile()||file.length()<=0||file.length()>2L*1024*1024)return null;
+  android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath(),bounds);
+  if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>12000||bounds.outHeight>12000||(long)bounds.outWidth*bounds.outHeight>80000000L)return null;
+  android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();options.inSampleSize=Math.max(1,(int)Math.ceil(Math.max(bounds.outWidth,bounds.outHeight)/384.0));options.inPreferredConfig=android.graphics.Bitmap.Config.RGB_565;file.setLastModified(System.currentTimeMillis());return android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath(),options);
+ }
+ synchronized void saveArtworkDisk(String url,byte[] bytes){
+  if(bytes==null||bytes.length==0||bytes.length>2*1024*1024)return;File target=artworkDiskFile(url);if(target==null)return;File temp=new File(target.getParentFile(),target.getName()+".tmp");
+  try(java.io.FileOutputStream out=new java.io.FileOutputStream(temp)){out.write(bytes);out.flush();if(!temp.renameTo(target)){if(target.exists())target.delete();temp.renameTo(target);}trimArtworkDiskCache(target.getParentFile());}catch(Exception ignored){temp.delete();}
+ }
+ void trimArtworkDiskCache(File dir){
+  if(dir==null||!dir.isDirectory())return;File[] files=dir.listFiles();if(files==null)return;long total=0;ArrayList<File> cache=new ArrayList<>();for(File file:files)if(file.isFile()&&!file.getName().endsWith(".tmp")){total+=file.length();cache.add(file);}
+  if(total<=64L*1024L*1024L)return;Collections.sort(cache,(a,b)->Long.compare(a.lastModified(),b.lastModified()));for(File file:cache){if(total<=64L*1024L*1024L)break;long size=file.length();if(file.delete())total-=size;}
  }
  void loadPrivateArtwork(ImageView target,Channel channel){
-  if(target==null||!hasPrivateArtwork(channel)||channel.poster.length()>2048)return;final String url=channel.poster;target.setTag(url);
+  if(target==null||!hasPrivateArtwork(channel)||channel.poster.length()>2048)return;final String url=channel.poster;target.setTag(android.R.id.custom,url);
   android.graphics.Bitmap cached=PRIVATE_ART_CACHE.get(url);if(cached!=null){target.setImageBitmap(cached);return;}
   java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> targets=artworkTargets.get(url);boolean startLoad=false;if(targets==null){java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> created=new java.util.concurrent.CopyOnWriteArrayList<>();java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> existing=artworkTargets.putIfAbsent(url,created);targets=existing==null?created:existing;startLoad=existing==null;}targets.add(new java.lang.ref.WeakReference<>(target));if(!startLoad)return;final java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<ImageView>> targetList=targets;
   try{artworkLoader.execute(()->{java.net.HttpURLConnection conn=null;try{
+    File diskFile=artworkDiskFile(url);android.graphics.Bitmap diskBitmap=decodeArtworkFile(diskFile);if(diskBitmap!=null){PRIVATE_ART_CACHE.put(url,diskBitmap);final android.graphics.Bitmap ready=diskBitmap;final ArrayList<java.lang.ref.WeakReference<ImageView>> targetSnapshot=new ArrayList<>(targetList);runOnUiThread(()->{if(destroyed)return;for(java.lang.ref.WeakReference<ImageView> ref:targetSnapshot){ImageView view=ref.get();if(view!=null&&url.equals(view.getTag(android.R.id.custom)))view.setImageBitmap(ready);}});return;}if(diskFile!=null&&diskFile.exists())diskFile.delete();
     java.net.URL parsed=new java.net.URL(url);if(!("http".equalsIgnoreCase(parsed.getProtocol())||"https".equalsIgnoreCase(parsed.getProtocol()))||parsed.getUserInfo()!=null)return;
     conn=(java.net.HttpURLConnection)parsed.openConnection();activeArtworkConnections.add(conn);conn.setConnectTimeout(8000);conn.setReadTimeout(10000);conn.setInstanceFollowRedirects(true);conn.setUseCaches(true);conn.setRequestProperty("Accept","image/avif,image/webp,image/apng,image/*,*/*;q=0.8");
     int code=conn.getResponseCode();if(code!=200)return;String type=conn.getContentType();if(type!=null&&!type.toLowerCase(Locale.ROOT).startsWith("image/")&&!type.toLowerCase(Locale.ROOT).contains("octet-stream"))return;
     int length=conn.getContentLength();if(length>2*1024*1024)return;java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();try(java.io.InputStream in=conn.getInputStream()){byte[] buffer=new byte[8192];int n,total=0;while((n=in.read(buffer))!=-1){total+=n;if(total>2*1024*1024)return;out.write(buffer,0,n);}}
-    byte[] bytes=out.toByteArray();android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>12000||bounds.outHeight>12000||(long)bounds.outWidth*bounds.outHeight>80000000L)return;
-    android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();options.inSampleSize=Math.max(1,(int)Math.ceil(Math.max(bounds.outWidth,bounds.outHeight)/384.0));options.inPreferredConfig=android.graphics.Bitmap.Config.RGB_565;android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);if(bitmap==null)return;
-    PRIVATE_ART_CACHE.put(url,bitmap);final ArrayList<java.lang.ref.WeakReference<ImageView>> targetSnapshot=new ArrayList<>(targetList);runOnUiThread(()->{if(destroyed)return;for(java.lang.ref.WeakReference<ImageView> ref:targetSnapshot){ImageView view=ref.get();if(view!=null&&url.equals(view.getTag()))view.setImageBitmap(bitmap);}});
+    byte[] bytes=out.toByteArray();android.graphics.Bitmap bitmap=decodeArtworkBytes(bytes);if(bitmap==null)return;saveArtworkDisk(url,bytes);
+    PRIVATE_ART_CACHE.put(url,bitmap);final ArrayList<java.lang.ref.WeakReference<ImageView>> targetSnapshot=new ArrayList<>(targetList);runOnUiThread(()->{if(destroyed)return;for(java.lang.ref.WeakReference<ImageView> ref:targetSnapshot){ImageView view=ref.get();if(view!=null&&url.equals(view.getTag(android.R.id.custom)))view.setImageBitmap(bitmap);}});
    }catch(Exception ignored){}finally{if(conn!=null){activeArtworkConnections.remove(conn);conn.disconnect();}artworkTargets.remove(url);}});
   }catch(java.util.concurrent.RejectedExecutionException ignored){artworkTargets.remove(url,targets);}
  }
@@ -1452,7 +1475,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   boolean artwork=hasPrivateArtwork(c);
   if(presentationMode==1){
    LinearLayout tile=new LinearLayout(this);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(8),dp(5),dp(6),dp(5));tile.setFocusable(true);tile.setClickable(true);tile.setTag("item:"+c.url);tile.setDescendantFocusability(tvMode()?ViewGroup.FOCUS_BLOCK_DESCENDANTS:ViewGroup.FOCUS_AFTER_DESCENDANTS);
-   if(artwork){ImageView image=new ImageView(this);image.setTag("vod-poster");image.setTag(R.id.image, c);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageResource(android.R.drawable.ic_menu_gallery);image.setBackground(panel(accent(),surface(),8));image.setContentDescription("Carátula de "+c.name);tile.addView(image,new LinearLayout.LayoutParams(dp(54),dp(76)));}
+   if(artwork){ImageView image=new ImageView(this);image.setTag("vod-poster");image.setTag(android.R.id.icon, c);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageResource(android.R.drawable.ic_menu_gallery);image.setBackground(panel(accent(),surface(),8));image.setContentDescription("Carátula de "+c.name);tile.addView(image,new LinearLayout.LayoutParams(dp(54),dp(76)));}
    TextView title=text(c.name,14);title.setTag("title");title.setPadding(dp(artwork?9:0),0,dp(4),0);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);tile.addView(title,new LinearLayout.LayoutParams(0,-2,1));
    Button star=button(isFavorite(c)?"★":"☆");star.setTag("item:star:"+c.url);star.setContentDescription(favoriteLabel(c)+" · "+c.name);star.setFocusable(true);star.setOnFocusChangeListener((v,focused)->styleButton(star,focused));star.setOnClickListener(v->toggleFavorite(c));tile.addView(star,new LinearLayout.LayoutParams(dp(34),dp(32)));
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(88));lp.setMargins(0,dp(2),0,dp(2));rows.addView(tile,lp);tiles.put(c.url,tile);styleChannel(tile,c.url,false);tile.setOnFocusChangeListener((v,focus)->styleChannel(tile,c.url,focus));tile.setOnClickListener(v->play(c));tile.setOnLongClickListener(v->{toggleFavorite(c);return true;});return;
