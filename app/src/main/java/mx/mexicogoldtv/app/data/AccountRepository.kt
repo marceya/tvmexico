@@ -2,6 +2,11 @@ package mx.mexicogoldtv.app.data
 
 import android.content.Context
 import android.net.Uri
+import com.google.gson.JsonParser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -54,6 +59,53 @@ class AccountRepository(context: Context) {
         val server = Uri.Builder().scheme(uri.scheme).encodedAuthority(uri.encodedAuthority).build().toString()
         val username = uri.getQueryParameter("username").orEmpty()
         return "super-latino-" + UUID.nameUUIDFromBytes((server + username).toByteArray()).toString()
+    }
+
+
+    suspend fun resolvePlaybackUrl(item: CatalogItemEntity): String {
+        if (!item.url.startsWith("xtream://")) return item.url
+        val accountId = item.sourceId.substringBefore(":")
+        val account = dao.accounts().firstOrNull { it.accountId == accountId }
+            ?: error("No se encontró la cuenta de este contenido.")
+        val password = CredentialVault.decrypt(account.passwordEncrypted)
+        val parts = item.url.removePrefix("xtream://").split("/", limit = 2)
+        require(parts.size == 2) { "La dirección de reproducción no es válida." }
+        val kind = parts[0]
+        val idAndExtension = parts[1]
+        val id = idAndExtension.substringBefore(".")
+        val extension = idAndExtension.substringAfter(".", "")
+        val server = Uri.parse(account.serverUrl)
+        val builder = server.buildUpon().clearQuery().fragment(null)
+        when (kind) {
+            "tv" -> builder.appendPath("live").appendPath(account.username).appendPath(password).appendPath("$id.ts")
+            "movies" -> builder.appendPath("movie").appendPath(account.username).appendPath(password).appendPath("$id.${extension.ifBlank { "mp4" }}")
+            "series" -> {
+                val api = server.buildUpon().appendPath("player_api.php")
+                    .appendQueryParameter("username", account.username)
+                    .appendQueryParameter("password", password)
+                    .appendQueryParameter("action", "get_series_info")
+                    .appendQueryParameter("series_id", id).build()
+                val episode = withContext(Dispatchers.IO) {
+                    val connection = (URL(api.toString()).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                    }
+                    try {
+                        val root = JsonParser.parseReader(connection.inputStream.reader()).asJsonObject
+                        val episodes = root.getAsJsonObject("episodes") ?: error("Esta serie no tiene episodios disponibles.")
+                        val first = episodes.entrySet().firstOrNull()?.value?.asJsonArray?.firstOrNull()?.asJsonObject
+                            ?: error("No se encontraron episodios para esta serie.")
+                        val episodeId = first.get("id")?.asString ?: first.get("episode_id")?.asString
+                            ?: error("El proveedor no informó el identificador del episodio.")
+                        val ext = first.get("container_extension")?.asString?.ifBlank { "mp4" } ?: "mp4"
+                        episodeId to ext
+                    } finally { connection.disconnect() }
+                }
+                builder.appendPath("series").appendPath(account.username).appendPath(password).appendPath("${episode.first}.${episode.second}")
+            }
+            else -> error("Tipo de contenido Xtream no compatible.")
+        }
+        return builder.build().toString()
     }
 
     suspend fun accounts(): List<AccountEntity> = dao.accounts()
