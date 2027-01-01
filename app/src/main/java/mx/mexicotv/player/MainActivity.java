@@ -424,9 +424,11 @@ String groupName(String raw){
   if(closing||xtActive==null||xtRestored||xtBusy)return;
   xtRestored=true;xtBusy=true;Xtream.Profile p=xtActive;int token=xtGeneration;render();
   privateDisk.execute(()->{
-   int liveCount=0,movieCount=0,seriesCount=0;long lastUpdated=0;
+   int liveCount=0,movieCount=0,seriesCount=0;long lastUpdated=0;boolean allowHls=true,allowTs=true;
    try{
     String stored=catalogDb().getSetting("private_catalog_updated_"+p.id,"0");lastUpdated=Long.parseLong(stored);
+    allowHls=Boolean.parseBoolean(catalogDb().getSetting("private_catalog_allow_hls_"+p.id,"true"));
+    allowTs=Boolean.parseBoolean(catalogDb().getSetting("private_catalog_allow_ts_"+p.id,"true"));
     liveCount=catalogDb().countScopedQuery("live",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
     movieCount=catalogDb().countScopedQuery("movie",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
     seriesCount=catalogDb().countScopedQuery("series",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
@@ -436,14 +438,18 @@ String groupName(String raw){
      liveCount=catalogDb().countScopedQuery("live",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
      movieCount=catalogDb().countScopedQuery("movie",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
      seriesCount=catalogDb().countScopedQuery("series",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
-     xtAllowHls=legacy.result.allowHls;xtAllowTs=legacy.result.allowTs;lastUpdated=legacy.updated;catalogDb().putSetting("private_catalog_updated_"+p.id,Long.toString(lastUpdated));
+     allowHls=legacy.result.allowHls;allowTs=legacy.result.allowTs;lastUpdated=legacy.updated;
+     catalogDb().putSetting("private_catalog_updated_"+p.id,Long.toString(lastUpdated));
+     catalogDb().putSetting("private_catalog_allow_hls_"+p.id,Boolean.toString(allowHls));
+     catalogDb().putSetting("private_catalog_allow_ts_"+p.id,Boolean.toString(allowTs));
     }}catch(Exception ignored){}
    }
    final int l=liveCount,m=movieCount,se=seriesCount;final long restoredAt=lastUpdated;
+   final boolean restoredHls=allowHls,restoredTs=allowTs;
    runOnUiThread(()->{
     if(closing||token!=xtGeneration)return;
     xtBusy=false;xtLive.clear();xtVod.clear();xtPlaylistMedia.clear();
-    xtLiveCount=l;xtMovieCount=m;xtSeriesCount=se;xtLast=l+m+se>0?restoredAt:0;
+    xtLiveCount=l;xtMovieCount=m;xtSeriesCount=se;xtLast=l+m+se>0?restoredAt:0;xtAllowHls=restoredHls;xtAllowTs=restoredTs;
     refreshCategories();render();
     if(xtLast==0||System.currentTimeMillis()-xtLast>=REFRESH_MS)refreshXtream(false);
    });
@@ -511,8 +517,8 @@ String groupName(String raw){
   android.app.Dialog dialog=new android.app.Dialog(this);
   LinearLayout panel=vertical();panel.setPadding(dp(22),dp(22),dp(22),dp(20));panel.setGravity(Gravity.CENTER_HORIZONTAL);panel.setBackground(panel(0xff17243a,0xff17243a,22));
   TextView emblem=heading("✦",30);emblem.setTextColor(0xffffd58a);emblem.setGravity(Gravity.CENTER);panel.addView(emblem,new LinearLayout.LayoutParams(-1,dp(38)));
-  TextView title=heading("Preparando tu catálogo gratuito",19);title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setTextColor(0xfff5f7fb);panel.addView(title);
-  TextView detail=text("Estamos organizando televisión, películas y series para que puedas disfrutar México TV.",13);detail.setGravity(Gravity.CENTER);detail.setTextColor(0xffc4d0e2);detail.setPadding(0,dp(8),0,dp(15));panel.addView(detail);
+  TextView title=heading("Preparando tu catálogo",19);title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setTextColor(0xfff5f7fb);panel.addView(title);
+  TextView detail=text("Estamos organizando televisión, películas y series para que puedas explorar tu catálogo.",13);detail.setGravity(Gravity.CENTER);detail.setTextColor(0xffc4d0e2);detail.setPadding(0,dp(8),0,dp(15));panel.addView(detail);
   android.widget.ProgressBar progress=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setProgress(0);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffc86b));progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff34445d));panel.addView(progress,new LinearLayout.LayoutParams(-1,dp(9)));
   TextView percent=text("0%",13);percent.setGravity(Gravity.CENTER);percent.setTypeface(null,android.graphics.Typeface.BOLD);percent.setTextColor(0xffffd58a);percent.setPadding(0,dp(9),0,dp(2));panel.addView(percent);
   TextView note=text("Esto se realiza al preparar el catálogo. Después, la aplicación consultará la información guardada.",11);note.setGravity(Gravity.CENTER);note.setTextColor(0xff9eacc1);note.setPadding(0,dp(7),0,0);panel.addView(note);
@@ -524,7 +530,7 @@ String groupName(String raw){
   final int p=Math.max(0,Math.min(99,value));runOnUiThread(()->{if(catalogPreparationDialog==null||!catalogPreparationDialog.isShowing())return;catalogPreparationProgress=Math.max(catalogPreparationProgress,p);catalogPreparationBar.setProgress(catalogPreparationProgress);catalogPreparationPercent.setText(catalogPreparationProgress+"%");catalogPreparationTitle.setText(heading);catalogPreparationDetail.setText(message);});
  }
  void finishCatalogPreparation(boolean success){
-  runOnUiThread(()->{if(catalogPreparationDialog==null)return;if(success&&catalogPreparationDialog.isShowing()){catalogPreparationBar.setProgress(100);catalogPreparationPercent.setText("100%");catalogPreparationTitle.setText("¡Tu catálogo está listo!");catalogPreparationDetail.setText("Los catálogos gratuitos se han preparado. Ya puedes comenzar a explorar.");catalogHandler.postDelayed(()->{if(catalogPreparationDialog!=null){catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}},850L);}else{catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}});
+  runOnUiThread(()->{if(catalogPreparationDialog==null)return;if(success&&catalogPreparationDialog.isShowing()){catalogPreparationBar.setProgress(100);catalogPreparationPercent.setText("100%");catalogPreparationTitle.setText("¡Tu catálogo está listo!");catalogPreparationDetail.setText("Tu catálogo quedó guardado. Ya puedes comenzar a explorar.");catalogHandler.postDelayed(()->{if(catalogPreparationDialog!=null){catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}},850L);}else{catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}});
  }
  void refreshCatalog(){refreshCatalog(false);}
  void refreshCatalog(boolean force){
