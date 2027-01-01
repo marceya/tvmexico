@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -252,6 +255,7 @@ class MainActivity : ComponentActivity() {
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Cerrar reproductor", tint = Gold) }
             }
             when {
+                streamUrl != null && item.kind == "tv-external" -> GoldWebPlayer(streamUrl!!)
                 streamUrl != null -> GoldMediaPlayer(streamUrl!!, item.kind == "radio")
                 error != null -> Text(error!!, color = Color(0xFFFFB4AB), modifier = Modifier.padding(18.dp))
                 else -> Row(Modifier.fillMaxWidth().padding(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -263,6 +267,22 @@ class MainActivity : ComponentActivity() {
             Text("Si la señal no está disponible, puede depender del proveedor o de su formato.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
         }
     }
+}
+
+@Composable private fun GoldWebPlayer(url: String) {
+    AndroidView(
+        factory = { viewContext ->
+            WebView(viewContext).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                webChromeClient = WebChromeClient()
+                webViewClient = WebViewClient()
+                loadUrl(url)
+            }
+        },
+        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+    )
 }
 
 @Composable private fun GoldMediaPlayer(url: String, audioOnly: Boolean) {
