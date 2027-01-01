@@ -236,7 +236,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   TreeMap<String,Integer> counts=section.equals("Favoritos")?catalogDb().favoriteCategoryCounts(scope,"",countryFilter,cityFilter,stateFilter):catalogDb().categoryCountsScoped(kind,scope,"",countryFilter,stateFilter,cityFilter,only,spanish,other);
   ArrayList<String> labels=new ArrayList<>();labels.add("Todos");for(String name:counts.keySet())if(name!=null&&!name.trim().isEmpty())labels.add(name);
   String[] options=labels.toArray(new String[0]);int checked=Math.max(0,labels.indexOf(category));
-  sortedChoice(new AlertDialog.Builder(this).setTitle("Selecciona una categoría"),options,checked,(dialog,which)->{category=options[which];if(section.equals("Radio")){country="Todos";selectedCity="Todos";selectedState="Todos";}limit=60;refreshCategories();render();}).setNegativeButton("Cancelar",null).show();
+  sortedChoice(new AlertDialog.Builder(this).setTitle("Selecciona una categoría"),options,checked,(dialog,which)->{category=options[which];limit=60;refreshCategories();render();}).setNegativeButton("Cancelar",null).show();
  }
  void updateVodTabs(){if(tabs==null)return;boolean movies=hasVod("movie"),series=hasVod("series");if((section.equals("Películas")&&!movies)||(section.equals("Series")&&!series)){section="TV en vivo";country="Todos";category="Todos";limit=60;only=false;search.setText("");}for(int i=0;i<tabs.getChildCount();i++){View t=tabs.getChildAt(i);String tag=String.valueOf(t.getTag());t.setVisibility((tag.equals("Películas")&&!movies)||(tag.equals("Series")&&!series)?View.GONE:View.VISIBLE);}}
  void refreshCategories(){updateVodTabs();refreshHome();
