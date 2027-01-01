@@ -424,8 +424,9 @@ String groupName(String raw){
   if(closing||xtActive==null||xtRestored||xtBusy)return;
   xtRestored=true;xtBusy=true;Xtream.Profile p=xtActive;int token=xtGeneration;render();
   privateDisk.execute(()->{
-   int liveCount=0,movieCount=0,seriesCount=0;
+   int liveCount=0,movieCount=0,seriesCount=0;long lastUpdated=0;
    try{
+    String stored=catalogDb().getSetting("private_catalog_updated_"+p.id,"0");lastUpdated=Long.parseLong(stored);
     liveCount=catalogDb().countScopedQuery("live",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
     movieCount=catalogDb().countScopedQuery("movie",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
     seriesCount=catalogDb().countScopedQuery("series",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
@@ -435,14 +436,14 @@ String groupName(String raw){
      liveCount=catalogDb().countScopedQuery("live",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
      movieCount=catalogDb().countScopedQuery("movie",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
      seriesCount=catalogDb().countScopedQuery("series",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
-     xtAllowHls=legacy.result.allowHls;xtAllowTs=legacy.result.allowTs;xtLast=legacy.updated;
+     xtAllowHls=legacy.result.allowHls;xtAllowTs=legacy.result.allowTs;lastUpdated=legacy.updated;catalogDb().putSetting("private_catalog_updated_"+p.id,Long.toString(lastUpdated));
     }}catch(Exception ignored){}
    }
-   final int l=liveCount,m=movieCount,se=seriesCount;
+   final int l=liveCount,m=movieCount,se=seriesCount;final long restoredAt=lastUpdated;
    runOnUiThread(()->{
     if(closing||token!=xtGeneration)return;
     xtBusy=false;xtLive.clear();xtVod.clear();xtPlaylistMedia.clear();
-    xtLiveCount=l;xtMovieCount=m;xtSeriesCount=se;xtLast=l+m+se>0?System.currentTimeMillis():0;
+    xtLiveCount=l;xtMovieCount=m;xtSeriesCount=se;xtLast=l+m+se>0?(restoredAt>0?restoredAt:System.currentTimeMillis()):0;
     refreshCategories();render();
     if(xtLast==0||System.currentTimeMillis()-xtLast>=REFRESH_MS)refreshXtream(false);
    });
