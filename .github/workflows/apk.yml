@@ -1,6 +1,6 @@
 # Build trigger: México TV 4.0
 name: Compilar APK
-# Build trigger for Mexico TV 4.0.9 revision
+# Build trigger for Mexico TV 4.0.10 revision
 
 on: [workflow_dispatch, push, pull_request]
 
@@ -116,7 +116,7 @@ jobs:
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_state_schema"' in main
           assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
           assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
-          assert "count-published[0]>=5000" in playlist and "versionCode 88" in gradle and "versionName '4.0.9'" in gradle
+          assert "count-published[0]>=5000" in playlist and "versionCode 88" in gradle and "versionName '4.0.10'" in gradle
           assert "MAX_SUPER_LATINO_ENTRIES=16000" in main and "MAX_SUPER_LATINO_LIVE=10000" in main and "MAX_SUPER_LATINO_VOD=6000" in main
           assert "super_latino_tv" in main and "super_latino_movies" in main and "super_latino_series" in main
           assert "persistSuperLatinoCatalogToSqlite" in main and "catalogDb().deleteScopedKind(\"live\",\"\",\"SUPER LATINO · Catálogo gratuito\")" in main
@@ -179,7 +179,7 @@ jobs:
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
           assert "legacyStage=\"Migración local · live_catalog_v21#stage:\"" in main and "legacyBatch.size()==250" in main and "appendImportBatch(\"live\",\"\",legacyStage,legacyBatch)" in main
-          assert "versionCode 88" in gradle and "versionName '4.0.9'" in gradle and "media3Version = '1.8.0'" in gradle
+          assert "versionCode 88" in gradle and "versionName '4.0.10'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
           private_importer = Path("app/src/main/java/mx/mexicotv/player/PrivateCatalogImporter.java").read_text()
           assert "BATCH_SIZE = 250" in private_importer and "appendImportBatch(kind,profile.id,stage,batch)" in private_importer
@@ -189,10 +189,10 @@ jobs:
           assert "PrivateCatalogImporter.run(this,p,auth" in main and "readScopedMediaUrl(xtActive.id,c.url)" in main
           assert "xtLiveCount" in main and "xtMovieCount" in main and "xtSeriesCount" in main
           assert "DB_VERSION = 6" in catalog_db
-          print("México TV 4.0.9: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
+          print("México TV 4.0.10: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
           PY
       - name: Preparar firma privada de publicación
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/fix/3.23-radio-stability-rebuild' || github.ref == 'refs/heads/feature/3.23-private-vod-artwork' || github.ref == 'refs/heads/fix/3.23.5-mexico-catalog-radio-stop' || github.ref == 'refs/heads/release/4.0-premium-stability' || github.ref == 'refs/heads/work/4.0-radio-corrections-20261230' || github.ref == 'refs/heads/work/4.0.9-sqlite-autosustentable' || github.ref == 'refs/heads/work/4.0.10-catalog-fixes')
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/fix/3.23-radio-stability-rebuild' || github.ref == 'refs/heads/feature/3.23-private-vod-artwork' || github.ref == 'refs/heads/fix/3.23.5-mexico-catalog-radio-stop' || github.ref == 'refs/heads/release/4.0-premium-stability' || github.ref == 'refs/heads/work/4.0-radio-corrections-20261230' || github.ref == 'refs/heads/work/4.0.10-sqlite-autosustentable' || github.ref == 'refs/heads/work/4.0.10-catalog-fixes')
         shell: bash
         env:
           KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
@@ -235,7 +235,7 @@ jobs:
           assert metadata["applicationId"] == "mx.mexicotv.player"
           assert len(metadata["elements"]) == 1
           item = metadata["elements"][0]
-          assert item["versionCode"] == 88 and item["versionName"] == "4.0.9"
+          assert item["versionCode"] == 88 and item["versionName"] == "4.0.10"
           path = src / item["outputFile"]
           signed = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/35.0.0/apksigner", "verify", "--print-certs", str(path)], text=True)
           import re
@@ -250,17 +250,17 @@ jobs:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert "assets/private-accounts.json" not in z.namelist(), "Credenciales privadas prohibidas en artefactos públicos"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoTV-4.0.9-PREMIUM.apk")
-          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-4.0.9-APK" if expected else "MexicoTV-4.0.9-APK-TEST") + "\n")
-          report = f"Mexico TV 4.0.9 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          shutil.copy2(path, "dist/MexicoTV-4.0.10-PREMIUM.apk")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoTV-4.0.10-APK" if expected else "MexicoTV-4.0.10-APK-TEST") + "\n")
+          report = f"Mexico TV 4.0.10 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MexicoTV-4.0.9-APK-TEST-DOWNLOAD
-          path: dist/MexicoTV-4.0.9-PREMIUM.apk
+          name: MexicoTV-4.0.10-APK-TEST-DOWNLOAD
+          path: dist/MexicoTV-4.0.10-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -286,4 +286,4 @@ jobs:
 # IPTV-org metadata and country feeds are cached to avoid repeated full catalog downloads.
 # Keep larger VOD caches so the app does not discard previously loaded movies and series.
 
-# Build 4.0.9: verified radio catalog with Mexican state and city metadata.
+# Build 4.0.10: verified radio catalog with Mexican state and city metadata.
