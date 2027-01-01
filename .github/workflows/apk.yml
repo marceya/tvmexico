@@ -124,7 +124,7 @@ jobs:
           assert "castMime(url,selected)" in main and "MediaMetadata.MEDIA_TYPE_MUSIC_TRACK" in main
           assert 'stopService(new android.content.Intent(MainActivity.this,RadioPlaybackService.class))' in main
           assert "kind.equals(\"radio\")?isPlayableAudio(c):directMedia(url)" in main
-          assert "releaseResources(false)" in main and "releaseResources(true)" in main
+          assert "void releaseResources(boolean stopRadio)" in main and "releaseResources(true)" in main
           assert "FLAG_KEEP_SCREEN_ON" not in main and "updateKeepScreenOn()" in main
           assert "video.setKeepScreenOn(keep)" in main
           assert 'for(Channel c:vod){if(!c.description.contains("VOD gratuito"))continue;' in main
