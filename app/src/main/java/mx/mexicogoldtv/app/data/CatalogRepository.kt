@@ -1,7 +1,7 @@
 package mx.mexicogoldtv.app.data
 
 import android.content.Context
-import android.util.JsonReader
+import com.google.gson.stream.JsonReader
 import com.google.gson.JsonParser
 import java.io.BufferedReader
 import java.io.InputStream
