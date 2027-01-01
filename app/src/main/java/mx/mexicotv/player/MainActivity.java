@@ -244,7 +244,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   String version="Versión no disponible";int code=0;
   try{android.content.pm.PackageInfo pi=getPackageManager().getPackageInfo(getPackageName(),0);version=pi.versionName==null?"Versión no disponible":pi.versionName;code=Build.VERSION.SDK_INT>=28?(int)pi.getLongVersionCode():pi.versionCode;}catch(Exception ignored){}
   LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(dp(22),dp(24),dp(22),dp(24));card.setBackground(panel(accent(),bg(),18));
-  ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_mexico_tv);logo.setContentDescription("Logotipo de México Gold TV Premium");card.addView(logo,new LinearLayout.LayoutParams(dp(92),dp(92)));
+  ImageView logo=new ImageView(this);logo.setImageResource(R.mipmap.ic_gold_app);logo.setContentDescription("Logotipo de México Gold TV Premium");card.addView(logo,new LinearLayout.LayoutParams(dp(92),dp(92)));
   TextView brand=text("MÉXICO GOLD TV PREMIUM",24);brand.setGravity(Gravity.CENTER);brand.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(brand);
   TextView ver=text(("VERSIÓN "+version+" PREMIUM  •  2026").toUpperCase(Locale.ROOT),14);ver.setGravity(Gravity.CENTER);ver.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(ver);
   TextView build=text("Código de versión: "+code,12);build.setGravity(Gravity.CENTER);card.addView(build);
@@ -888,7 +888,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void tileTo(LinearLayout row,Button b,int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(height),1);p.setMargins(dp(5),dp(5),dp(5),dp(5));row.addView(b,p);}
  void buildHome(){
   homeScroll=new ScrollView(this);homeScroll.setFillViewport(true);home=vertical();home.setPadding(dp(14),dp(14),dp(14),dp(18));home.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);homeScroll.addView(home,new ScrollView.LayoutParams(-1,-2));shell.addView(homeScroll,new LinearLayout.LayoutParams(-1,-1));
-  LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_mexico_tv);top.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
+  LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER);ImageView logo=new ImageView(this);logo.setImageResource(R.mipmap.ic_gold_app);top.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
   LinearLayout brand=vertical();brand.setGravity(Gravity.CENTER);TextView brandTitle=heading("México Gold TV Premium",24);brandTitle.setGravity(Gravity.CENTER);brand.addView(brandTitle);TextView studio=text("ENTRETENIMIENTO EN UN SOLO LUGAR",9);studio.setTextColor(0xffaebbd0);studio.setGravity(Gravity.CENTER);studio.setPadding(dp(2),0,0,0);brand.addView(studio);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
   homeClock=heading("",wide()?23:17);homeClock.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);homeClock.setMinWidth(dp(76));homeClock.setSingleLine(true);top.addView(homeClock,new LinearLayout.LayoutParams(-2,-2));home.addView(top,new LinearLayout.LayoutParams(-1,-2));space(home,14);
   LinearLayout hero=vertical();hero.setPadding(dp(16),dp(14),dp(16),dp(14));hero.setBackground(panel(accent(),surface(),18));
