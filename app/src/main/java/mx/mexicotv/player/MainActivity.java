@@ -674,7 +674,7 @@ void loadUserMexicoCatalog(){
       logo=M3uReader.attr(line,M3uReader.LOGO);
       if(logo.length()>2048||!M3uReader.network(logo))logo="";
      }else if((line.startsWith("https://")||line.startsWith("http://"))&&!name.isEmpty()){
-      boolean credentialPath=line.matches("(?i)^https?://[^/]+/(live|movie|series)/[^/]+/[^/]+/[^/?#]+(?:\\?.*)?$")||line.matches("(?i)^https?://[^/]+/[^?#]*[?&](username|password|token|user|pass)=[^&]+.*$");
+      boolean credentialPath=line.matches("(?i)^https?://[^/]+/(live|movie|series)/[^/]+/[^/]+/[^/?#]+(?:\\?.*)?$")||line.matches("(?i)^https?://[^/]+/[^?#]*[?&](username|password|token|user|pass)=[^&]+.*$")||line.matches("(?i)^https?://[^/]*@.*$");
       if(!credentialPath&&directMedia(line)&&seen.add(canonicalChannelUrl(line))){
        next.add(new Channel(name,line,group,country,"live",language,"paste.txt · Fuente integrada","","","",logo));
       }

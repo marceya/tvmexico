@@ -88,7 +88,7 @@ jobs:
           assert user_catalog.startswith("#EXTM3U") and user_catalog.count("#EXTINF:") >= 200
           paste_catalog = Path("app/src/main/assets/paste-public.m3u").read_text()
           assert paste_catalog.startswith("#EXTM3U") and paste_catalog.count("#EXTINF:") >= 600
-          assert not any(__import__("re").search(r"(?i)^https?://[^/]+/(live|movie|series)/[^/]+/[^/]+/[^/?#]+", line) for line in paste_catalog.splitlines())
+          assert not any(__import__("re").search(r"(?i)^https?://[^/]+/(live|movie|series)/[^/]+/[^/]+/[^/?#]+(?:\\?.*)?$", line) or __import__("re").search(r"(?i)^https?://[^/]+/[^?#]*[?&](username|password|token|user|pass)=[^&]+.*$", line) or __import__("re").search(r"(?i)^https?://[^/]*@.*$", line) for line in paste_catalog.splitlines())
           assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
           assert "BB_CANALES_M3U,8000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
