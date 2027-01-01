@@ -22,6 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -192,6 +200,7 @@ class MainActivity : ComponentActivity() {
         }
         loading = false
     }
+    var selectedItem by remember(section) { mutableStateOf<CatalogItemEntity?>(null) }
     Column(Modifier.fillMaxSize()) {
         if (section == "Inicio") {
             Text("Tu entretenimiento, en un solo lugar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -204,7 +213,8 @@ class MainActivity : ComponentActivity() {
         else if (entries.isEmpty()) Text("Todavía no hay elementos disponibles en esta sección. Revisa tu conexión y vuelve a actualizar.", color = Muted, modifier = Modifier.padding(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(entries, key = { it.sourceId + it.id }) { item ->
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(onClick = { selectedItem = item }, color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = Gold.copy(alpha = .12f), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp)) {
                         Box(contentAlignment = Alignment.Center) { Icon(if (kind == "radio") Icons.Default.Radio else if (kind == "tv") Icons.Default.Tv else Icons.Default.Movie, null, tint = Gold) }
                     }
@@ -215,8 +225,89 @@ class MainActivity : ComponentActivity() {
                         if (item.city.isNotBlank() || item.region.isNotBlank()) Text(listOf(item.city, item.region).filter { it.isNotBlank() }.joinToString(", "), color = Muted, fontSize = 11.sp)
                     }
                 }
+                }
             }
         }
+    }
+    selectedItem?.let { item -> PlaybackDialog(item = item, onDismiss = { selectedItem = null }) }
+}
+
+@Composable private fun PlaybackDialog(item: CatalogItemEntity, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val accountRepository = remember(context) { AccountRepository(context) }
+    var streamUrl by remember(item) { mutableStateOf<String?>(null) }
+    var error by remember(item) { mutableStateOf<String?>(null) }
+    LaunchedEffect(item) {
+        runCatching { accountRepository.resolvePlaybackUrl(item) }
+            .onSuccess { streamUrl = it }
+            .onFailure { error = it.message ?: "No se pudo preparar la reproducción." }
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp).background(Night, RoundedCornerShape(18.dp)).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 2)
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Cerrar reproductor", tint = Gold) }
+            }
+            when {
+                streamUrl != null -> GoldMediaPlayer(streamUrl!!, item.kind == "radio")
+                error != null -> Text(error!!, color = Color(0xFFFFB4AB), modifier = Modifier.padding(18.dp))
+                else -> Row(Modifier.fillMaxWidth().padding(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(color = Gold)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Conectando con la señal…", color = Muted)
+                }
+            }
+            Text("Si la señal no está disponible, puede depender del proveedor o de su formato.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+@Composable private fun GoldMediaPlayer(url: String, audioOnly: Boolean) {
+    val context = LocalContext.current
+    var playbackError by remember(url) { mutableStateOf<String?>(null) }
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            val lower = url.substringBefore("?").lowercase()
+            val mime = when {
+                lower.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
+                lower.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+                lower.endsWith(".ism") || lower.endsWith(".isml") -> MimeTypes.APPLICATION_SS
+                lower.endsWith(".ts") || lower.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
+                lower.endsWith(".mp3") -> MimeTypes.AUDIO_MPEG
+                else -> null
+            }
+            val mediaItem = MediaItem.Builder().setUri(url).apply { if (mime != null) setMimeType(mime) }.build()
+            setMediaItem(mediaItem)
+            addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    playbackError = when (error.errorCode) {
+                        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "El formato de esta señal no es compatible."
+                        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "No se pudo conectar. Revisa la señal o el proveedor."
+                        else -> "No fue posible reproducir este contenido. Puede que la fuente esté fuera de línea o use un códec no compatible."
+                    }
+                }
+            })
+            playWhenReady = true
+            prepare()
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
+    Column {
+        AndroidView(
+            factory = { viewContext ->
+                PlayerView(viewContext).apply {
+                    this.player = player
+                    useController = true
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    keepScreenOn = true
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
+                }
+            },
+            update = { it.player = player },
+            modifier = Modifier.fillMaxWidth().then(if (audioOnly) Modifier.height(110.dp) else Modifier.aspectRatio(16f / 9f))
+        )
+        if (playbackError != null) Text(playbackError!!, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
