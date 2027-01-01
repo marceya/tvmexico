@@ -927,7 +927,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   final String target="México · Radio nacional verificada",stage=target+"#stage:"+java.util.UUID.randomUUID();
   ArrayList<Channel> batch=new ArrayList<>(250);java.net.HttpURLConnection conn=null;boolean promoted=false;int saved=0;
   try{
-   String source="https://raw.githubusercontent.com/marceya/tvmexico/work/radio-national-verification-20261230/radio-mexico.m3u";
+   String source="https://raw.githubusercontent.com/marceya/tvmexico/work/4.0.9-performance/radio-mexico.m3u";
    conn=(java.net.HttpURLConnection)new java.net.URL(source).openConnection();activeRadioConnection=conn;conn.setConnectTimeout(10000);conn.setReadTimeout(18000);conn.setUseCaches(false);conn.setRequestProperty("User-Agent","MexicoTV-Premium/4.0");
    if(conn.getResponseCode()<200||conn.getResponseCode()>=300)throw new IOException("HTTP "+conn.getResponseCode());
    try(BufferedReader r=new BufferedReader(new InputStreamReader(conn.getInputStream(),"UTF-8"),32768)){
