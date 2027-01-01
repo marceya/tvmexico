@@ -1235,7 +1235,7 @@ https://stream-287.surfernetwork.com/smctf84agy5tv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzd
 https://server3.sit-mexico.com:2199/proxy/clasicos?mp=%2Fstream
 #EXTINF:-1 radio="true" tvg-name="Radio Cristo Rey" tvg-country="Mexico" tvg-city="Mexico" group-title="Música Variada | Mexico | Mexico",Radio Cristo Rey
 https://live.turadio.stream/8026/stream
-#EXTINF:-1 radio="true" tvg-name="Radio Cuautlaweb" tvg-country="Mexico" tvg-city="Mexico" group-title="Música Variada | Mexico | Mexico",Radio Cuautlaweb
+#EXTINF:-1 radio="true" tvg-name="Radio Cuautla Web" tvg-country="Mexico" tvg-state="Morelos" tvg-city="Cuautla" group-title="Música Variada | Mexico | Morelos | Cuautla",Radio Cuautla Web
 https://stream9.mexiserver.com/8332/stream
 #EXTINF:-1 radio="true" tvg-name="Radio Cuchitril" tvg-country="Mexico" tvg-city="Mexico" group-title="Música Variada | Mexico | Mexico",Radio Cuchitril
 https://fpsnew2.listen2myradio.com:2199/listen.php?ip=212.84.160.3&port=8486&type=s1
