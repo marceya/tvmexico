@@ -17,6 +17,7 @@ import org.json.JSONObject;
  * Imports private Xtream/M3U catalogs into isolated SQLite partitions.
  * Only one bounded batch is retained by the importer at any time.
  */
+@androidx.media3.common.util.UnstableApi
 final class PrivateCatalogImporter {
     static final int BATCH_SIZE = 250;
     interface Progress { void update(String label, int committed, String kind); }
