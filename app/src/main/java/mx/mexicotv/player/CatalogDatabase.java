@@ -17,7 +17,7 @@ import java.util.Locale;
 @androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "mexicogold_catalog.db";
-    private static final int DB_VERSION = 6;
+    private static final int DB_VERSION = 7;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
 
@@ -35,6 +35,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 "name TEXT NOT NULL," +
                 "url TEXT NOT NULL," +
                 "category TEXT NOT NULL DEFAULT ''," +
+                "category_original TEXT NOT NULL DEFAULT ''," +
                 "country TEXT NOT NULL DEFAULT ''," +
                 "language TEXT NOT NULL DEFAULT ''," +
                 "description TEXT NOT NULL DEFAULT ''," +
@@ -76,6 +77,10 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             db.execSQL("CREATE TABLE IF NOT EXISTS private_media (scope TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,ref_url))");
             db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','4')");
         }
+        if (oldVersion < 7 && newVersion >= 7) {
+            db.execSQL("ALTER TABLE catalog_items ADD COLUMN category_original TEXT NOT NULL DEFAULT ''");
+            db.execSQL("UPDATE catalog_items SET category_original=category WHERE category_original=''");
+        }
         if (oldVersion < 6 && newVersion >= 6) {
             db.execSQL("CREATE TABLE IF NOT EXISTS private_media_staging (scope TEXT NOT NULL,stage TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,stage,ref_url))");
         }
@@ -115,7 +120,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 ContentValues row = new ContentValues();
                 row.put("kind", kind); row.put("scope", ""); row.put("source", "");
                 row.put("name", channel.name); row.put("url", channel.url);
-                row.put("category", channel.category); row.put("country", channel.country);
+                row.put("category_original", channel.category); row.put("category", CatalogTaxonomy.classify(kind, channel.category, channel.name)); row.put("country", channel.country);
                 row.put("language", channel.language); row.put("description", channel.description);
                 row.put("subtitle", channel.subtitle); row.put("state", channel.state);
                 row.put("city", channel.city); row.put("poster", channel.poster);
@@ -197,7 +202,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             for(MainActivity.Channel c:items){
                 if(c==null||c.name==null||c.name.trim().isEmpty()||c.url==null||c.url.trim().isEmpty())continue;
                 ContentValues v=new ContentValues();v.put("kind",kind);v.put("scope",scope);v.put("source",stagingSource);
-                v.put("name",c.name);v.put("url",c.url);v.put("category",c.category);v.put("country",c.country);
+                v.put("name",c.name);v.put("url",c.url);v.put("category_original",c.category);v.put("category",CatalogTaxonomy.classify(kind,c.category,c.name));v.put("country",c.country);
                 v.put("language",c.language);v.put("description",c.description);v.put("subtitle",c.subtitle);
                 v.put("state",c.state);v.put("city",c.city);v.put("poster",c.poster);
                 v.put("search_text",normalize(c.name+" "+c.category+" "+c.description+" "+c.state+" "+c.city+" "+c.country));
@@ -229,7 +234,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                     continue;
                 }
                 db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,target});
-                db.execSQL("INSERT INTO catalog_items(kind,scope,source,name,url,category,country,language,description,subtitle,state,city,poster,search_text) SELECT kind,scope,?,name,url,category,country,language,description,subtitle,state,city,poster,search_text FROM catalog_items WHERE kind=? AND scope=? AND source=?",new Object[]{target,kind,scope,stage});
+                db.execSQL("INSERT INTO catalog_items(kind,scope,source,name,url,category,category_original,country,language,description,subtitle,state,city,poster,search_text) SELECT kind,scope,?,name,url,category,category_original,country,language,description,subtitle,state,city,poster,search_text FROM catalog_items WHERE kind=? AND scope=? AND source=?",new Object[]{target,kind,scope,stage});
                 int copied=0;
                 try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,target})){if(c.moveToFirst())copied=c.getInt(0);}
                 if(copied!=count)throw new IllegalStateException("Verificación de importación fallida: "+kind);
