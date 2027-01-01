@@ -2,6 +2,7 @@ package mx.mexicogoldtv.app
 
 import android.app.Activity
 import android.content.Intent
+import android.view.ContextThemeWrapper
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.WebChromeClient
@@ -134,21 +135,45 @@ class MainActivity : FragmentActivity() {
                     MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
+                var moreExpanded by remember { mutableStateOf(false) }
                 Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("MÉXICO GOLD TV", color = Gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                            Text("Entretenimiento sin fronteras", color = Muted, fontSize = 11.sp)
+                            Text("MÉXICO GOLD TV", color = Gold, fontWeight = FontWeight.Black, fontSize = 21.sp)
+                            Text("Tu entretenimiento, en un solo lugar", color = Muted, fontSize = 11.sp)
                         }
-                        IconButton(onClick = onExit) { Icon(Icons.Default.ExitToApp, "Salir", tint = Gold) }
-                    }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        sections.forEach { item ->
-                            FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Gold.copy(alpha = .18f), selectedLabelColor = Gold))
+                        Surface(color = Panel, shape = RoundedCornerShape(50)) {
+                            IconButton(onClick = onExit) { Icon(Icons.Default.ExitToApp, "Salir", tint = Gold) }
                         }
                     }
                     HorizontalDivider(color = Panel)
                     MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, Modifier.weight(1f).fillMaxWidth())
+                    NavigationBar(containerColor = Panel, contentColor = Muted, tonalElevation = 0.dp) {
+                        val primary = listOf("Inicio", "TV", "Películas", "Series", "Radio")
+                        val icons = listOf(Icons.Default.Home, Icons.Default.Tv, Icons.Default.Movie, Icons.Default.VideoLibrary, Icons.Default.Radio)
+                        primary.forEachIndexed { index, item ->
+                            NavigationBarItem(
+                                selected = section == item,
+                                onClick = { section = item },
+                                icon = { Icon(icons[index], contentDescription = item) },
+                                label = { Text(item, maxLines = 1, fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Gold.copy(alpha = .15f), unselectedIconColor = Muted, unselectedTextColor = Muted)
+                            )
+                        }
+                        Box {
+                            NavigationBarItem(
+                                selected = section == "Cuentas" || section == "Ajustes",
+                                onClick = { moreExpanded = true },
+                                icon = { Icon(Icons.Default.Menu, contentDescription = "Más") },
+                                label = { Text("Más", fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Gold.copy(alpha = .15f), unselectedIconColor = Muted, unselectedTextColor = Muted)
+                            )
+                            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Cuentas") }, leadingIcon = { Icon(Icons.Default.AccountCircle, null) }, onClick = { section = "Cuentas"; moreExpanded = false })
+                                DropdownMenuItem(text = { Text("Ajustes") }, leadingIcon = { Icon(Icons.Default.Settings, null) }, onClick = { section = "Ajustes"; moreExpanded = false })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -393,9 +418,10 @@ class MainActivity : FragmentActivity() {
             }
             AndroidView(
                 factory = { viewContext ->
-                    MediaRouteButton(viewContext).apply {
+                    val castContext = ContextThemeWrapper(viewContext, R.style.GoldCastButtonTheme)
+                    MediaRouteButton(castContext).apply {
                         contentDescription = "Enviar a Chromecast"
-                        MediaRouteButtonFactory.setUpMediaRouteButton(viewContext, this)
+                        MediaRouteButtonFactory.setUpMediaRouteButton(castContext, this)
                     }
                 },
                 modifier = Modifier.size(48.dp)
