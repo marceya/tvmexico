@@ -1,36 +1,18 @@
 plugins { id 'com.android.application' }
-// México TV 4.0.12 — versionCode 90
+// México Gold TV — aplicación independiente
 android {
- def privateAssets = System.getenv('MEXICOTV_PRIVATE_ASSETS_DIR')
  namespace 'mx.mexicotv.player'
  compileSdk 35
  defaultConfig {
-  applicationId 'mx.mexicotv.player'
+  applicationId 'mx.mexicogoldtv.player'
   minSdk 24
   targetSdk 35
-  versionCode 90
-  versionName '4.0.12'
-  if (privateAssets) { applicationIdSuffix '.privateedition'; versionNameSuffix '-Private' }
- }
- if (privateAssets) { sourceSets { main { assets.srcDir privateAssets } } }
- // Stable publication key is supplied privately by the build environment.
- def releaseKeystore = System.getenv("MEXICOTV_KEYSTORE_PATH")
- def releasePassword = System.getenv("MEXICOTV_KEYSTORE_PASSWORD")
- if (privateAssets && (!releaseKeystore || !releasePassword)) throw new GradleException('La edición privada requiere firma privada permanente')
- signingConfigs {
-  if (releaseKeystore && releasePassword) {
-   stableRelease {
-    storeFile file(releaseKeystore)
-    storePassword releasePassword
-    keyAlias 'mexicotv'
-    keyPassword releasePassword
-    storeType 'PKCS12'
-   }
-  }
+  versionCode 1
+  versionName '1.0.0'
  }
  buildTypes {
   release {
-   signingConfig (releaseKeystore && releasePassword ? signingConfigs.stableRelease : signingConfigs.debug)
+   signingConfig signingConfigs.debug
    minifyEnabled true
    shrinkResources true
    debuggable false
