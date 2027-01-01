@@ -46,6 +46,13 @@ jobs:
           catalog_db = Path("app/src/main/java/mx/mexicotv/player/CatalogDatabase.java").read_text()
           assert "showCatalogPreparation()" in main and "catalogPreparationBar" in main
           assert "countAllCatalogItems()" in catalog_db
+          assert "MAX_LINE_CHARS=1024*1024" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
+          assert "M3U metadata line larger than 16 KiB is accepted" in m3u_test
+          assert "radio-national-verification-20261230" not in main and "work/4.0.9-performance/radio-mexico.m3u" in main
+          assert "groupParts.length>=3&&city.trim().isEmpty()" in main
+          assert "Catálogo guardado · listo para explorar" in main and "free_catalog_ready" in main
+          assert "IPTV-org · Deportes" in main and "IPTV-org · Ciencia" in main and "IPTV-org · Cultura" in main
+          assert "＋ Agregar Súper Latino (lista privada)" not in main
           mx_loader = main[main.index("boolean loadIptvOrgMexico()"):main.index("boolean loadInternational()")]
           international_loader = main[main.index("boolean loadInternational()"):main.index("final ArrayList<Channel> officialChannels")]
           assert "streamPublicM3uToSqlite(" in mx_loader and "readPlaylist(" not in mx_loader
@@ -192,7 +199,7 @@ jobs:
           print("México TV 4.0.10: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
           PY
       - name: Preparar firma privada de publicación
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/fix/3.23-radio-stability-rebuild' || github.ref == 'refs/heads/feature/3.23-private-vod-artwork' || github.ref == 'refs/heads/fix/3.23.5-mexico-catalog-radio-stop' || github.ref == 'refs/heads/release/4.0-premium-stability' || github.ref == 'refs/heads/work/4.0-radio-corrections-20261230' || github.ref == 'refs/heads/work/4.0.10-sqlite-autosustentable' || github.ref == 'refs/heads/work/4.0.10-catalog-fixes')
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/fix/3.23-radio-stability-rebuild' || github.ref == 'refs/heads/feature/3.23-private-vod-artwork' || github.ref == 'refs/heads/fix/3.23.5-mexico-catalog-radio-stop' || github.ref == 'refs/heads/release/4.0-premium-stability' || github.ref == 'refs/heads/work/4.0-radio-corrections-20261230' || github.ref == 'refs/heads/work/4.0.9-sqlite-autosustentable' || github.ref == 'refs/heads/work/4.0.10-catalog-fixes')
         shell: bash
         env:
           KEY_B64: ${{ secrets.MEXICOTV_KEYSTORE_B64 }}
