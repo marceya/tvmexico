@@ -141,7 +141,7 @@ class MainActivity : FragmentActivity() {
                     NavigationMenu(sections, section, onSelect = { section = it }, onExit = onExit, modifier = Modifier.width(220.dp).fillMaxHeight())
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         PersistentPlayer(activeItem, onClose = { activeItem = null }, modifier = Modifier.fillMaxWidth())
-                        MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, onPlay = { activeItem = it }, Modifier.weight(1f).fillMaxWidth())
+                        MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, onPlay = { activeItem = it }, modifier = Modifier.weight(1f).fillMaxWidth())
                     }
                 }
             } else {
@@ -158,7 +158,7 @@ class MainActivity : FragmentActivity() {
                     }
                     HorizontalDivider(color = Panel)
                     PersistentPlayer(activeItem, onClose = { activeItem = null }, modifier = Modifier.fillMaxWidth())
-                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, onPlay = { activeItem = it }, Modifier.weight(1f).fillMaxWidth())
+                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, onPlay = { activeItem = it }, modifier = Modifier.weight(1f).fillMaxWidth())
                     NavigationBar(containerColor = Panel, contentColor = Muted, tonalElevation = 0.dp) {
                         val primary = listOf("Inicio", "TV", "Películas", "Series", "Radio")
                         val icons = listOf(Icons.Default.Home, Icons.Default.Tv, Icons.Default.Movie, Icons.Default.VideoLibrary, Icons.Default.Radio)
