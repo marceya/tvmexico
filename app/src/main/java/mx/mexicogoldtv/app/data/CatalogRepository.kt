@@ -200,7 +200,7 @@ class CatalogRepository(context: Context) {
         dao.activateGeneration(item.sourceId, generation, 1)
     }
 
-    suspend fun isReady(): Boolean = dao.coreSourcesReady() >= 2
+    suspend fun isReady(): Boolean = dao.coreSourcesReady() >= 1
     suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", sourceFilter: String = "free", limit: Int = 100, offset: Int = 0) =
         dao.page(kind, country, language, category, region, city, search, sourceFilter, limit.coerceIn(1, 500), offset.coerceAtLeast(0))
 
