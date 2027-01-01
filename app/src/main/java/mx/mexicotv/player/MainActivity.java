@@ -428,6 +428,14 @@ String groupName(String raw){
     movieCount=catalogDb().countScopedQuery("movie",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
     seriesCount=catalogDb().countScopedQuery("series",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
    }catch(RuntimeException ignored){}
+   if(liveCount+movieCount+seriesCount==0){
+    try{PrivateCatalog.Snapshot legacy=PrivateCatalog.read(this,p);if(legacy!=null&&PrivateCatalogImporter.restoreLegacySnapshot(this,p,legacy)){
+     liveCount=catalogDb().countScopedQuery("live",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
+     movieCount=catalogDb().countScopedQuery("movie",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
+     seriesCount=catalogDb().countScopedQuery("series",p.id,"","Todos","Todos","Todos","Todos",false,false,false);
+     xtAllowHls=legacy.result.allowHls;xtAllowTs=legacy.result.allowTs;xtLast=legacy.updated;
+    }}catch(Exception ignored){}
+   }
    final int l=liveCount,m=movieCount,se=seriesCount;
    runOnUiThread(()->{
     if(closing||token!=xtGeneration)return;
