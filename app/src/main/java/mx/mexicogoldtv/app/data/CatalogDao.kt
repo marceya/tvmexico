@@ -42,10 +42,11 @@ interface CatalogDao {
         AND (:region='' OR c.region=:region)
         AND (:city='' OR c.city=:city)
         AND (:search='' OR c.title LIKE '%' || :search || '%' OR c.category LIKE '%' || :search || '%')
+        AND (:sourceFilter='' OR (:sourceFilter='free' AND c.sourceId NOT LIKE 'super-latino-%') OR c.sourceId=:sourceFilter)
         ORDER BY c.title COLLATE NOCASE
         LIMIT :limit OFFSET :offset
     """)
-    suspend fun page(kind: String, countryCode: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", limit: Int = 100, offset: Int = 0): List<CatalogItemEntity>
+    suspend fun page(kind: String, countryCode: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", sourceFilter: String = "", limit: Int = 100, offset: Int = 0): List<CatalogItemEntity>
 
     @Query("""
         SELECT COUNT(*) FROM catalog_items c
