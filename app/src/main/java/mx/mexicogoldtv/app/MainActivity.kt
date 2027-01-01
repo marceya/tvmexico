@@ -101,6 +101,7 @@ class MainActivity : FragmentActivity() {
     val repository = remember(context) { CatalogRepository(context) }
     val workManager = remember(context) { WorkManager.getInstance(context) }
     var section by remember { mutableStateOf("Inicio") }
+    var activeItem by remember { mutableStateOf<CatalogItemEntity?>(null) }
     var ready by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var progressMessage by remember { mutableStateOf("Preparando el catálogo") }
@@ -138,7 +139,10 @@ class MainActivity : FragmentActivity() {
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     NavigationMenu(sections, section, onSelect = { section = it }, onExit = onExit, modifier = Modifier.width(220.dp).fillMaxHeight())
-                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, Modifier.weight(1f).fillMaxHeight())
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        PersistentPlayer(activeItem, onClose = { activeItem = null }, modifier = Modifier.fillMaxWidth())
+                        MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, onPlay = { activeItem = it }, Modifier.weight(1f).fillMaxWidth())
+                    }
                 }
             } else {
                 var moreExpanded by remember { mutableStateOf(false) }
@@ -153,7 +157,8 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                     HorizontalDivider(color = Panel)
-                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, Modifier.weight(1f).fillMaxWidth())
+                    PersistentPlayer(activeItem, onClose = { activeItem = null }, modifier = Modifier.fillMaxWidth())
+                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, onPlay = { activeItem = it }, Modifier.weight(1f).fillMaxWidth())
                     NavigationBar(containerColor = Panel, contentColor = Muted, tonalElevation = 0.dp) {
                         val primary = listOf("Inicio", "TV", "Películas", "Series", "Radio")
                         val icons = listOf(Icons.Default.Home, Icons.Default.Tv, Icons.Default.Movie, Icons.Default.VideoLibrary, Icons.Default.Radio)
@@ -245,7 +250,7 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-@Composable private fun MainPanel(section: String, ready: Boolean, loading: Boolean, progress: Int, progressMessage: String, repository: CatalogRepository, onExit: () -> Unit, onAccounts: () -> Unit, modifier: Modifier = Modifier) {
+@Composable private fun MainPanel(section: String, ready: Boolean, loading: Boolean, progress: Int, progressMessage: String, repository: CatalogRepository, onExit: () -> Unit, onAccounts: () -> Unit, onPlay: (CatalogItemEntity) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(section.uppercase(), color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -256,7 +261,7 @@ class MainActivity : FragmentActivity() {
             "Ajustes" -> SettingsScreen(onExit, onAccounts)
             else -> {
                 if (loading || !ready) LoadingPanel(progress, progressMessage)
-                else CatalogScreen(section, repository)
+                else CatalogScreen(section, repository, onPlay)
             }
         }
     }
@@ -272,7 +277,7 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-@Composable private fun CatalogScreen(section: String, repository: CatalogRepository) {
+@Composable private fun CatalogScreen(section: String, repository: CatalogRepository, onPlay: (CatalogItemEntity) -> Unit) {
     val kind = when (section) { "Películas" -> "movies"; "Series" -> "series"; "Radio" -> "radio"; else -> "tv" }
     var entries by remember(section) { mutableStateOf<List<CatalogItemEntity>>(emptyList()) }
     var search by remember(section) { mutableStateOf("") }
@@ -291,7 +296,6 @@ class MainActivity : FragmentActivity() {
     }
     val categories = listOf("Todas") + entries.map { it.category.ifBlank { "Otros" } }.distinct().sorted()
     val visibleEntries = if (selectedCategory == "Todas") entries else entries.filter { it.category == selectedCategory }
-    var selectedItem by remember(section) { mutableStateOf<CatalogItemEntity?>(null) }
     Column(Modifier.fillMaxSize()) {
         if (section == "Inicio") {
             Text("Tu entretenimiento, en un solo lugar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -353,7 +357,7 @@ class MainActivity : FragmentActivity() {
         else if (entries.isEmpty()) Text("Todavía no hay elementos disponibles en esta sección. Revisa tu conexión y vuelve a actualizar.", color = Muted, modifier = Modifier.padding(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(visibleEntries, key = { it.sourceId + it.id }) { item ->
-                Surface(onClick = { selectedItem = item }, color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(onClick = { onPlay(item) }, color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = Gold.copy(alpha = .12f), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp)) {
                         Box(contentAlignment = Alignment.Center) { Icon(if (kind == "radio") Icons.Default.Radio else if (kind == "tv") Icons.Default.Tv else Icons.Default.Movie, null, tint = Gold) }
@@ -369,43 +373,69 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
-    selectedItem?.let { item -> PlaybackDialog(item = item, onDismiss = { selectedItem = null }) }
 }
 
-@Composable private fun PlaybackDialog(item: CatalogItemEntity, onDismiss: () -> Unit) {
+@Composable private fun PersistentPlayer(item: CatalogItemEntity?, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val accountRepository = remember(context) { AccountRepository(context) }
     var streamUrl by remember(item) { mutableStateOf<String?>(null) }
     var error by remember(item) { mutableStateOf<String?>(null) }
     var fullscreen by remember(item) { mutableStateOf(false) }
+
     LaunchedEffect(item) {
-        runCatching { accountRepository.resolvePlaybackUrl(item) }
-            .onSuccess { streamUrl = it }
-            .onFailure { error = it.message ?: "No se pudo preparar la reproducción." }
+        streamUrl = null
+        error = null
+        if (item != null) {
+            runCatching { accountRepository.resolvePlaybackUrl(item) }
+                .onSuccess { streamUrl = it }
+                .onFailure { error = it.message ?: "No se pudo preparar la reproducción." }
+        }
     }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().then(if (fullscreen) Modifier.background(Color.Black) else Modifier.padding(12.dp).background(Night, RoundedCornerShape(18.dp)).padding(14.dp))) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
-                IconButton(onClick = { fullscreen = !fullscreen }) { Icon(if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, "Pantalla completa", tint = Gold) }
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Cerrar reproductor", tint = Gold) }
+
+    Column(
+        modifier = modifier.background(Color(0xFF05080D)).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(item?.title ?: "MÉXICO GOLD TV", color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+            if (item != null) IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Default.Close, "Detener reproducción", tint = Gold)
             }
-            when {
-                streamUrl != null && item.kind == "tv-external" -> GoldWebPlayer(streamUrl!!)
-                streamUrl != null -> GoldMediaPlayer(streamUrl!!, item.kind == "radio", item.title, fullscreen, { fullscreen = !fullscreen }, {
-                    val activity = context as? Activity
-                    if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        runCatching { activity.enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
-                    }
-                })
-                error != null -> Text(error!!, color = Color(0xFFFFB4AB), modifier = Modifier.padding(18.dp))
-                else -> Row(Modifier.fillMaxWidth().padding(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = Gold)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Conectando con la señal…", color = Muted)
+        }
+        when {
+            item == null -> Box(
+                Modifier.fillMaxWidth().heightIn(min = 86.dp, max = 190.dp).aspectRatio(16f / 7f)
+                    .background(Color(0xFF101722), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.PlayCircleOutline, null, tint = Gold, modifier = Modifier.size(34.dp))
+                    Text("Selecciona un canal o contenido del catálogo", color = Muted, fontSize = 12.sp)
                 }
             }
-            Text("Si la señal no está disponible, puede depender del proveedor o de su formato.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+            streamUrl != null && item.kind == "tv-external" -> GoldWebPlayer(streamUrl!!)
+            streamUrl != null -> GoldMediaPlayer(
+                streamUrl!!, item.kind == "radio", item.title, fullscreen,
+                { fullscreen = !fullscreen },
+                {
+                    val activity = context as? Activity
+                    if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        runCatching {
+                            activity.enterPictureInPictureMode(
+                                PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+                            )
+                        }
+                    }
+                }
+            )
+            error != null -> Text(error!!, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+            else -> Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(color = Gold, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Conectando con la señal…", color = Muted, fontSize = 12.sp)
+                }
+            }
         }
     }
 }
