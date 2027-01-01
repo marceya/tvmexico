@@ -25,19 +25,19 @@ final class Playlist {
   boolean movieGroup=groupKey.contains("movie")||groupKey.contains("pel")||groupKey.contains("cine")||groupKey.contains("film");
   String kind=path.contains("/series/")||seriesGroup?"series":path.contains("/movie/")||movieGroup||path.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$")?"movie":"live";
   // Las listas planas no agrupan temporadas, pero sí conservan las series en su sección.
-  if((kind.equals("live")?r.live.size():r.vod.size())>=Xtream.MAX_ITEMS){r.truncated=true;return;}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
+  int kindCount=kind.equals("live")?r.live.size():kind.equals("movie")?r.movieCount:r.seriesCount;if(kindCount>=Xtream.MAX_ITEMS){r.truncated=true;return;}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
   String ref="xtream://"+p.id+"/playlist/"+token(url)+(hls||path.endsWith(".m3u8")?".m3u8":path.endsWith(".mpd")?".mpd":".media");r.media.put(ref,url);
   String poster=logo;if(poster.length()>2048||!network(poster))poster="";
   String classification=((p.name==null?"":p.name)+" "+(group==null?"":group)+" "+name).toLowerCase(Locale.ROOT);
   String country=playlistCountry(classification);
   String language=playlistLanguage(classification,country,p.name);
   MainActivity.Channel c=new MainActivity.Channel(name,ref,group,country,kind,language,"M3U · "+p.name,"","","",poster);
-  if(kind.equals("live"))r.live.add(c);else r.vod.add(c);
+  if(kind.equals("live"))r.live.add(c);else{r.vod.add(c);if(kind.equals("movie"))r.movieCount++;else if(kind.equals("series"))r.seriesCount++;}
  }
  static Xtream.Result load(Context ctx,Xtream.Profile p)throws Exception{return load(ctx,p,p.server,null);}
  static Xtream.Result load(Context ctx,Xtream.Profile p,String source,Xtream.Progress progress)throws Exception{
   Xtream.Result r=new Xtream.Result();r.allowHls=false;r.allowTs=false;Set<String> seen=new HashSet<>();int[] published={0};long[] time={System.currentTimeMillis()};
-  M3uReader.Sink sink=(name,group,url,hls,logo)->{String poster=M3uReader.resolve(source,logo);add(p,r,seen,name,group,url,hls,poster);int count=r.live.size()+r.vod.size();if(progress!=null&&count>published[0]&&(published[0]==0||count-published[0]>=1000&&System.currentTimeMillis()-time[0]>=900)){published[0]=count;time[0]=System.currentTimeMillis();Xtream.Result partial=Xtream.copy(r);partial.liveOk=true;partial.movieOk=true;partial.seriesOk=true;partial.incomplete=true;progress.update(partial,"Preparando contenido: "+count+" elementos…");}};
+  M3uReader.Sink sink=(name,group,url,hls,logo)->{String poster=M3uReader.resolve(source,logo);add(p,r,seen,name,group,url,hls,poster);int count=r.live.size()+r.vod.size();if(progress!=null&&count>published[0]&&(published[0]==0||count-published[0]>=5000&&System.currentTimeMillis()-time[0]>=1800)){published[0]=count;time[0]=System.currentTimeMillis();Xtream.Result partial=Xtream.copy(r);partial.liveOk=true;partial.movieOk=true;partial.seriesOk=true;partial.incomplete=true;progress.update(partial,"Preparando contenido: "+count+" elementos…");}};
   try{
    if(source.startsWith("content://")){try(InputStream raw=ctx.getContentResolver().openInputStream(Uri.parse(source))){if(raw==null)throw new PrivateHttp.Failure("Archivo no disponible");M3uReader.read(PrivateHttp.bounded(raw,PrivateHttp.CATALOG_MAX),source,p.name,sink);}}
    else{if(!network(source))throw new PrivateHttp.Failure("URL inválida");try(PrivateHttp.Stream response=PrivateHttp.open(source,PrivateHttp.CATALOG_MAX,"*/*")){M3uReader.read(response.input,response.finalUrl,p.name,sink);}}
