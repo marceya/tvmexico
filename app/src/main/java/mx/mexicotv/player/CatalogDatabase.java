@@ -209,7 +209,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
 
     /** Atomically swaps all non-empty staged kinds into their permanent source partitions. */
     synchronized boolean finishCatalogImports(String scope,String[] kinds,String[] stagingSources,String[] targetSources) {
-        return finishCatalogImports(scope,kinds,stagingSources,targetSources,new boolean[]{true,true,true});
+        return finishCatalogImports(scope,kinds,stagingSources,targetSources,new boolean[]{false,false,false});
     }
 
     synchronized boolean finishCatalogImports(String scope,String[] kinds,String[] stagingSources,String[] targetSources,boolean[] replaceEmpty) {
