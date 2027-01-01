@@ -167,8 +167,10 @@ jobs:
           assert "kind.equals(\"radio\")?isPlayableAudio(c):directMedia(url)" in main
           assert "releaseResources(false)" in main and "releaseResources(true)" in main
           assert "void pauseForegroundWork()" in main and "task=radioTask" in main and "activeConnection" in main and "activeRadioConnection" in main
+          assert "Importación cancelada" in main and "VOD feed " in main and "Official VOD refresh failed" in main
           assert "radioTask=radioLoader.submit" in main and "MAX_ITEMS=35000" in xtream.read_text()
           assert "r.movieCount" in playlist and "r.seriesCount" in playlist
+          assert "movieCount=0,seriesCount=0" in xtream.read_text() and "result.movieCount++" in xtream.read_text() and "result.seriesCount++" in xtream.read_text()
           assert "FLAG_KEEP_SCREEN_ON" not in main and "updateKeepScreenOn()" in main
           assert "video.setKeepScreenOn(keep)" in main
           assert "void loadOpenVodCatalog()" in main and 'appendImportBatch("movie","",movieStage,movieBatch)' in main
