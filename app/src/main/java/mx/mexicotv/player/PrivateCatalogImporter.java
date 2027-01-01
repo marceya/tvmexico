@@ -66,6 +66,41 @@ final class PrivateCatalogImporter {
         } finally { importer.db.close(); }
     }
 
+    static boolean restoreLegacySnapshot(Context context,Xtream.Profile profile,PrivateCatalog.Snapshot snapshot) {
+        if(snapshot==null||profile==null)return false;
+        CatalogDatabase db=new CatalogDatabase(context.getApplicationContext());
+        String stage="legacy_"+Long.toHexString(android.os.SystemClock.elapsedRealtimeNanos());
+        try {
+            ArrayList<MainActivity.Channel> batch=new ArrayList<>(BATCH_SIZE);
+            for(MainActivity.Channel c:snapshot.result.live) {
+                batch.add(c);
+                if(batch.size()==BATCH_SIZE){if(!db.appendImportBatch("live",profile.id,stage,batch))return false;batch.clear();}
+            }
+            if(!batch.isEmpty()&&!db.appendImportBatch("live",profile.id,stage,batch))return false;
+            batch.clear();
+            for(MainActivity.Channel c:snapshot.result.vod)if(c!=null&&"movie".equals(c.kind)) {
+                batch.add(c);
+                if(batch.size()==BATCH_SIZE){if(!db.appendImportBatch("movie",profile.id,stage,batch))return false;batch.clear();}
+            }
+            if(!batch.isEmpty()&&!db.appendImportBatch("movie",profile.id,stage,batch))return false;
+            batch.clear();
+            for(MainActivity.Channel c:snapshot.result.vod)if(c!=null&&"series".equals(c.kind)) {
+                batch.add(c);
+                if(batch.size()==BATCH_SIZE){if(!db.appendImportBatch("series",profile.id,stage,batch))return false;batch.clear();}
+            }
+            if(!batch.isEmpty()&&!db.appendImportBatch("series",profile.id,stage,batch))return false;
+            HashMap<String,String> mediaBatch=new HashMap<>();
+            for(Map.Entry<String,String> entry:snapshot.result.media.entrySet()) {
+                mediaBatch.put(entry.getKey(),entry.getValue());
+                if(mediaBatch.size()==BATCH_SIZE){if(!db.appendImportMediaBatch(profile.id,stage,mediaBatch))return false;mediaBatch.clear();}
+            }
+            if(!mediaBatch.isEmpty()&&!db.appendImportMediaBatch(profile.id,stage,mediaBatch))return false;
+            return db.finishCatalogImports(profile.id,new String[]{"live","movie","series"},
+                    new String[]{stage,stage,stage},new String[]{"xtream","xtream","xtream"});
+        } catch(RuntimeException error) { return false; }
+        finally { db.discardCatalogImport(profile.id,new String[]{"live","movie","series"},new String[]{stage,stage,stage});db.discardImportMedia(profile.id,stage);db.close(); }
+    }
+
     private void publish(String label,int count,String kind) {
         if(progress!=null)progress.update(label,count,kind);
     }
