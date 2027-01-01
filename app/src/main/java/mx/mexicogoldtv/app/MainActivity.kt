@@ -592,6 +592,15 @@ class MainActivity : FragmentActivity() {
                         Text(if (account.name == "Súper Latino") "Incluida al instalar" else account.type.uppercase(), color = Muted, fontSize = 11.sp)
                     }
                     if (account.name == "Súper Latino") Text("PRE-CARGADA", color = Gold, fontSize = 9.sp)
+                    IconButton(onClick = {
+                        scope.launch {
+                            repo.removeAccount(account.accountId)
+                            accounts = repo.accounts()
+                            status = "${account.name}: fuente retirada. El catálogo gratuito permanece intacto."
+                        }
+                    }) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "Eliminar ${account.name}", tint = Color(0xFFFF8A80))
+                    }
                 }
             }
         }
