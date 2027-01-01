@@ -350,6 +350,7 @@ String groupName(String raw){
  }
  void validateAndSave(Xtream.Profile p,AlertDialog dialog){
   if(closing)return;Button save=dialog.getButton(-1);if(save==null||!save.isEnabled())return;save.setEnabled(false);save.setText("Comprobando cuenta…");
+  showCatalogPreparation();updateCatalogPreparation(3,"Validando y guardando tu lista","Descargando y guardando el catálogo por bloques…");
   privateValidation.submit(()->{
    try{
     org.json.JSONObject auth=p.format.equals("m3u")?null:Xtream.auth(p);
@@ -359,9 +360,10 @@ String groupName(String raw){
     }
     runOnUiThread(()->{if(!closing&&dialog.isShowing())save.setText("Guardando cuenta…");});
     PrivateCatalogImporter.Outcome imported=PrivateCatalogImporter.run(this,p,auth,(stage,count,kind)->
-      runOnUiThread(()->{if(!closing&&dialog.isShowing()){Button current=dialog.getButton(-1);if(current!=null)current.setText(stage);}}));
+      runOnUiThread(()->{if(!closing){int pct=Math.min(95,5+(count*90/105000));updateCatalogPreparation(pct,"Organizando tu catálogo",stage);if(dialog.isShowing()){Button current=dialog.getButton(-1);if(current!=null)current.setText(stage);}}}));
     runOnUiThread(()->{
-     if(closing||!dialog.isShowing())return;
+     if(closing||!dialog.isShowing()){finishCatalogPreparation(false);return;}
+     finishCatalogPreparation(true);
      ArrayList<Xtream.Profile> next=new ArrayList<>(xtProfiles);
      for(Iterator<Xtream.Profile> it=next.iterator();it.hasNext();)if(it.next().id.equals(p.id))it.remove();
      next.add(p);
@@ -376,7 +378,7 @@ String groupName(String raw){
     });
    }catch(Exception e){
     String msg=PrivateHttp.safeError(e);
-    runOnUiThread(()->{if(closing||!dialog.isShowing())return;save.setEnabled(true);save.setText("Guardar");
+    runOnUiThread(()->{finishCatalogPreparation(false);if(closing||!dialog.isShowing())return;save.setEnabled(true);save.setText("Guardar");
      new AlertDialog.Builder(this).setTitle("No se pudo validar la lista").setMessage(msg+"\nNo se agregó al menú ni se guardaron las credenciales. Revisa los datos e inténtalo nuevamente.").setPositiveButton("Aceptar",null).show();});
    }
   });
