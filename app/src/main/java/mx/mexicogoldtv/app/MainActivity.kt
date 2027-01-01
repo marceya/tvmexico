@@ -196,9 +196,9 @@ class MainActivity : ComponentActivity() {
     var loading by remember(section) { mutableStateOf(true) }
     LaunchedEffect(section, search) {
         loading = true
-        entries = runCatching { repository.page(kind, search = search, sourceFilter = "free", limit = 250) }.getOrDefault(emptyList())
+        entries = runCatching { repository.page(kind, search = search, sourceFilter = "", limit = 250) }.getOrDefault(emptyList())
         if (section == "TV") {
-            val special = repository.page("tv-external", sourceFilter = "free", limit = 20)
+            val special = repository.page("tv-external", sourceFilter = "", limit = 20)
             entries = (entries + special).distinctBy { it.id }
         }
         loading = false
