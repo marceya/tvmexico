@@ -1071,7 +1071,8 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  String canonicalMexicanState(String value){
   String v=normalizeSearchText(value);
   for(String s:new String[]{"Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Coahuila","Colima","Durango","Guanajuato","Guerrero","Hidalgo","Jalisco","Estado de México","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas","Ciudad de México"})if(v.equals(normalizeSearchText(s)))return s;
-  if(v.equals("mexico city")||v.equals("distrito federal")||v.equals("cdmx"))return "Ciudad de México";\n  if(v.equals("yucatan"))return "Yucatán";if(v.equals("queretaro"))return "Querétaro";if(v.equals("s l p"))return "San Luis Potosí";if(v.equals("veracruz de ignacio de la llave"))return "Veracruz";if(v.equals("michoacan de ocampo"))return "Michoacán";
+  if(v.equals("mexico city")||v.equals("distrito federal")||v.equals("cdmx"))return "Ciudad de México";
+  if(v.equals("yucatan"))return "Yucatán";if(v.equals("queretaro"))return "Querétaro";if(v.equals("s l p"))return "San Luis Potosí";if(v.equals("veracruz de ignacio de la llave"))return "Veracruz";if(v.equals("michoacan de ocampo"))return "Michoacán";
   return value.trim();
  }
  static final String XTREAM_FREE_M3U="http://superxlatino.com:8880/get.php?username=NJY6473&password=4gusfBUZnXcG&type=m3u_plus";
