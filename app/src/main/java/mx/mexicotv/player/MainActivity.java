@@ -555,7 +555,8 @@ String groupName(String raw){
    catalogDb().putSetting("free_catalog_ready","0");
   }
   if(loading){if(force)pendingCatalogRefresh=true;return;}
-  forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
+  // Forzar una sola actualización integral cuando la instalación aún no tiene el esquema 2.
+  forceCatalogRefresh=force||freeCatalogSchema<2;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
   boolean firstPreparation=!getPreferences(0).getBoolean("free_catalog_ready_v2",false)&&!"1".equals(catalogDb().getSetting("free_catalog_ready","0"));if(firstPreparation)showCatalogPreparation();
   try{catalogTask=loader.submit(()->{
    boolean complete=false;String failure="";
@@ -932,8 +933,8 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   }catch(Exception ignored){}
  }
  void loadMexicoRadioCatalog(){
-  long last=getPreferences(0).getLong("mexico_radio_updated",0L);boolean stateSchema=getPreferences(0).getBoolean("mexico_radio_state_schema",false);
-  if(!forceRadioCatalogRefresh&&stateSchema&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
+  long last=getPreferences(0).getLong("mexico_radio_updated",0L);boolean stateSchema=getPreferences(0).getBoolean("mexico_radio_state_schema",false);int radioCatalogSchema=getPreferences(0).getInt("mexico_radio_catalog_schema",0);
+  if(!forceRadioCatalogRefresh&&stateSchema&&radioCatalogSchema>=2&&last>0&&System.currentTimeMillis()-last<6L*60L*60L*1000L)return;
   final String target="México · Radio nacional verificada",stage=target+"#stage:"+java.util.UUID.randomUUID();
   ArrayList<Channel> batch=new ArrayList<>(250);java.net.HttpURLConnection conn=null;boolean promoted=false;int saved=0;
   try{
@@ -969,7 +970,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    if(saved==0)throw new IOException("La fuente no contiene estaciones válidas");
    promoted=catalogDb().finishCatalogImports("",new String[]{"radio"},new String[]{stage},new String[]{target});
    if(!promoted)throw new IOException("No se pudo activar la radio verificada");
-   getPreferences(0).edit().remove("mexico_radio_catalog").putLong("mexico_radio_updated",System.currentTimeMillis()).putBoolean("mexico_radio_state_schema",true).apply();
+   getPreferences(0).edit().remove("mexico_radio_catalog").putLong("mexico_radio_updated",System.currentTimeMillis()).putBoolean("mexico_radio_state_schema",true).putInt("mexico_radio_catalog_schema",2).apply();
    updateCatalogPreparation(89,"Radio",saved+" estaciones disponibles");
    runOnUiThread(()->{if(closing||destroyed)return;refreshCategories();render();refreshHome();});
   }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",new String[]{"radio"},new String[]{stage});}
