@@ -151,9 +151,9 @@ try{
  private void exitVideo(){if(custom==null)return;View view=custom;custom=null;frame.removeView(view);layout.setVisibility(View.VISIBLE);WebChromeClient.CustomViewCallback callback=customCallback;customCallback=null;if(callback!=null)callback.onCustomViewHidden();if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().show(WindowInsets.Type.systemBars());else frame.setSystemUiVisibility(0);}
  private void closeWeb(){exitVideo();WebView view=web;web=null;if(view!=null){view.stopLoading();view.onPause();if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();}}
  @Override public void onBackPressed(){if(custom!=null)exitVideo();else if(web!=null&&web.canGoBack())web.goBack();else returnToApp();}
- @Override protected void onPause(){super.onPause();}
+ @Override protected void onPause(){if(web!=null)web.onPause();super.onPause();}
  @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();web.post(()->{if(pointerEnabled)web.requestFocus();updatePointer();});}}
  @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);out.putInt("platform",platform);super.onSaveInstanceState(out);}
- @Override protected void onStop(){super.onStop();}
+ @Override protected void onStop(){if(web!=null){web.stopLoading();web.onPause();}super.onStop();}
  @Override protected void onDestroy(){closing=true;closeWeb();super.onDestroy();}
 }
