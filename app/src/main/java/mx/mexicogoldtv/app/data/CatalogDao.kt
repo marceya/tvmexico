@@ -55,7 +55,7 @@ interface CatalogDao {
     """)
     suspend fun countKind(kind: String): Int
 
-    @Query("SELECT COUNT(*) FROM source_state WHERE sourceId IN ('iptvorg-mx','radio-browser-mx') AND itemCount>0")
+    @Query("SELECT COUNT(*) FROM source_state WHERE sourceId IN ('iptvorg-mx','iptvorg-world','cuautlaweb','radio-browser-mx') AND itemCount>0")
     suspend fun coreSourcesReady(): Int
 
     @Query("SELECT * FROM source_state ORDER BY sourceId")
