@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.work.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
-import mx.mexicogoldtv.app.data.CatalogFileStore
+import mx.mexicogoldtv.app.data.CatalogRepository
 import mx.mexicogoldtv.app.sync.CatalogSyncWorker
 import java.util.concurrent.TimeUnit
 
@@ -44,13 +44,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable private fun GoldApp() {
     val context = LocalContext.current
+    val repository = remember(context) { CatalogRepository(context) }
     var section by remember { mutableStateOf("Inicio") }
-    var ready by remember { mutableStateOf(CatalogFileStore(context).isReady()) }
+    var ready by remember { mutableStateOf(false) }
     val sections = listOf("Inicio", "TV", "Películas", "Series", "Radio", "Cine Web", "Deportes Web", "Cuentas", "Temporizador", "Ajustes")
-    LaunchedEffect(Unit) {
+    LaunchedEffect(repository) {
         while (!ready) {
-            delay(1200)
-            ready = CatalogFileStore(context).isReady()
+            ready = repository.isReady()
+            if (!ready) delay(1200)
         }
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Night, surface = Panel)) {
@@ -74,7 +75,7 @@ class MainActivity : ComponentActivity() {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             CircularProgressIndicator(color = Gold)
                             Text("Preparando el catálogo gratuito", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                            Text("Validando fuentes y construyendo los catálogos locales. Las secciones se habilitarán al terminar la importación inicial de México y radio.", color = Muted)
+                            Text("Importando por lotes a SQLite y validando las fuentes iniciales de México y radio.", color = Muted)
                         }
                     }
                 } else GoldContent(section)
