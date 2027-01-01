@@ -42,7 +42,7 @@ interface CatalogDao {
         AND (:region='' OR c.region=:region)
         AND (:city='' OR c.city=:city)
         AND (:search='' OR c.title LIKE '%' || :search || '%' OR c.category LIKE '%' || :search || '%')
-        AND (:sourceFilter='' OR (:sourceFilter='free' AND c.sourceId NOT LIKE 'super-latino-%') OR c.sourceId=:sourceFilter)
+        AND (:sourceFilter='' OR (:sourceFilter='free' AND c.sourceId NOT LIKE 'super-latino-%') OR c.sourceId=:sourceFilter OR c.sourceId LIKE :sourceFilter || ':%')
         ORDER BY c.title COLLATE NOCASE
         LIMIT :limit OFFSET :offset
     """)
