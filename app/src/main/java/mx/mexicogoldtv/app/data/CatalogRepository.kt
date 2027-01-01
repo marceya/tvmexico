@@ -128,6 +128,69 @@ class CatalogRepository(context: Context) {
         }
     }
 
+    suspend fun importXtreamArray(sourceId: String, kind: String, stream: InputStream, categories: Map<String, String>): ImportResult {
+        val generation = UUID.randomUUID().toString()
+        val runId = UUID.randomUUID().toString()
+        dao.insertRun(ImportRunEntity(runId, sourceId, generation, System.currentTimeMillis()))
+        var count = 0
+        var errors = 0
+        val batch = ArrayList<CatalogItemEntity>(500)
+        try {
+            val reader = JsonReader(InputStreamReader(stream, Charsets.UTF_8))
+            reader.isLenient = true
+            reader.beginArray()
+            while (reader.hasNext()) {
+                try {
+                    val node = JsonParser.parseReader(reader).asJsonObject
+                    val rawId = when (kind) {
+                        "series" -> node.get("series_id")?.asString
+                        else -> node.get("stream_id")?.asString
+                    } ?: node.get("id")?.asString.orEmpty()
+                    if (rawId.isNotBlank()) {
+                        val title = node.get("name")?.asString
+                            ?: node.get("title")?.asString
+                            ?: "Contenido sin título"
+                        val categoryId = node.get("category_id")?.asString.orEmpty()
+                        val category = categories[categoryId] ?: categoryId.ifBlank { "Otros" }
+                        val extension = node.get("container_extension")?.asString.orEmpty()
+                        val playbackRef = when (kind) {
+                            "series" -> "xtream://series/$rawId"
+                            "movies" -> "xtream://movies/$rawId" + if (extension.isNotBlank()) ".$extension" else ""
+                            else -> "xtream://tv/$rawId"
+                        }
+                        val logo = node.get("stream_icon")?.asString
+                            ?: node.get("cover")?.asString
+                            ?: node.get("cover_big")?.asString.orEmpty()
+                        batch.add(CatalogItemEntity(
+                            sourceId, generation, stableId("$kind:$rawId"), title, playbackRef, kind,
+                            "MX", "Español", category, logo = logo
+                        ))
+                        count++
+                        if (batch.size >= 500) {
+                            dao.insertItems(batch.toList())
+                            batch.clear()
+                        }
+                    }
+                } catch (_: Exception) { errors++ }
+            }
+            reader.endArray()
+            reader.close()
+            if (batch.isNotEmpty()) dao.insertItems(batch.toList())
+            if (count == 0) {
+                dao.deleteGeneration(sourceId, generation)
+                dao.finishRun(runId, System.currentTimeMillis(), count, errors, "FAILED", "Xtream no devolvió registros para $kind.")
+                return ImportResult(count, errors, false)
+            }
+            dao.activateGeneration(sourceId, generation, count)
+            dao.finishRun(runId, System.currentTimeMillis(), count, errors, "SUCCESS", "Catálogo Xtream $kind activado.")
+            return ImportResult(count, errors, true)
+        } catch (e: Exception) {
+            dao.deleteGeneration(sourceId, generation)
+            dao.finishRun(runId, System.currentTimeMillis(), count, errors + 1, "FAILED", e.message ?: "Error Xtream")
+            return ImportResult(count, errors + 1, false)
+        }
+    }
+
     suspend fun upsertSpecial(item: CatalogItemEntity) {
         val generation = "special"
         dao.insertItems(listOf(item.copy(generationId = generation)))
