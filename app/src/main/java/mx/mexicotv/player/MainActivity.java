@@ -985,6 +985,11 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
        else if(groupParts.length>=3&&city.trim().isEmpty())city=groupParts[2].trim();
        if(state.trim().isEmpty()&&!city.trim().isEmpty()){String[] loc=city.split("\\s*,\\s*");if(loc.length>1){state=loc[loc.length-1].trim();city=String.join(", ",Arrays.copyOf(loc,loc.length-1));}}
        String code=radioCountryCode(countryName);if(countryName.trim().isEmpty()&&genre.equals("Regional Mexicano"))code="mx";
+       if(code.equals("mx")){
+        if(state.trim().isEmpty()&&!city.trim().isEmpty())state=inferMexicanState(city);
+        if(isMexicanStateName(city)){if(state.trim().isEmpty())state=canonicalMexicanState(city);city="Ubicación no especificada";}
+        if(city.trim().isEmpty())city="Ubicación no especificada";
+       }
        String lang=(code.equals("mx")||genre.equals("Cumbia")||genre.equals("Regional Mexicano"))?"es":"other";
        batch.add(new Channel(title,line,genre,code,"radio",lang,"México TV · Catálogo gratuito de radio verificado","",state,city,""));saved++;
        if(batch.size()==250){if(!catalogDb().appendImportBatch("radio","",stage,batch))throw new IOException("No se pudo guardar el bloque de radio");batch.clear();}
@@ -1003,6 +1008,55 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    runOnUiThread(()->{if(closing||destroyed)return;refreshCategories();render();refreshHome();});
   }catch(Exception ignored){if(!promoted)catalogDb().discardCatalogImport("",new String[]{"radio"},new String[]{stage});}
   finally{batch.clear();if(conn!=null)conn.disconnect();if(activeRadioConnection==conn)activeRadioConnection=null;}
+ }
+ String inferMexicanState(String city){
+  if(city==null||city.trim().isEmpty())return "";
+  String value=normalizeSearchText(city);
+  int comma=value.lastIndexOf(',');
+  if(comma>=0){String suffix=value.substring(comma+1).trim();if(isMexicanStateName(suffix))return canonicalMexicanState(suffix);}
+  String[][] map={
+   {"aguascalientes","Aguascalientes"},{"calvillo","Aguascalientes"},
+   {"mexico city","Ciudad de México"},{"ciudad de mexico","Ciudad de México"},{"distrito federal","Ciudad de México"},{"cdmx","Ciudad de México"},
+   {"mexicali","Baja California"},{"tijuana","Baja California"},{"ensenada","Baja California"},{"san quintin","Baja California"},{"la paz","Baja California Sur"},{"los cabos","Baja California Sur"},
+   {"campeche","Campeche"},{"ciudad del carmen","Campeche"},
+   {"tuxtla gutierrez","Chiapas"},{"tapachula","Chiapas"},{"comitan","Chiapas"},{"san cristobal de las casas","Chiapas"},{"cintalapa","Chiapas"},
+   {"chihuahua","Chihuahua"},{"ciudad juarez","Chihuahua"},{"delicias","Chihuahua"},{"parral","Chihuahua"},{"nuevo casas grandes","Chihuahua"},
+   {"saltillo","Coahuila"},{"torreon","Coahuila"},{"monclova","Coahuila"},{"piedras negras","Coahuila"},{"ciudad acuna","Coahuila"},
+   {"colima","Colima"},{"manzanillo","Colima"},
+   {"durango","Durango"},
+   {"toluca","Estado de México"},{"naucalpan","Estado de México"},{"chalco","Estado de México"},{"coacalco","Estado de México"},{"atlacomulco","Estado de México"},{"amatepec","Estado de México"},
+   {"leon","Guanajuato"},{"irapuato","Guanajuato"},{"celaya","Guanajuato"},{"acambaro","Guanajuato"},{"dolores hidalgo","Guanajuato"},
+   {"acapulco","Guerrero"},{"chilpancingo","Guerrero"},{"ciudad altamirano","Guerrero"},{"zihuatanejo","Guerrero"},
+   {"pachuca","Hidalgo"},{"huauchinango","Puebla"},
+   {"guadalajara","Jalisco"},{"puerto vallarta","Jalisco"},{"ciudad guzman","Jalisco"},{"sayula","Jalisco"},{"arandas","Jalisco"},{"ameca","Jalisco"},{"autlan","Jalisco"},{"jamay","Jalisco"},
+   {"morelia","Michoacán"},{"uruapan","Michoacán"},{"apatzingan","Michoacán"},{"tacambaro","Michoacán"},{"la piedad","Michoacán"},{"zamora","Michoacán"},{"zitacuaro","Michoacán"},
+   {"cuernavaca","Morelos"},{"cuautla","Morelos"},{"jojutla","Morelos"},
+   {"tepic","Nayarit"},
+   {"monterrey","Nuevo León"},{"nuevo leon","Nuevo León"},
+   {"oaxaca","Oaxaca"},{"salina cruz","Oaxaca"},{"huajuapan de leon","Oaxaca"},{"puerto angel","Oaxaca"},
+   {"puebla","Puebla"},{"atlixco","Puebla"},{"izucar de matamoros","Puebla"},{"tehuacan","Puebla"},
+   {"queretaro","Querétaro"},{"san juan del rio","Querétaro"},{"tequisquiapan","Querétaro"},
+   {"cancun","Quintana Roo"},{"chetumal","Quintana Roo"},
+   {"san luis potosi","San Luis Potosí"},{"ciudad valles","San Luis Potosí"},{"rio verde","San Luis Potosí"},
+   {"culiacan","Sinaloa"},{"mazatlan","Sinaloa"},{"los mochis","Sinaloa"},{"guamuchil","Sinaloa"},{"guaymas","Sonora"},{"hermosillo","Sonora"},{"nogales","Sonora"},{"agua prieta","Sonora"},{"cananea","Sonora"},
+   {"villahermosa","Tabasco"},{"tampico","Tamaulipas"},{"reynosa","Tamaulipas"},{"matamoros","Tamaulipas"},{"nuevo laredo","Tamaulipas"},{"ciudad victoria","Tamaulipas"},
+   {"tlaxcala","Tlaxcala"},{"calpulalpan","Tlaxcala"},
+   {"veracruz","Veracruz"},{"xalapa","Veracruz"},{"coatzacoalcos","Veracruz"},{"cordoba","Veracruz"},{"poza rica","Veracruz"},{"tuxpan","Veracruz"},{"boca del rio","Veracruz"},{"san andres tuxtla","Veracruz"},{"ac ayucan","Veracruz"},{"tantoyuca","Veracruz"},
+   {"merida","Yucatán"},{"valladolid","Yucatán"},{"temax","Yucatán"},
+   {"zacatecas","Zacatecas"},{"fresnillo","Zacatecas"}
+  };
+  for(String[] item:map)if(value.equals(item[0]))return item[1];
+  return "";
+ }
+ boolean isMexicanStateName(String value){
+  String v=normalizeSearchText(value);
+  for(String s:new String[]{"Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Coahuila","Colima","Durango","Guanajuato","Guerrero","Hidalgo","Jalisco","Estado de México","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas","Ciudad de México"})if(v.equals(normalizeSearchText(s)))return true;
+  return false;
+ }
+ String canonicalMexicanState(String value){
+  String v=normalizeSearchText(value);
+  for(String s:new String[]{"Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Coahuila","Colima","Durango","Guanajuato","Guerrero","Hidalgo","Jalisco","Estado de México","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas","Ciudad de México"})if(v.equals(normalizeSearchText(s)))return s;
+  return value.trim();
  }
  static final String XTREAM_FREE_M3U="http://superxlatino.com:8880/get.php?username=NJY6473&password=4gusfBUZnXcG&type=m3u_plus";
  static final int MAX_SUPER_LATINO_ENTRIES=16000,MAX_SUPER_LATINO_LIVE=10000,MAX_SUPER_LATINO_VOD=6000;
