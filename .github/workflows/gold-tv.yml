@@ -1,0 +1,35 @@
+name: México Gold TV APK
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - gold/**
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verificar identidad independiente
+        run: |
+          grep -q "applicationId 'mx.mexicogoldtv.player'" app/build.gradle
+          grep -q "versionCode 1" app/build.gradle
+          grep -q 'android:label="México Gold TV"' app/src/main/AndroidManifest.xml
+          grep -q 'mexicogold_catalog.db' app/src/main/java/mx/mexicotv/player/CatalogDatabase.java
+      - name: Compilar APK
+        run: gradle --no-daemon clean assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mexico-Gold-TV-1.0.0
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
