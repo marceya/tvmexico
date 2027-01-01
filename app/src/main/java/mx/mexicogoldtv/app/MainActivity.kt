@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.work.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import mx.mexicogoldtv.app.data.CatalogRepository
 import mx.mexicogoldtv.app.data.AccountRepository
 import mx.mexicogoldtv.app.sync.CatalogSyncWorker
