@@ -59,6 +59,7 @@ jobs:
           assert 'catalogDb().mergeKind("radio",radioPinned)' in main
           radio = Path("radio-mexico.m3u").read_text()
           assert radio.count("#EXTINF:") >= 2000 and radio.count("tvg-city=") >= 2000
+          assert 'tvg-name="Radio Cuautla Web"' in radio and 'tvg-state="Morelos"' in radio and 'tvg-city="Cuautla"' in radio
           assert "IPTV-org · Deportes" in main and "IPTV-org · Ciencia" in main and "IPTV-org · Cultura" in main
           assert "＋ Agregar Súper Latino (lista privada)" not in main
           mx_loader = main[main.index("boolean loadIptvOrgMexico()"):main.index("boolean loadInternational()")]
