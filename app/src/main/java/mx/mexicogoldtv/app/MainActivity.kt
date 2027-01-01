@@ -1,12 +1,15 @@
 package mx.mexicogoldtv.app
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,14 +21,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Observer
 import androidx.work.*
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import mx.mexicogoldtv.app.data.CatalogRepository
 import mx.mexicogoldtv.app.data.AccountRepository
+import mx.mexicogoldtv.app.data.CatalogItemEntity
+import mx.mexicogoldtv.app.data.CatalogRepository
 import mx.mexicogoldtv.app.sync.CatalogSyncWorker
 import java.util.concurrent.TimeUnit
 
@@ -37,161 +47,271 @@ private val Muted = Color(0xFF9AA8BB)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch {
-            // Register the bundled Súper Latino account before the first catalog sync.
+        lifecycleScopeLaunch()
+        setContent { GoldApp(onExit = { exitApplication() }) }
+    }
+
+    private fun lifecycleScopeLaunch() {
+        androidx.lifecycle.lifecycleScope.launchWhenCreated {
             runCatching { AccountRepository(applicationContext).ensureBundledSuperLatino() }
             val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
             WorkManager.getInstance(applicationContext).enqueueUniqueWork("gold-initial-catalog", ExistingWorkPolicy.KEEP, request)
             val periodic = PeriodicWorkRequestBuilder<CatalogSyncWorker>(12, TimeUnit.HOURS).build()
             WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork("gold-smart-refresh", ExistingPeriodicWorkPolicy.KEEP, periodic)
         }
-        setContent { GoldApp() }
+    }
+
+    private fun exitApplication() {
+        WorkManager.getInstance(applicationContext).cancelAllWork()
+        WorkManager.getInstance(applicationContext).cancelAllWorkByTag("gold-background")
+        finishAffinity()
     }
 }
 
-@Composable private fun GoldApp() {
+@Composable private fun GoldApp(onExit: () -> Unit) {
     val context = LocalContext.current
     val repository = remember(context) { CatalogRepository(context) }
+    val workManager = remember(context) { WorkManager.getInstance(context) }
     var section by remember { mutableStateOf("Inicio") }
     var ready by remember { mutableStateOf(false) }
-    val sections = listOf("Inicio", "TV", "Películas", "Series", "Radio", "Cine Web", "Deportes Web", "Cuentas", "Temporizador", "Ajustes")
+    var progress by remember { mutableIntStateOf(0) }
+    var progressMessage by remember { mutableStateOf("Preparando el catálogo") }
+    var isLoading by remember { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val sections = listOf("Inicio", "TV", "Películas", "Series", "Radio", "Cuentas", "Ajustes")
+    DisposableEffect(workManager, lifecycleOwner) {
+        val live = workManager.getWorkInfosForUniqueWorkLiveData("gold-initial-catalog")
+        val observer = Observer<List<WorkInfo>> { infos ->
+            val info = infos?.firstOrNull()
+            if (info != null) {
+                progress = info.progress.getInt("progress", if (info.state == WorkInfo.State.SUCCEEDED) 100 else progress)
+                progressMessage = info.progress.getString("message") ?: when (info.state) {
+                    WorkInfo.State.SUCCEEDED -> "Catálogo listo"
+                    WorkInfo.State.FAILED -> "No se pudo completar la carga"
+                    WorkInfo.State.CANCELLED -> "Carga detenida"
+                    else -> "Preparando el catálogo"
+                }
+                isLoading = info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED || info.state == WorkInfo.State.BLOCKED
+            }
+        }
+        live.observe(lifecycleOwner, observer)
+        onDispose { live.removeObserver(observer) }
+    }
     LaunchedEffect(repository) {
-        while (!ready) {
+        while (true) {
             ready = repository.isReady()
-            if (!ready) delay(1200)
+            if (ready && !isLoading) break
+            delay(1000)
         }
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Night, surface = Panel)) {
-        Row(Modifier.fillMaxSize().background(Night)) {
-            Column(Modifier.width(204.dp).fillMaxHeight().background(Panel).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("MÉXICO", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                Text("GOLD TV", color = Gold, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-                Spacer(Modifier.height(14.dp))
-                sections.forEach { item ->
-                    Row(Modifier.fillMaxWidth().background(if (section == item) Gold.copy(alpha=.14f) else Color.Transparent, RoundedCornerShape(12.dp)).clickable { if (ready || item == "Cuentas") section = item }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(item, color = if (section == item) Gold else if (ready || item == "Cuentas") Color.White else Muted, fontWeight = if (section == item) FontWeight.Bold else FontWeight.Medium)
-                    }
+        BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
+            val wide = maxWidth >= 700.dp
+            if (wide) {
+                Row(Modifier.fillMaxSize()) {
+                    NavigationMenu(sections, section, onSelect = { section = it }, onExit = onExit, modifier = Modifier.width(220.dp).fillMaxHeight())
+                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, Modifier.weight(1f).fillMaxHeight())
                 }
-                Spacer(Modifier.weight(1f)); Text("ENTRETENIMIENTO SIN FRONTERAS", color = Muted, style = MaterialTheme.typography.labelSmall)
-            }
-            Column(Modifier.weight(1f).fillMaxHeight().padding(22.dp)) {
-                Text(section.uppercase(), color = Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(14.dp))
-                if (section == "Cuentas") AccountsContent() else if (!ready) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            CircularProgressIndicator(color = Gold)
-                            Text("Preparando el catálogo gratuito", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                            Text("Importando por lotes a SQLite y validando las fuentes iniciales de México y radio.", color = Muted)
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("MÉXICO GOLD TV", color = Gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                            Text("Entretenimiento sin fronteras", color = Muted, fontSize = 11.sp)
+                        }
+                        IconButton(onClick = onExit) { Icon(Icons.Default.ExitToApp, "Salir", tint = Gold) }
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        sections.forEach { item ->
+                            FilterChip(selected = section == item, onClick = { section = item }, label = { Text(item) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Gold.copy(alpha = .18f), selectedLabelColor = Gold))
                         }
                     }
-                } else GoldContent(section)
-            }
-        }
-    }
-}
-
-@Composable private fun GoldContent(section: String) {
-    val cards = when(section) {
-        "Inicio" -> listOf("Continuar viendo", "México primero", "Canales del mundo", "Cine y series", "Radio internacional")
-        "TV" -> listOf("México", "Latinoamérica", "España", "Estados Unidos", "Europa", "Asia", "África", "Otros países")
-        "Películas" -> listOf("Acción", "Comedia", "Drama", "Documentales", "Infantil")
-        "Series" -> listOf("Series", "Temporadas", "Episodios")
-        "Radio" -> listOf("Regional Mexicano", "Cumbia", "Banda", "Salsa", "Rock", "Pop", "Noticias", "Por estado y ciudad")
-        "Cine Web" -> listOf("Cine Web", "Sección preparada para integrar fuentes autorizadas")
-        "Deportes Web" -> listOf("Deportes Web", "Sección preparada para integrar fuentes autorizadas")
-        "Cuentas" -> listOf("Agregar cuenta M3U", "Agregar cuenta Xtream", "Administrar cuentas")
-        "Temporizador" -> listOf("Temporizador de apagado", "Detener reproducción")
-        else -> listOf("Actualización automática inteligente", "Fuentes del catálogo", "Estado de importación", "Preferencias de reproducción")
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.fillMaxWidth().height(180.dp).background(Brush.linearGradient(listOf(Color(0xFF18283D), Color(0xFF49391D), Night)), RoundedCornerShape(22.dp)).padding(22.dp), contentAlignment = Alignment.BottomStart) {
-            Column { Text("ENTRETENIMIENTO SIN FRONTERAS", color = Gold, style = MaterialTheme.typography.labelLarge); Text("Tu mundo, en una pantalla.", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
-        }
-        Text(if(section == "Radio") "Explora por música, país y ubicación" else "Explora el catálogo", color = Color.White, style = MaterialTheme.typography.titleLarge)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(cards) { title ->
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).clickable { }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Gold)
-                    Spacer(Modifier.width(12.dp)); Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
+                    HorizontalDivider(color = Panel)
+                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, Modifier.weight(1f).fillMaxWidth())
                 }
             }
         }
     }
 }
 
+@Composable private fun NavigationMenu(sections: List<String>, selected: String, onSelect: (String) -> Unit, onExit: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.background(Panel).padding(14.dp)) {
+        Text("MÉXICO", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+        Text("GOLD TV", color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(24.dp))
+        sections.forEach { item ->
+            NavigationDrawerItem(label = { Text(item) }, selected = selected == item, onClick = { onSelect(item) }, modifier = Modifier.padding(vertical = 3.dp), colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Gold.copy(alpha = .16f), selectedTextColor = Gold, unselectedTextColor = Color.White))
+        }
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.ExitToApp, null, tint = Gold); Spacer(Modifier.width(8.dp)); Text("Salir de la aplicación", color = Gold)
+        }
+    }
+}
 
-@Composable private fun AccountsContent() {
+@Composable private fun MainPanel(section: String, ready: Boolean, loading: Boolean, progress: Int, progressMessage: String, repository: CatalogRepository, onExit: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(section.uppercase(), color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            if (section != "Ajustes") IconButton(onClick = onExit) { Icon(Icons.Default.ExitToApp, "Salir", tint = Muted) }
+        }
+        when (section) {
+            "Cuentas" -> AccountsScreen()
+            "Ajustes" -> SettingsScreen(onExit)
+            else -> {
+                if (loading || !ready) LoadingPanel(progress, progressMessage)
+                else CatalogScreen(section, repository)
+            }
+        }
+    }
+}
+
+@Composable private fun LoadingPanel(progress: Int, message: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Estamos preparando tu entretenimiento", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(message, color = Muted)
+        LinearProgressIndicator(progress = { (progress.coerceIn(0, 100) / 100f) }, modifier = Modifier.fillMaxWidth().height(8.dp), color = Gold, trackColor = Panel)
+        Text("$progress%", color = Gold, fontWeight = FontWeight.Bold)
+        Text("Puedes consultar tus cuentas mientras termina la carga.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable private fun CatalogScreen(section: String, repository: CatalogRepository) {
+    val kind = when (section) { "Películas" -> "movies"; "Series" -> "series"; "Radio" -> "radio"; else -> "tv" }
+    var entries by remember(section) { mutableStateOf<List<CatalogItemEntity>>(emptyList()) }
+    var search by remember(section) { mutableStateOf("") }
+    var loading by remember(section) { mutableStateOf(true) }
+    LaunchedEffect(section, search) {
+        loading = true
+        entries = runCatching { repository.page(kind, search = search, sourceFilter = "free", limit = 250) }.getOrDefault(emptyList())
+        if (section == "TV") {
+            val special = repository.page("tv-external", sourceFilter = "free", limit = 20)
+            entries = (entries + special).distinctBy { it.id }
+        }
+        loading = false
+    }
+    Column(Modifier.fillMaxSize()) {
+        if (section == "Inicio") {
+            Text("Tu entretenimiento, en un solo lugar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Canales, películas, series y estaciones de radio", color = Muted)
+            Spacer(Modifier.height(12.dp))
+        }
+        OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Buscar en $section") }, singleLine = true, leadingIcon = { Icon(Icons.Default.Search, null) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = Gold, unfocusedBorderColor = Muted, focusedLabelColor = Gold, unfocusedLabelColor = Muted))
+        Spacer(Modifier.height(10.dp))
+        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+        else if (entries.isEmpty()) Text("Todavía no hay elementos disponibles en esta sección. Revisa tu conexión y vuelve a actualizar.", color = Muted, modifier = Modifier.padding(12.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(entries, key = { it.sourceId + it.id }) { item ->
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Gold.copy(alpha = .12f), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Icon(if (kind == "radio") Icons.Default.Radio else if (kind == "tv") Icons.Default.Tv else Icons.Default.Movie, null, tint = Gold) }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                        Text(item.category, color = Muted, fontSize = 12.sp)
+                        if (item.city.isNotBlank() || item.region.isNotBlank()) Text(listOf(item.city, item.region).filter { it.isNotBlank() }.joinToString(", "), color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun AccountsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val accountsRepository = remember(context) { AccountRepository(context) }
-    var playlistUrl by remember { mutableStateOf("") }
+    val repo = remember(context) { AccountRepository(context) }
+    var accounts by remember { mutableStateOf(emptyList<mx.mexicogoldtv.app.data.AccountEntity>()) }
+    var type by remember { mutableStateOf("Xtream") }
+    var name by remember { mutableStateOf("") }
+    var server by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var playlist by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
-    var accountNames by remember { mutableStateOf(listOf<String>()) }
-
-    LaunchedEffect(accountsRepository) {
-        accountNames = accountsRepository.accounts().map { it.name }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Tus cuentas, separadas del catálogo gratuito", color = Color.White, style = MaterialTheme.typography.titleLarge)
+    fun refresh() { scope.launch { accounts = repo.accounts() } }
+    LaunchedEffect(repo) { accounts = repo.accounts() }
+    Column(Modifier.fillMaxSize()) {
+        Text("Administra tus servicios de televisión", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Súper Latino aparece automáticamente. También puedes agregar tus propias listas.", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Agregar Súper Latino", color = Gold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Pega la dirección M3U Plus que te proporcionó tu servicio. La contraseña se cifra en este dispositivo y no se guarda en el repositorio.", color = Muted)
-                OutlinedTextField(
-                    value = playlistUrl,
-                    onValueChange = { playlistUrl = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Dirección M3U Plus") },
-                    minLines = 2,
-                    maxLines = 4,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        focusedBorderColor = Gold, unfocusedBorderColor = Muted,
-                        focusedLabelColor = Gold, unfocusedLabelColor = Muted
-                    )
-                )
-                Button(
-                    onClick = {
-                        scope.launch {
-                            saving = true
-                            status = ""
-                            try {
-                                accountsRepository.addSuperLatino(playlistUrl)
-                                accountNames = accountsRepository.accounts().map { it.name }
-                                status = "Cuenta guardada. Iniciando importación de TV, películas y series disponibles en la lista."
-                                val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
-                                WorkManager.getInstance(context).enqueue(request)
-                            } catch (e: Exception) {
-                                status = e.message ?: "No se pudo guardar la cuenta."
-                            } finally { saving = false }
-                        }
-                    },
-                    enabled = playlistUrl.isNotBlank() && !saving,
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)
-                ) {
-                    if (saving) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Guardar cuenta e importar")
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Agregar cuenta", color = Gold, fontWeight = FontWeight.Bold)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf("Xtream", "M3U", "M3U Plus").forEachIndexed { index, item ->
+                        SegmentedButton(selected = type == item, onClick = { type = item }, shape = SegmentedButtonDefaults.itemShape(index, 3)) { Text(item, fontSize = 11.sp) }
+                    }
                 }
-                if (status.isNotBlank()) Text(status, color = if (status.startsWith("Cuenta guardada")) Gold else Color(0xFFFF8A80))
+                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Nombre de la cuenta") }, singleLine = true)
+                if (type == "M3U") {
+                    OutlinedTextField(playlist, { playlist = it }, Modifier.fillMaxWidth(), label = { Text("Dirección de la lista M3U") }, minLines = 2)
+                } else {
+                    OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text("Servidor (ej. https://servidor:puerto)") }, singleLine = true)
+                    OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text("Usuario") }, singleLine = true)
+                    OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Contraseña") }, singleLine = true)
+                }
+                Button(onClick = {
+                    scope.launch {
+                        saving = true
+                        status = ""
+                        try {
+                            if (type == "M3U") repo.addM3u(name, playlist)
+                            else repo.addXtream(name, server, username, password, type == "M3U Plus")
+                            val req = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
+                            WorkManager.getInstance(context).enqueue(req)
+                            name = ""; server = ""; username = ""; password = ""; playlist = ""
+                            status = "Cuenta guardada. Comenzará la carga de su contenido."
+                            accounts = repo.accounts()
+                        } catch (e: Exception) { status = e.message ?: "No se pudo guardar la cuenta." }
+                        finally { saving = false }
+                    }
+                }, enabled = !saving && if (type == "M3U") playlist.isNotBlank() else server.isNotBlank() && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
+                    if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Guardar cuenta")
+                }
+                if (status.isNotBlank()) Text(status, color = Gold, fontSize = 12.sp)
             }
         }
-        Text("Cuentas registradas", color = Color.White, style = MaterialTheme.typography.titleMedium)
-        if (accountNames.isEmpty()) {
-            Text("Todavía no hay cuentas agregadas.", color = Muted)
-        } else {
-            accountNames.forEach { name ->
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Gold)
-                    Spacer(Modifier.width(12.dp))
-                    Text(name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
-                    Text("IPTV", color = Gold, style = MaterialTheme.typography.labelSmall)
+        Spacer(Modifier.height(12.dp))
+        Text("Tus cuentas", color = Color.White, fontWeight = FontWeight.Bold)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            items(accounts, key = { it.accountId }) { account ->
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.AccountCircle, null, tint = Gold)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(account.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(if (account.name == "Súper Latino") "Incluida al instalar" else account.type.uppercase(), color = Muted, fontSize = 11.sp)
+                    }
+                    if (account.name == "Súper Latino") Text("PRE-CARGADA", color = Gold, fontSize = 9.sp)
                 }
             }
+        }
+    }
+}
+
+@Composable private fun SettingsScreen(onExit: () -> Unit) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Configuración", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        SettingsAction("Agregar o administrar cuentas", "Xtream, M3U y M3U Plus") {
+            // The accounts area is available from the main navigation.
+        }
+        SettingsAction("Actualizar catálogo", "Buscar cambios en canales y estaciones") {
+            val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
+            WorkManager.getInstance(context).enqueue(request)
+        }
+        SettingsAction("Salir de la aplicación", "Cerrar la app y cancelar tareas en segundo plano", onExit)
+    }
+}
+
+@Composable private fun SettingsAction(title: String, subtitle: String, action: () -> Unit) {
+    Surface(onClick = action, color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(title, color = Color.White, fontWeight = FontWeight.SemiBold); Text(subtitle, color = Muted, fontSize = 12.sp) }
+            Icon(Icons.Default.ChevronRight, null, tint = Gold)
         }
     }
 }
