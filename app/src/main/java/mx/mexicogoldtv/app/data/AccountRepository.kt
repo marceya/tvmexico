@@ -16,7 +16,7 @@ class AccountRepository(context: Context) {
     suspend fun ensureBundledSuperLatino(): String {
         val playlistUrl = BUNDLED_SUPER_LATINO_URL
         val accountId = accountIdFor(playlistUrl)
-        if (dao.accounts().none { it.accountId == accountId }) saveSuperLatino(playlistUrl)
+        if (dao.allAccounts().none { it.accountId == accountId }) saveSuperLatino(playlistUrl)
         return accountId
     }
 
@@ -109,6 +109,12 @@ class AccountRepository(context: Context) {
     }
 
     suspend fun accounts(): List<AccountEntity> = dao.accounts()
+
+    suspend fun removeAccount(accountId: String) {
+        dao.deleteAccountCatalog(accountId, "$accountId:%")
+        dao.deleteAccountSourceStates(accountId, "$accountId:%")
+        dao.disableAccount(accountId)
+    }
 
     private fun hash(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
