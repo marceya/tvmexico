@@ -987,6 +987,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
        String code=radioCountryCode(countryName);if(countryName.trim().isEmpty()&&genre.equals("Regional Mexicano"))code="mx";
        if(code.equals("mx")){
         if(state.trim().isEmpty()&&!city.trim().isEmpty())state=inferMexicanState(city);
+        if(!state.trim().isEmpty())state=canonicalMexicanState(state);
         if(isMexicanStateName(city)){if(state.trim().isEmpty())state=canonicalMexicanState(city);city="Ubicación no especificada";}
         if(city.trim().isEmpty())city="Ubicación no especificada";
        }
