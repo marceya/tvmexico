@@ -51,6 +51,8 @@ final class PrivateCatalogImporter {
             if("m3u".equals(p.format)) importer.readM3u(p.server);
             else importer.readXtream(authorized);
             if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+            if(importer.outcome.liveCount+importer.outcome.movieCount+importer.outcome.seriesCount==0)
+                throw new PrivateHttp.Failure("La lista no contiene contenido multimedia válido.");
             String[] kinds={"live","movie","series"};
             String[] stages={importer.stage,importer.stage,importer.stage};
             String[] targets={"xtream","xtream","xtream"};
