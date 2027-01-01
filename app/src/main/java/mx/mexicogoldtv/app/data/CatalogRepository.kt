@@ -42,7 +42,7 @@ class CatalogRepository(context: Context) {
                                 val entryType = if (sourceId.startsWith("super-latino-")) classifyXtreamEntry(group) else kind
                                 batch.add(CatalogItemEntity(
                                     sourceId, generation, stableId(url), title.ifBlank { url }, url, entryType,
-                                    country, language, CatalogTaxonomy.normalize(group, kind, country),
+                                    country, language, CatalogTaxonomy.normalize(group, entryType, country),
                                     logo = logo
                                 ))
                                 count++
@@ -135,7 +135,7 @@ class CatalogRepository(context: Context) {
     }
 
     suspend fun isReady(): Boolean = dao.coreSourcesReady() >= 2
-    suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", sourceFilter: String = "", limit: Int = 100, offset: Int = 0) =
+    suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", sourceFilter: String = "free", limit: Int = 100, offset: Int = 0) =
         dao.page(kind, country, language, category, region, city, search, sourceFilter, limit.coerceIn(1, 500), offset.coerceAtLeast(0))
 
     private fun classifyXtreamEntry(group: String): String {
