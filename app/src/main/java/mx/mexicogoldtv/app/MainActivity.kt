@@ -23,6 +23,7 @@ import androidx.work.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import mx.mexicogoldtv.app.data.CatalogRepository
+import mx.mexicogoldtv.app.data.AccountRepository
 import mx.mexicogoldtv.app.sync.CatalogSyncWorker
 import java.util.concurrent.TimeUnit
 
@@ -78,7 +79,7 @@ class MainActivity : ComponentActivity() {
                             Text("Importando por lotes a SQLite y validando las fuentes iniciales de México y radio.", color = Muted)
                         }
                     }
-                } else GoldContent(section)
+                } else if (section == "Cuentas") AccountsContent() else GoldContent(section)
             }
         }
     }
@@ -108,6 +109,81 @@ class MainActivity : ComponentActivity() {
                     Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Gold)
                     Spacer(Modifier.width(12.dp)); Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
+                }
+            }
+        }
+    }
+}
+
+
+@Composable private fun AccountsContent() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val accountsRepository = remember(context) { AccountRepository(context) }
+    var playlistUrl by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var accountNames by remember { mutableStateOf(listOf<String>()) }
+
+    LaunchedEffect(accountsRepository) {
+        accountNames = accountsRepository.accounts().map { it.name }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Text("Tus cuentas, separadas del catálogo gratuito", color = Color.White, style = MaterialTheme.typography.titleLarge)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Agregar Súper Latino", color = Gold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Pega la dirección M3U Plus que te proporcionó tu servicio. La contraseña se cifra en este dispositivo y no se guarda en el repositorio.", color = Muted)
+                OutlinedTextField(
+                    value = playlistUrl,
+                    onValueChange = { playlistUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Dirección M3U Plus") },
+                    minLines = 2,
+                    maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        focusedBorderColor = Gold, unfocusedBorderColor = Muted,
+                        focusedLabelColor = Gold, unfocusedLabelColor = Muted
+                    )
+                )
+                Button(
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            status = ""
+                            try {
+                                accountsRepository.addSuperLatino(playlistUrl)
+                                accountNames = accountsRepository.accounts().map { it.name }
+                                status = "Cuenta guardada. Iniciando importación de TV, películas y series disponibles en la lista."
+                                val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
+                                WorkManager.getInstance(context).enqueue(request)
+                            } catch (e: Exception) {
+                                status = e.message ?: "No se pudo guardar la cuenta."
+                            } finally { saving = false }
+                        }
+                    },
+                    enabled = playlistUrl.isNotBlank() && !saving,
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)
+                ) {
+                    if (saving) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text("Guardar cuenta e importar")
+                }
+                if (status.isNotBlank()) Text(status, color = if (status.startsWith("Cuenta guardada")) Gold else Color(0xFFFF8A80))
+            }
+        }
+        Text("Cuentas registradas", color = Color.White, style = MaterialTheme.typography.titleMedium)
+        if (accountNames.isEmpty()) {
+            Text("Todavía no hay cuentas agregadas.", color = Muted)
+        } else {
+            accountNames.forEach { name ->
+                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Gold)
+                    Spacer(Modifier.width(12.dp))
+                    Text(name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("IPTV", color = Gold, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
