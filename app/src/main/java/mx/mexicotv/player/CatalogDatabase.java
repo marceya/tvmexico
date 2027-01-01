@@ -228,11 +228,10 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             }
             if(active==0)return false;
             String mediaStage=stagingSources[0];
+            db.delete("private_media","scope=?",new String[]{scope});
             try(Cursor mediaCount=db.rawQuery("SELECT COUNT(*) FROM private_media_staging WHERE scope=? AND stage=?",new String[]{scope,mediaStage})) {
-                if(mediaCount.moveToFirst()&&mediaCount.getInt(0)>0) {
-                    db.delete("private_media","scope=?",new String[]{scope});
+                if(mediaCount.moveToFirst()&&mediaCount.getInt(0)>0)
                     db.execSQL("INSERT INTO private_media(scope,ref_url,media_url) SELECT scope,ref_url,media_url FROM private_media_staging WHERE scope=? AND stage=?",new Object[]{scope,mediaStage});
-                }
             }
             db.delete("private_media_staging","scope=? AND stage=?",new String[]{scope,mediaStage});
             db.setTransactionSuccessful();return true;
