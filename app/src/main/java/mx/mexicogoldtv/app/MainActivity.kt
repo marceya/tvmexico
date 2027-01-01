@@ -232,7 +232,7 @@ class MainActivity : FragmentActivity() {
             trailingIcon = {
                 if (search.isNotEmpty()) IconButton(onClick = { search = "" }) {
                     Icon(Icons.Default.Close, "Limpiar búsqueda", tint = Muted)
-                } else Icon(Icons.Default.Tune, "Filtros", tint = Muted)
+                }
             },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
