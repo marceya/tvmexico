@@ -141,7 +141,7 @@ jobs:
           assert "Leer catálogos persistidos en segundo plano" in main
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
-          assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
+          assert "void resumePlaybackIfNeeded(){if(!closing&&!destroyed&&player!=null&&wasPlaying)" in main and '@Override protected void onResume(){super.onResume();if(closing||destroyed)return;' in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
           assert "versionCode 93" in gradle and "versionName '5.0.2'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
