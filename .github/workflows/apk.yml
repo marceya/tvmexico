@@ -157,7 +157,7 @@ jobs:
           assert "void persistVodCatalog()" in main and "catalogDb().mergeKind(\"movie\",movies)" in main and "catalogDb().mergeKind(\"series\",series)" in main and "boolean mergeKind(" in catalog_db and "Lista M3U excede límites seguros" in main
           assert "PICK_EXPORT_ACCOUNTS" in main and "PICK_IMPORT_ACCOUNTS" in main and "PICK_EXPORT_PLAIN" in main and "PICK_IMPORT_PLAIN" in main
           assert "writeAccountsBackup(uri)" in main and "importPlainAccountsBackup(uri)" in main and "promptImportAccountsPassword(uri)" in main
-          assert "poster" in main and "hasPrivateArtwork(c)" in main and "Xtream.isRef(c.url)" in main
+          assert "poster" in main and "hasPrivateArtwork(channel)" in main and "loadVisibleArtwork()" in main and "Xtream.isRef(c.url)" in main
           assert "loadXtreamFreeCatalog" in main and "XTREAM_FREE_M3U" in main and "appendImportBatch(kind,\"\",stages[index],batch)" in main
           assert "loadCuautlaRadio" in main and "stream9.mexiserver.com/8332/stream" in main
           assert "pendingBatchSize=section.equals(\"TV en vivo\")?250" in main
