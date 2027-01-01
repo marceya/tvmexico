@@ -1,5 +1,5 @@
 plugins { id 'com.android.application' }
-// México TV 4.0.11 — versionCode 89
+// México TV 4.0.11 — versionCode 90
 android {
  def privateAssets = System.getenv('MEXICOTV_PRIVATE_ASSETS_DIR')
  namespace 'mx.mexicotv.player'
@@ -9,7 +9,7 @@ android {
   minSdk 24
   targetSdk 35
   versionCode 89
-  versionName '4.0.11'
+  versionName '4.0.12'
   if (privateAssets) { applicationIdSuffix '.privateedition'; versionNameSuffix '-Private' }
  }
  if (privateAssets) { sourceSets { main { assets.srcDir privateAssets } } }
