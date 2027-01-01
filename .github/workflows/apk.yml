@@ -130,7 +130,8 @@ jobs:
           assert "saveProfileMetadataOnly" in main and "old.password.equals(p.password)" in main
           assert "ArrayBlockingQueue<Runnable>(24)" in main and "LruCache<String,android.graphics.Bitmap>(8*1024*1024)" in main
           assert "requestVisibleArtwork" in main and "pauseArtworkLoading()" in main and "artworkRetryAfter" in main
-          assert "total<=64L*1024L*1024L" in main and "total<=56L*1024L*1024L" in main
+          assert "total<=48L*1024L*1024L" in main and "total<=40L*1024L*1024L" in main
+          assert "configureResourceBudget()" in main and "allowCoreThreadTimeOut(true)" in main and "onTrimMemory(int level)" in main
           assert "artworkCacheDir()" in main and "writeArtworkFile(diskFile,bytes)" in main and "trimArtworkCache()" in main
           assert "lastMatchCount>limit" in main and "tabsScroll" in main and "Cargando entorno de diversión" in main
           assert "boolean intentionalRadio=getSharedPreferences" in main and "if(!foreground||closing)return" in main
