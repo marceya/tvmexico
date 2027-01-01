@@ -217,7 +217,33 @@ class MainActivity : FragmentActivity() {
             Text("Canales, películas, series y estaciones de radio", color = Muted)
             Spacer(Modifier.height(12.dp))
         }
-        OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Buscar en $section") }, singleLine = true, leadingIcon = { Icon(Icons.Default.Search, null) }, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = Gold, unfocusedBorderColor = Muted, focusedLabelColor = Gold, unfocusedLabelColor = Muted))
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Buscar en $section…", color = Muted) },
+            singleLine = true,
+            shape = RoundedCornerShape(28.dp),
+            leadingIcon = {
+                Surface(color = Gold.copy(alpha = .14f), shape = RoundedCornerShape(50), modifier = Modifier.size(34.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Search, "Buscar", tint = Gold, modifier = Modifier.size(19.dp)) }
+                }
+            },
+            trailingIcon = {
+                if (search.isNotEmpty()) IconButton(onClick = { search = "" }) {
+                    Icon(Icons.Default.Close, "Limpiar búsqueda", tint = Muted)
+                } else Icon(Icons.Default.Tune, "Filtros", tint = Muted)
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedContainerColor = Panel,
+                unfocusedContainerColor = Panel,
+                focusedBorderColor = Gold,
+                unfocusedBorderColor = Panel,
+                cursorColor = Gold
+            )
+        )
         Spacer(Modifier.height(10.dp))
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
         else if (entries.isEmpty()) Text("Todavía no hay elementos disponibles en esta sección. Revisa tu conexión y vuelve a actualizar.", color = Muted, modifier = Modifier.padding(12.dp))
