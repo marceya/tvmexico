@@ -523,7 +523,7 @@ String groupName(String raw){
   try{
    connection=(java.net.HttpURLConnection)new java.net.URL(endpoint).openConnection();
    if(mediaType.equals("radio"))activeRadioConnection=connection;else activeConnection=connection;
-   connection.setConnectTimeout(9000);connection.setReadTimeout(16000);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+   connection.setConnectTimeout(9000);connection.setReadTimeout(16000);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/4.0.9");
    if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("Famelack HTTP "+connection.getResponseCode());
    try(android.util.JsonReader reader=new android.util.JsonReader(new InputStreamReader(connection.getInputStream(),"UTF-8"))){
     reader.beginArray();
@@ -674,7 +674,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
   final ArrayList<Channel> batch=new ArrayList<>(250);final int cap=Math.max(1,Math.min(70000,maxEntries));int accepted=0;boolean promoted=false;java.net.HttpURLConnection connection=null;
   try{
    connection=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=connection;
-   connection.setConnectTimeout(connectTimeoutMs);connection.setReadTimeout(readTimeoutMs);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+   connection.setConnectTimeout(connectTimeoutMs);connection.setReadTimeout(readTimeoutMs);connection.setUseCaches(true);connection.setRequestProperty("User-Agent","MexicoTV/4.0.9");
    if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
    try(BufferedReader reader=new BufferedReader(new InputStreamReader(connection.getInputStream(),"UTF-8"),32768)){
     String line,name="",id="",group="";boolean valid=false;long chars=0;
@@ -973,7 +973,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    int[] counts={0,0};java.net.HttpURLConnection connection=null;boolean promoted=false;
    try{
     connection=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();activeConnection=connection;
-    connection.setConnectTimeout(12000);connection.setReadTimeout(20000);connection.setUseCaches(false);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+    connection.setConnectTimeout(12000);connection.setReadTimeout(20000);connection.setUseCaches(false);connection.setRequestProperty("User-Agent","MexicoTV/4.0.9");
     if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
     try(BufferedReader reader=new BufferedReader(new InputStreamReader(connection.getInputStream(),"UTF-8"),32768)){
      String line,title="",group="",kind=forced,language="other",poster="";boolean validHeader=false;long chars=0;int total=0;
@@ -1264,7 +1264,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   java.net.HttpURLConnection connection=null;boolean promoted=false;int[] counts={0,0};
   try{
    connection=(java.net.HttpURLConnection)new java.net.URL("https://raw.githubusercontent.com/marceya/tvmexico/main/catalog/vod.json").openConnection();activeConnection=connection;
-   connection.setConnectTimeout(15000);connection.setReadTimeout(20000);connection.setUseCaches(false);connection.setRequestProperty("User-Agent","MexicoTV/4.0.8");
+   connection.setConnectTimeout(15000);connection.setReadTimeout(20000);connection.setUseCaches(false);connection.setRequestProperty("User-Agent","MexicoTV/4.0.9");
    if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IOException("HTTP "+connection.getResponseCode());
    try(android.util.JsonReader reader=new android.util.JsonReader(new InputStreamReader(connection.getInputStream(),"UTF-8"))){
     reader.beginObject();int schema=-1;
