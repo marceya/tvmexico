@@ -117,6 +117,7 @@ jobs:
           assert "https://iptv-org.github.io/iptv/index.country.m3u" in main
           assert "maybeRefreshInternationalCatalog()" in main and "originCode" in main and "co.matches(\"[a-z]{2}\")" in main
           assert "Canales por país" in main and "countryLabel(a)" in main
+          assert "radioCountryCodeFromLocale" in main and "Locale.getISOCountries()" in main
           assert main.index("internationalComplete=loadInternational()") < main.index("loadOpenVodCatalog()")
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "void trimOversizedCatalogCaches()" in main and "Never delete a large catalog" in main and "MAX_OPEN_VOD_TOTAL=35000" in main
