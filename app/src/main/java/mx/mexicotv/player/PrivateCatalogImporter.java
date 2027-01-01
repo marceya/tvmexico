@@ -54,7 +54,7 @@ final class PrivateCatalogImporter {
             String[] kinds={"live","movie","series"};
             String[] stages={importer.stage,importer.stage,importer.stage};
             String[] targets={"xtream","xtream","xtream"};
-            if(!importer.db.finishCatalogImports(p.id,kinds,stages,targets))
+            if(!importer.db.finishCatalogImports(p.id,kinds,stages,targets,new boolean[]{importer.outcome.liveOk,importer.outcome.movieOk,importer.outcome.seriesOk}))
                 throw new PrivateHttp.Failure("No se pudo validar el catálogo recibido.");
             importer.publish("Catálogo guardado",importer.committed,"");
             return importer.outcome;
@@ -96,7 +96,7 @@ final class PrivateCatalogImporter {
             }
             if(!mediaBatch.isEmpty()&&!db.appendImportMediaBatch(profile.id,stage,mediaBatch))return false;
             return db.finishCatalogImports(profile.id,new String[]{"live","movie","series"},
-                    new String[]{stage,stage,stage},new String[]{"xtream","xtream","xtream"});
+                    new String[]{stage,stage,stage},new String[]{"xtream","xtream","xtream"},new boolean[]{snapshot.result.liveOk,snapshot.result.movieOk,snapshot.result.seriesOk});
         } catch(RuntimeException error) { return false; }
         finally { db.discardCatalogImport(profile.id,new String[]{"live","movie","series"},new String[]{stage,stage,stage});db.discardImportMedia(profile.id,stage);db.close(); }
     }
@@ -250,7 +250,7 @@ final class PrivateCatalogImporter {
             }
         }
         flushAll();
-        outcome.liveOk=outcome.liveCount>0;outcome.movieOk=outcome.movieCount>0;outcome.seriesOk=outcome.seriesCount>0;
+        outcome.liveOk=true;outcome.movieOk=true;outcome.seriesOk=true;
         if(outcome.liveCount+outcome.movieCount+outcome.seriesCount==0)
             throw new PrivateHttp.Failure("La lista no contiene señales multimedia compatibles.");
         if(outcome.truncated){outcome.failed++;outcome.diagnostic+=" Se alcanzó el límite de "+Xtream.MAX_ITEMS+" elementos por tipo.";}
