@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -31,6 +31,10 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.MediaRouteButtonFactory
+import androidx.mediarouter.app.MediaRouteButton
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -60,7 +64,7 @@ private val Panel = Color(0xFF121B2B)
 private val Gold = Color(0xFFD8B45A)
 private val Muted = Color(0xFF9AA8BB)
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycleScopeLaunch()
@@ -285,43 +289,54 @@ class MainActivity : ComponentActivity() {
     )
 }
 
+@OptIn(UnstableApi::class)
 @Composable private fun GoldMediaPlayer(url: String, audioOnly: Boolean) {
     val context = LocalContext.current
     var playbackError by remember(url) { mutableStateOf<String?>(null) }
-    val player = remember(url) {
+    var muted by remember(url) { mutableStateOf(false) }
+    val pair = remember(url) {
         val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("VLC/3.0.20 (Android) MexicoGoldTV/1.0")
+            .setUserAgent("MexicoGoldTV/1.0 (Android)")
             .setAllowCrossProtocolRedirects(true)
         val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
         val sourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
-        ExoPlayer.Builder(context).setMediaSourceFactory(sourceFactory).build().apply {
-            val lower = url.substringBefore("?").lowercase()
-            val mime = when {
-                lower.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
-                lower.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
-                lower.endsWith(".ism") || lower.endsWith(".isml") -> MimeTypes.APPLICATION_SS
-                lower.endsWith(".ts") || lower.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
-                lower.endsWith(".mp3") -> MimeTypes.AUDIO_MPEG
-                else -> null
-            }
-            val mediaItem = MediaItem.Builder().setUri(url).apply { if (mime != null) setMimeType(mime) }.build()
-            setMediaItem(mediaItem)
-            addListener(object : Player.Listener {
-                override fun onPlayerError(error: PlaybackException) {
-                    playbackError = when (error.errorCode) {
-                        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "El formato de esta señal no es compatible."
-                        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "No se pudo conectar. Revisa la señal o el proveedor."
-                        else -> "No fue posible reproducir este contenido. Puede que la fuente esté fuera de línea o use un códec no compatible."
-                    }
+        val localPlayer = ExoPlayer.Builder(context).setMediaSourceFactory(sourceFactory).build()
+        val castPlayer = CastPlayer.Builder(context).setLocalPlayer(localPlayer).build()
+        val lower = url.substringBefore("?").lowercase()
+        val mime = when {
+            lower.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
+            lower.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+            lower.endsWith(".ism") || lower.endsWith(".isml") -> MimeTypes.APPLICATION_SS
+            lower.endsWith(".ts") || lower.endsWith(".m2ts") -> MimeTypes.VIDEO_MP2T
+            lower.endsWith(".mp3") -> MimeTypes.AUDIO_MPEG
+            else -> null
+        }
+        val mediaItem = MediaItem.Builder().setUri(url).apply {
+            if (mime != null) setMimeType(mime)
+        }.build()
+        castPlayer.setMediaItem(mediaItem)
+        castPlayer.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                playbackError = when (error.errorCode) {
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "El formato de esta señal no es compatible."
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "No se pudo conectar. Revisa la señal o el proveedor."
+                    else -> "No fue posible reproducir este contenido. Puede que la fuente esté fuera de línea o use un códec no compatible."
                 }
-            })
-            playWhenReady = true
-            prepare()
+            }
+        })
+        castPlayer.playWhenReady = true
+        castPlayer.prepare()
+        castPlayer to localPlayer
+    }
+    val player = pair.first
+    DisposableEffect(player) {
+        onDispose {
+            player.release()
+            pair.second.release()
         }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AndroidView(
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
@@ -335,7 +350,31 @@ class MainActivity : ComponentActivity() {
             update = { it.player = player },
             modifier = Modifier.fillMaxWidth().then(if (audioOnly) Modifier.height(110.dp) else Modifier.aspectRatio(16f / 9f))
         )
-        if (playbackError != null) Text(playbackError!!, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("SALIDA", color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = {
+                muted = !muted
+                player.volume = if (muted) 0f else 1f
+            }) {
+                Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, null, tint = Gold)
+                Spacer(Modifier.width(5.dp))
+                Text(if (muted) "Activar sonido" else "Silenciar", color = Gold)
+            }
+            AndroidView(
+                factory = { viewContext ->
+                    MediaRouteButton(viewContext).apply {
+                        contentDescription = "Enviar a Chromecast"
+                        MediaRouteButtonFactory.setUpMediaRouteButton(viewContext, this)
+                    }
+                },
+                modifier = Modifier.size(48.dp)
+            )
+        }
+        if (playbackError != null) Text(playbackError!!, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("Chromecast requiere que el canal o archivo use un formato que el dispositivo receptor pueda reproducir.", color = Muted, fontSize = 10.sp)
     }
 }
 
