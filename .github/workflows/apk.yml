@@ -1,5 +1,5 @@
 # Build trigger: México TV 4.0
-name: Compilar APK
+name: Compilar APK # 4.0.12 validation fix
 # Build trigger for Mexico TV 4.0.12 full catalog and classifier recovery
 
 on: [workflow_dispatch, push, pull_request]
