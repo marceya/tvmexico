@@ -63,8 +63,8 @@ class MainActivity : ComponentActivity() {
                 Text("GOLD TV", color = Gold, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 Spacer(Modifier.height(14.dp))
                 sections.forEach { item ->
-                    Row(Modifier.fillMaxWidth().background(if (section == item) Gold.copy(alpha=.14f) else Color.Transparent, RoundedCornerShape(12.dp)).clickable { if (ready) section = item }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(item, color = if (section == item) Gold else if (ready) Color.White else Muted, fontWeight = if (section == item) FontWeight.Bold else FontWeight.Medium)
+                    Row(Modifier.fillMaxWidth().background(if (section == item) Gold.copy(alpha=.14f) else Color.Transparent, RoundedCornerShape(12.dp)).clickable { if (ready || item == "Cuentas") section = item }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(item, color = if (section == item) Gold else if (ready || item == "Cuentas") Color.White else Muted, fontWeight = if (section == item) FontWeight.Bold else FontWeight.Medium)
                     }
                 }
                 Spacer(Modifier.weight(1f)); Text("ENTRETENIMIENTO SIN FRONTERAS", color = Muted, style = MaterialTheme.typography.labelSmall)
@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.weight(1f).fillMaxHeight().padding(22.dp)) {
                 Text(section.uppercase(), color = Gold, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(14.dp))
-                if (!ready) {
+                if (section == "Cuentas") AccountsContent() else if (!ready) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             CircularProgressIndicator(color = Gold)
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                             Text("Importando por lotes a SQLite y validando las fuentes iniciales de México y radio.", color = Muted)
                         }
                     }
-                } else if (section == "Cuentas") AccountsContent() else GoldContent(section)
+                } else GoldContent(section)
             }
         }
     }
