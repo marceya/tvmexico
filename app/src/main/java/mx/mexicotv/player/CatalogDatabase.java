@@ -209,7 +209,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
 
     /** Atomically swaps all non-empty staged kinds into their permanent source partitions. */
     synchronized boolean finishCatalogImports(String scope,String[] kinds,String[] stagingSources,String[] targetSources) {
-        return finishCatalogImports(scope,kinds,stagingSources,targetSources,new boolean[]{false,false,false});
+        return finishCatalogImports(scope,kinds,stagingSources,targetSources,new boolean[]{true,true,true});
     }
 
     synchronized boolean finishCatalogImports(String scope,String[] kinds,String[] stagingSources,String[] targetSources,boolean[] replaceEmpty) {
@@ -220,6 +220,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             for(int i=0;i<kinds.length;i++){
                 String kind=kinds[i],stage=stagingSources[i],target=targetSources[i];
                 if(!validKind(kind)||stage==null||stage.isEmpty()||target==null||target.isEmpty())throw new IllegalArgumentException("Importación inválida");
+                if(!replaceEmpty[i]){db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,stage});continue;}
                 int count=0;
                 try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,stage})){if(c.moveToFirst())count=c.getInt(0);}
                 if(count==0){
