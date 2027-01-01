@@ -1,6 +1,6 @@
 # Build trigger: México TV 4.0
 name: Compilar APK
-# Build trigger for Mexico TV 4.0.10 revision
+# Build trigger for Mexico TV 4.0.11 catalog recovery
 
 on: [workflow_dispatch, push, pull_request]
 
@@ -48,9 +48,15 @@ jobs:
           assert "countAllCatalogItems()" in catalog_db
           assert "MAX_LINE_CHARS=1024*1024" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert "M3U metadata line larger than 16 KiB is accepted" in m3u_test
-          assert "radio-national-verification-20261230" not in main and "work/4.0.9-performance/radio-mexico.m3u" in main
+          assert "radio-national-verification-20261230" not in main and "work/4.0.11-catalog-recovery/radio-mexico.m3u" in main
           assert "groupParts.length>=3&&city.trim().isEmpty()" in main
           assert "Catálogo guardado · listo para explorar" in main and "free_catalog_ready" in main
+          assert "free_catalog_schema_v" in main and "freeCatalogSchema>=2" in main
+          assert "loadBbCanales();" in main and "CuautlaWeb" in main
+          assert "Radio Cuautla Web" in main and "Maussan Televisión" in main
+          assert "catalogDb().mergeKind(\"live\",pinned)" in main
+          radio = Path("radio-mexico.m3u").read_text()
+          assert radio.count("#EXTINF:") >= 2000 and radio.count("tvg-city=") >= 2000
           assert "IPTV-org · Deportes" in main and "IPTV-org · Ciencia" in main and "IPTV-org · Cultura" in main
           assert "＋ Agregar Súper Latino (lista privada)" not in main
           mx_loader = main[main.index("boolean loadIptvOrgMexico()"):main.index("boolean loadInternational()")]
