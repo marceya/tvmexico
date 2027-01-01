@@ -5,6 +5,9 @@ import android.content.Intent
 import android.view.ContextThemeWrapper
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.app.PictureInPictureParams
+import android.util.Rational
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -343,20 +346,27 @@ class MainActivity : FragmentActivity() {
     val accountRepository = remember(context) { AccountRepository(context) }
     var streamUrl by remember(item) { mutableStateOf<String?>(null) }
     var error by remember(item) { mutableStateOf<String?>(null) }
+    var fullscreen by remember(item) { mutableStateOf(false) }
     LaunchedEffect(item) {
         runCatching { accountRepository.resolvePlaybackUrl(item) }
             .onSuccess { streamUrl = it }
             .onFailure { error = it.message ?: "No se pudo preparar la reproducción." }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp).background(Night, RoundedCornerShape(18.dp)).padding(14.dp)) {
+        Column(Modifier.fillMaxSize().then(if (fullscreen) Modifier.background(Color.Black) else Modifier.padding(12.dp).background(Night, RoundedCornerShape(18.dp)).padding(14.dp))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 2)
+                Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+                IconButton(onClick = { fullscreen = !fullscreen }) { Icon(if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, "Pantalla completa", tint = Gold) }
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Cerrar reproductor", tint = Gold) }
             }
             when {
                 streamUrl != null && item.kind == "tv-external" -> GoldWebPlayer(streamUrl!!)
-                streamUrl != null -> GoldMediaPlayer(streamUrl!!, item.kind == "radio", item.title)
+                streamUrl != null -> GoldMediaPlayer(streamUrl!!, item.kind == "radio", item.title, fullscreen, { fullscreen = !fullscreen }, {
+                    val activity = context as? Activity
+                    if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        runCatching { activity.enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()) }
+                    }
+                })
                 error != null -> Text(error!!, color = Color(0xFFFFB4AB), modifier = Modifier.padding(18.dp))
                 else -> Row(Modifier.fillMaxWidth().padding(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(color = Gold)
@@ -386,7 +396,7 @@ class MainActivity : FragmentActivity() {
 }
 
 @OptIn(UnstableApi::class)
-@Composable private fun GoldMediaPlayer(url: String, audioOnly: Boolean, title: String) {
+@Composable private fun GoldMediaPlayer(url: String, audioOnly: Boolean, title: String, fullscreen: Boolean, onToggleFullscreen: () -> Unit, onPictureInPicture: () -> Unit) {
     val context = LocalContext.current
     var playbackError by remember(url) { mutableStateOf<String?>(null) }
     var muted by remember(url) { mutableStateOf(false) }
@@ -445,13 +455,17 @@ class MainActivity : FragmentActivity() {
                 }
             },
             update = { it.player = player },
-            modifier = Modifier.fillMaxWidth().then(if (audioOnly) Modifier.height(110.dp) else Modifier.aspectRatio(16f / 9f))
+            modifier = if (fullscreen && !audioOnly) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().then(if (audioOnly) Modifier.height(110.dp) else Modifier.aspectRatio(16f / 9f))
         )
         Row(
             modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("SALIDA", color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            IconButton(onClick = onToggleFullscreen) { Icon(if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, "Pantalla completa", tint = Gold) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !audioOnly) {
+                IconButton(onClick = onPictureInPicture) { Icon(Icons.Default.PictureInPictureAlt, "Picture in Picture", tint = Gold) }
+            }
             TextButton(onClick = {
                 muted = !muted
                 pair.second.volume = if (muted) 0f else 1f
