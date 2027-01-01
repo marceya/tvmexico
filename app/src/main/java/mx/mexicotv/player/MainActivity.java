@@ -697,6 +697,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
      }
     }
     if(!valid)throw new IOException("Lista M3U inválida");
+   if(closing||Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("Importación cancelada");
    }
    if(!batch.isEmpty()){if(!catalogDb().appendImportBatch("live","",stage,batch))throw new IOException("No se pudo guardar el último bloque SQLite");batch.clear();}
    if(accepted==0)throw new IOException("La fuente no contiene señales válidas");
@@ -1002,6 +1003,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
        title="";poster="";
       }
      if(!validHeader)throw new IOException("La fuente VOD no devolvió una lista válida");
+    if(closing||Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("Importación cancelada");
     }
     if(!movieBatch.isEmpty()&&!catalogDb().appendImportBatch("movie","",movieStage,movieBatch))throw new IOException("Error al guardar películas");
     if(!seriesBatch.isEmpty()&&!catalogDb().appendImportBatch("series","",seriesStage,seriesBatch))throw new IOException("Error al guardar series");
@@ -1010,7 +1012,7 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
     promoted=catalogDb().finishCatalogImports("",new String[]{"movie","series"},new String[]{movieStage,seriesStage},new String[]{movieTarget,seriesTarget});
     if(!promoted)throw new IOException("No se pudo activar el catálogo VOD");
     completedFeedKeys.add(feedKey);
-   }catch(Exception ignored){allFeedsSucceeded=false;if(!promoted)catalogDb().discardCatalogImport("",new String[]{"movie","series"},new String[]{movieStage,seriesStage});}
+   }catch(Exception error){allFeedsSucceeded=false;android.util.Log.w("MexicoTV.Catalog","VOD feed "+feedIndex+" failed: "+PrivateHttp.safeError(error));if(!promoted)catalogDb().discardCatalogImport("",new String[]{"movie","series"},new String[]{movieStage,seriesStage});}
    finally{movieBatch.clear();seriesBatch.clear();if(connection!=null)connection.disconnect();if(activeConnection==connection)activeConnection=null;}
    feedIndex++;updateCatalogPreparation(76+(int)(12.0*feedIndex/Math.max(1,OPEN_VOD_FEEDS.length)),"Películas y series","Preparando contenido · "+feedIndex+" de "+OPEN_VOD_FEEDS.length);
   }
@@ -1152,7 +1154,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   databasePaging=true;databaseFavoritesSection=true;databaseScope=scope==null?"":scope;databasePageLoading=false;databaseOffset=0;databaseKind="";databaseQuery=q;databaseCountry=selectedCountry;databaseCategory=selectedCategory;databaseCity=cityFilter;databaseState=stateFilter;databaseFavorites=true;databaseSpanish=false;databaseOther=false;pendingDisplayMatches.clear();displayedCount=0;pendingBatchSize=200;
   viewTask=viewLoader.submit(()->{try{int total=catalogDb().countFavorites(databaseScope,q,selectedCountry,selectedCategory,cityFilter,stateFilter);TreeMap<String,Integer> groups=catalogDb().favoriteCategoryCounts(databaseScope,q,selectedCountry,cityFilter,stateFilter);ArrayList<Channel> first=catalogDb().queryFavoritesPage(databaseScope,q,selectedCountry,selectedCategory,cityFilter,stateFilter,200,0);
    runOnUiThread(()->{if(closing||token!=viewGeneration||homeVisible||fullscreen||inPip())return;databaseTotal=total;databaseOffset=first.size();renderPage(first,total,groups,total,total,false,true);});
-  }catch(RuntimeException e){runOnUiThread(()->{if(!closing&&token==viewGeneration)Toast.makeText(this,"No se pudieron consultar los favoritos en SQLite.",Toast.LENGTH_LONG).show();});}});
+  }catch(RuntimeException e){runOnUiThread(()->{if(!closing&&token==viewGeneration)Toast.makeText(this,"No se pudieron consultar los favoritos. Se conserva la información local.",Toast.LENGTH_LONG).show();});}});
  }
  void renderDatabasePage(int token,String q,boolean live,boolean radio,String kind,String selectedCountry,String selectedCategory,String selectedCityFilter,String selectedStateFilter,boolean favoriteOnly,boolean other,String scope){
   databasePaging=true;databaseFavoritesSection=false;databaseScope=scope==null?"":scope;databasePageLoading=false;databaseOffset=0;databaseKind=live?"live":kind;databaseQuery=q;databaseCountry=live||radio?selectedCountry:"Todos";databaseCategory=selectedCategory;databaseState=radio?selectedStateFilter:"Todos";databaseCity=radio?selectedCityFilter:"Todos";databaseFavorites=favoriteOnly;databaseSpanish=live&&databaseScope.isEmpty()&&!allLanguages&&!other;databaseOther=live&&databaseScope.isEmpty()&&other;pendingDisplayMatches.clear();displayedCount=0;
@@ -1162,7 +1164,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
    TreeMap<String,Integer> groups=catalogDb().categoryCountsScoped(databaseKind,databaseScope,databaseQuery,databaseCountry,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther);
    ArrayList<Channel> first=catalogDb().queryScopedPage(databaseKind,databaseScope,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther,batch,0);
    runOnUiThread(()->{if(closing||token!=viewGeneration||homeVisible||fullscreen||inPip())return;databaseTotal=total;databaseOffset=first.size();renderPage(first,total,groups,total,0,live,false);});
-  }catch(RuntimeException e){runOnUiThread(()->{if(!closing&&token==viewGeneration)Toast.makeText(this,"No se pudo consultar SQLite. Se conserva la copia local anterior.",Toast.LENGTH_LONG).show();});}});
+  }catch(RuntimeException e){runOnUiThread(()->{if(!closing&&token==viewGeneration)Toast.makeText(this,"No se pudo consultar el catálogo. Se conserva la copia local anterior.",Toast.LENGTH_LONG).show();});}});
  }
  void appendNextPage(){
   if(rows==null||closing)return;
@@ -1315,6 +1317,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
    updateCatalogPreparation(94,"Catálogo VOD oficial",counts[0]+" películas y "+counts[1]+" series disponibles");
    runOnUiThread(()->{if(!closing&&!destroyed){refreshCategories();render();refreshHome();}});
   }catch(Exception error){
+   android.util.Log.w("MexicoTV.Catalog","Official VOD refresh failed: "+PrivateHttp.safeError(error));
    if(!promoted)catalogDb().discardCatalogImport("",new String[]{"movie","series"},new String[]{movieStage,seriesStage});
    runOnUiThread(()->{if(!closing&&!destroyed)Toast.makeText(this,"No se pudo actualizar el VOD; se conserva la copia anterior.",Toast.LENGTH_SHORT).show();});
   }finally{
