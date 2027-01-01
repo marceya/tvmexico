@@ -1064,7 +1064,8 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
  }
  boolean isMexicanStateName(String value){
   String v=normalizeSearchText(value);
-  for(String s:new String[]{"Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Coahuila","Colima","Durango","Guanajuato","Guerrero","Hidalgo","Jalisco","Estado de México","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas","Ciudad de México"})if(v.equals(normalizeSearchText(s)))return true;\n  if(Arrays.asList("mexico city","distrito federal","cdmx","yucatan","queretaro","s l p","veracruz de ignacio de la llave","michoacan de ocampo").contains(v))return true;
+  for(String s:new String[]{"Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Coahuila","Colima","Durango","Guanajuato","Guerrero","Hidalgo","Jalisco","Estado de México","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas","Ciudad de México"})if(v.equals(normalizeSearchText(s)))return true;
+  if(Arrays.asList("mexico city","distrito federal","cdmx","yucatan","queretaro","s l p","veracruz de ignacio de la llave","michoacan de ocampo").contains(v))return true;
   return false;
  }
  String canonicalMexicanState(String value){
