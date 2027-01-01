@@ -6,8 +6,7 @@
     <path android:fillColor="#D6AD55" android:pathData="M15,34Q15,30 20,30H88Q93,30 93,35V78Q93,83 88,83H20Q15,83 15,78Z"/>
     <path android:fillColor="#090B10" android:pathData="M20,35H88V78H20Z"/>
     <path android:strokeColor="#E8C979" android:strokeWidth="1.5" android:pathData="M20,35H88V78H20Z"/>
-    <path android:fillColor="#D6AD55" android:pathData="M30,46H40V52H36V70H30V52H26V46Z"/>
-    <path android:fillColor="#D6AD55" android:pathData="M43,46H49L54,57L59,46H65V70H59V57L54,68L49,57V70H43Z"/>
-    <path android:fillColor="#D6AD55" android:pathData="M68,46H82V52H74V55H81V60H74V64H82V70H68Z"/>
+    <path android:fillColor="#D6AD55" android:pathData="M29,46H53V52H44V70H38V52H29Z"/>
+    <path android:fillColor="#D6AD55" android:pathData="M56,46H63L69,62L75,46H82L72,70H66Z"/>
     <path android:fillColor="#D6AD55" android:pathData="M40,89H68V94H40Z"/>
 </vector>
