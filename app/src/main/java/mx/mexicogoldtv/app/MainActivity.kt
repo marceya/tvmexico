@@ -30,6 +30,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Observer
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.work.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,7 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun lifecycleScopeLaunch() {
-        androidx.lifecycle.lifecycleScope.launchWhenCreated {
+        lifecycleScope.launch {
             runCatching { AccountRepository(applicationContext).ensureBundledSuperLatino() }
             val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
             WorkManager.getInstance(applicationContext).enqueueUniqueWork("gold-initial-catalog", ExistingWorkPolicy.KEEP, request)
@@ -110,7 +112,7 @@ class MainActivity : ComponentActivity() {
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     NavigationMenu(sections, section, onSelect = { section = it }, onExit = onExit, modifier = Modifier.width(220.dp).fillMaxHeight())
-                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, Modifier.weight(1f).fillMaxHeight())
+                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -127,7 +129,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     HorizontalDivider(color = Panel)
-                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, Modifier.weight(1f).fillMaxWidth())
+                    MainPanel(section, ready, isLoading, progress, progressMessage, repository, onExit, { section = "Cuentas" }, Modifier.weight(1f).fillMaxWidth())
                 }
             }
         }
@@ -149,7 +151,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable private fun MainPanel(section: String, ready: Boolean, loading: Boolean, progress: Int, progressMessage: String, repository: CatalogRepository, onExit: () -> Unit, modifier: Modifier = Modifier) {
+@Composable private fun MainPanel(section: String, ready: Boolean, loading: Boolean, progress: Int, progressMessage: String, repository: CatalogRepository, onExit: () -> Unit, onAccounts: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(section.uppercase(), color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -157,7 +159,7 @@ class MainActivity : ComponentActivity() {
         }
         when (section) {
             "Cuentas" -> AccountsScreen()
-            "Ajustes" -> SettingsScreen(onExit)
+            "Ajustes" -> SettingsScreen(onExit, onAccounts)
             else -> {
                 if (loading || !ready) LoadingPanel(progress, progressMessage)
                 else CatalogScreen(section, repository)
@@ -292,13 +294,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable private fun SettingsScreen(onExit: () -> Unit) {
+@Composable private fun SettingsScreen(onExit: () -> Unit, onAccounts: () -> Unit) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Configuración", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        SettingsAction("Agregar o administrar cuentas", "Xtream, M3U y M3U Plus") {
-            // The accounts area is available from the main navigation.
-        }
+        SettingsAction("Agregar o administrar cuentas", "Xtream, M3U y M3U Plus", onAccounts)
         SettingsAction("Actualizar catálogo", "Buscar cambios en canales y estaciones") {
             val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
             WorkManager.getInstance(context).enqueue(request)
