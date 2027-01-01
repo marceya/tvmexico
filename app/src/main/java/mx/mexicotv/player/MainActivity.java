@@ -1526,7 +1526,7 @@ void launchCinePlatform(int platform){launchWebPlatform(platform,false);}
   task=databasePageTask;if(task!=null&&!task.isDone())task.cancel(true);
   task=viewTask;if(task!=null&&!task.isDone())task.cancel(true);
   java.net.HttpURLConnection connection=activeConnection;if(connection!=null)connection.disconnect();
-  connection=activeRadioConnection;if(connection!=null)connection.disconnect();
+  connection=activeRadioConnection;if(connection!=null)connection.disconnect();PrivateHttp.cancelActiveRequests();
   loading=false;forceCatalogRefresh=false;pendingCatalogRefresh=false;
   xtBusy=false;xtStage="";radioCatalogLoading=false;forceRadioCatalogRefresh=false;pendingRadioCatalogRefresh=false;
   databasePageLoading=false;viewGeneration++;
@@ -1550,7 +1550,7 @@ void launchCinePlatform(int platform){launchWebPlatform(platform,false);}
   task=databasePageTask;if(task!=null)task.cancel(true);
   task=viewTask;if(task!=null)task.cancel(true);
   java.net.HttpURLConnection connection=activeConnection;if(connection!=null)connection.disconnect();
-  connection=activeRadioConnection;if(connection!=null)connection.disconnect();
+  connection=activeRadioConnection;if(connection!=null)connection.disconnect();PrivateHttp.cancelActiveRequests();
   if(stopRadio){stopService(new android.content.Intent(this,RadioPlaybackService.class));getSharedPreferences("radio_playback",MODE_PRIVATE).edit().clear().apply();PRIVATE_ART_CACHE.evictAll();}
   closeMaussan();cancelRetry();catalogHandler.removeCallbacksAndMessages(null);searchHandler.removeCallbacksAndMessages(null);
   if(catalogPreparationDialog!=null){catalogPreparationDialog.dismiss();catalogPreparationDialog=null;}
