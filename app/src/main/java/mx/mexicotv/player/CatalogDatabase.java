@@ -209,7 +209,11 @@ final class CatalogDatabase extends SQLiteOpenHelper {
 
     /** Atomically swaps all non-empty staged kinds into their permanent source partitions. */
     synchronized boolean finishCatalogImports(String scope,String[] kinds,String[] stagingSources,String[] targetSources) {
-        if(scope==null||kinds==null||stagingSources==null||targetSources==null||kinds.length==0||kinds.length!=stagingSources.length||kinds.length!=targetSources.length)return false;
+        return finishCatalogImports(scope,kinds,stagingSources,targetSources,new boolean[]{false,false,false});
+    }
+
+    synchronized boolean finishCatalogImports(String scope,String[] kinds,String[] stagingSources,String[] targetSources,boolean[] replaceEmpty) {
+        if(scope==null||kinds==null||stagingSources==null||targetSources==null||replaceEmpty==null||kinds.length==0||kinds.length!=stagingSources.length||kinds.length!=targetSources.length||kinds.length!=replaceEmpty.length)return false;
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{
             int active=0;
@@ -218,7 +222,11 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 if(!validKind(kind)||stage==null||stage.isEmpty()||target==null||target.isEmpty())throw new IllegalArgumentException("Importación inválida");
                 int count=0;
                 try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,stage})){if(c.moveToFirst())count=c.getInt(0);}
-                if(count==0){db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,stage});continue;}
+                if(count==0){
+                    db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,stage});
+                    if(replaceEmpty[i]){db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,target});active++;}
+                    continue;
+                }
                 db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,target});
                 db.execSQL("INSERT INTO catalog_items(kind,scope,source,name,url,category,country,language,description,subtitle,state,city,poster,search_text) SELECT kind,scope,?,name,url,category,country,language,description,subtitle,state,city,poster,search_text FROM catalog_items WHERE kind=? AND scope=? AND source=?",new Object[]{target,kind,scope,stage});
                 int copied=0;
