@@ -21,6 +21,10 @@ class CatalogSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         val repository = CatalogRepository(applicationContext)
         val successful = mutableSetOf<String>()
+        suspend fun report(percent: Int, message: String) {
+            setProgress(androidx.work.workDataOf("progress" to percent, "message" to message))
+        }
+        report(2, "Preparando el catálogo")
 
         repository.upsertSpecial(CatalogItemEntity(
             "radio-cuautla-web", "special", stableId("https://stream9.mexiserver.com/8332/stream"),
@@ -33,7 +37,9 @@ class CatalogSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
             "MX", "Español", "Ciencia y Educación", isSpecial = true
         ))
 
-        for (source in SourceRegistry.sources.filter { it.enabled && it.kind in setOf("tv", "radio") }) {
+        val sources = SourceRegistry.sources.filter { it.enabled && it.kind in setOf("tv", "radio") }
+        for ((index, source) in sources.withIndex()) {
+            report(5 + (index * 45 / sources.size.coerceAtLeast(1)), when (source.kind) { "radio" -> "Organizando estaciones de radio"; else -> "Cargando canales de televisión" })
             try {
                 val connection = (URL(source.url).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
@@ -53,7 +59,23 @@ class CatalogSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
         }
 
-        for (account in AccountRepository(applicationContext).accounts().filter { it.type == "xtream_m3u_plus" }) {
+        val accounts = AccountRepository(applicationContext).accounts()
+        for ((accountIndex, account) in accounts.withIndex()) {
+            report(55 + (accountIndex * 35 / accounts.size.coerceAtLeast(1)), "Cargando la cuenta ${account.name}")
+            if (account.type == "m3u") {
+                try {
+                    val connection = (URL(account.serverUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 20000; readTimeout = 90000
+                        setRequestProperty("User-Agent", "MexicoGoldTV/1.0")
+                    }
+                    try {
+                        val result = repository.importM3u(account.accountId, "tv", connection.inputStream)
+                        if (result.success) successful.add(account.accountId)
+                    } finally { connection.disconnect() }
+                } catch (_: Exception) { }
+                continue
+            }
+            if (account.type !in setOf("xtream", "xtream_m3u_plus")) continue
             try {
                 val password = CredentialVault.decrypt(account.passwordEncrypted)
                 var accountImported = false
@@ -102,6 +124,7 @@ class CatalogSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
         }
 
+        report(100, "Catálogo listo")
         return if (successful.isNotEmpty() || repository.isReady()) Result.success() else Result.retry()
     }
 
