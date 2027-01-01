@@ -425,7 +425,7 @@ class MainActivity : FragmentActivity() {
                 loadUrl(url)
             }
         },
-        modifier = Modifier.fillMaxWidth().weight(1f)
+        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
     )
 }
 
