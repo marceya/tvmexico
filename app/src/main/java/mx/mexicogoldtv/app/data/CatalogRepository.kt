@@ -1,0 +1,144 @@
+package mx.mexicogoldtv.app.data
+
+import android.content.Context
+import android.util.JsonReader
+import com.google.gson.JsonParser
+import java.io.BufferedReader
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.util.UUID
+
+class CatalogRepository(context: Context) {
+    private val dao = GoldDatabase.get(context).catalogDao()
+    data class ImportResult(val count: Int, val errors: Int, val success: Boolean)
+
+    suspend fun importM3u(sourceId: String, kind: String, stream: InputStream): ImportResult {
+        val generation = UUID.randomUUID().toString()
+        val runId = UUID.randomUUID().toString()
+        val started = System.currentTimeMillis()
+        dao.insertRun(ImportRunEntity(runId, sourceId, generation, started))
+        var count = 0
+        var errors = 0
+        var title = ""
+        var logo = ""
+        var group = ""
+        var country = ""
+        var language = ""
+        val batch = ArrayList<CatalogItemEntity>(500)
+        try {
+            BufferedReader(InputStreamReader(stream, Charsets.UTF_8), 64 * 1024).use { reader ->
+                reader.forEachLine { line ->
+                    when {
+                        line.startsWith("#EXTINF", true) -> {
+                            title = line.substringAfterLast(',').trim()
+                            logo = Regex("tvg-logo=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
+                            group = Regex("group-title=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
+                            country = Regex("tvg-country=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
+                            language = Regex("tvg-language=\"([^\"]*)\"").find(line)?.groupValues?.get(1).orEmpty()
+                        }
+                        line.isNotBlank() && !line.startsWith("#") -> {
+                            try {
+                                val url = line.trim()
+                                batch.add(CatalogItemEntity(
+                                    sourceId, generation, stableId(url), title.ifBlank { url }, url, kind,
+                                    country, language, CatalogTaxonomy.normalize(group, kind, country),
+                                    logo = logo
+                                ))
+                                count++
+                                if (batch.size >= 500) {
+                                    dao.insertItems(batch.toList())
+                                    batch.clear()
+                                }
+                            } catch (_: Exception) { errors++ }
+                            title = ""; logo = ""; group = ""; country = ""; language = ""
+                        }
+                    }
+                }
+            }
+            if (batch.isNotEmpty()) dao.insertItems(batch)
+            if (count == 0) {
+                dao.deleteGeneration(sourceId, generation)
+                dao.finishRun(runId, System.currentTimeMillis(), count, errors, "FAILED", "La fuente no devolvió registros.")
+                return ImportResult(count, errors, false)
+            }
+            dao.activateGeneration(sourceId, generation, count)
+            dao.finishRun(runId, System.currentTimeMillis(), count, errors, "SUCCESS", "Catálogo activado.")
+            return ImportResult(count, errors, true)
+        } catch (e: Exception) {
+            dao.deleteGeneration(sourceId, generation)
+            dao.finishRun(runId, System.currentTimeMillis(), count, errors + 1, "FAILED", e.message ?: "Error de importación")
+            return ImportResult(count, errors + 1, false)
+        }
+    }
+
+    suspend fun importRadioBrowserMexico(stream: InputStream): ImportResult {
+        val sourceId = "radio-browser-mx"
+        val generation = UUID.randomUUID().toString()
+        val runId = UUID.randomUUID().toString()
+        dao.insertRun(ImportRunEntity(runId, sourceId, generation, System.currentTimeMillis()))
+        var count = 0
+        var errors = 0
+        val batch = ArrayList<CatalogItemEntity>(500)
+        try {
+            val reader = JsonReader(InputStreamReader(stream, Charsets.UTF_8))
+            reader.isLenient = true
+            reader.beginArray()
+            while (reader.hasNext()) {
+                try {
+                    val node = JsonParser.parseReader(reader).asJsonObject
+                    val url = node.get("url_resolved")?.asString?.takeIf { it.isNotBlank() }
+                        ?: node.get("url")?.asString.orEmpty()
+                    if (url.isNotBlank()) {
+                        val tags = node.get("tags")?.asString.orEmpty()
+                        val item = CatalogItemEntity(
+                            sourceId, generation, stableId(url),
+                            node.get("name")?.asString.orEmpty().ifBlank { "Estación sin nombre" },
+                            url, "radio",
+                            node.get("countrycode")?.asString.orEmpty(),
+                            node.get("language")?.asString.orEmpty(),
+                            CatalogTaxonomy.normalize(tags, "radio"),
+                            node.get("state")?.asString.orEmpty(),
+                            node.get("city")?.asString.orEmpty(),
+                            node.get("favicon")?.asString.orEmpty()
+                        )
+                        batch.add(item)
+                        count++
+                        if (batch.size >= 500) {
+                            dao.insertItems(batch.toList())
+                            batch.clear()
+                        }
+                    }
+                } catch (_: Exception) { errors++ }
+            }
+            reader.endArray()
+            reader.close()
+            if (batch.isNotEmpty()) dao.insertItems(batch)
+            if (count == 0) {
+                dao.deleteGeneration(sourceId, generation)
+                dao.finishRun(runId, System.currentTimeMillis(), 0, errors, "FAILED", "Radio-Browser no devolvió estaciones.")
+                return ImportResult(0, errors, false)
+            }
+            dao.activateGeneration(sourceId, generation, count)
+            dao.finishRun(runId, System.currentTimeMillis(), count, errors, "SUCCESS", "Estaciones activadas.")
+            return ImportResult(count, errors, true)
+        } catch (e: Exception) {
+            dao.deleteGeneration(sourceId, generation)
+            dao.finishRun(runId, System.currentTimeMillis(), count, errors + 1, "FAILED", e.message ?: "Error de importación")
+            return ImportResult(count, errors + 1, false)
+        }
+    }
+
+    suspend fun upsertSpecial(item: CatalogItemEntity) {
+        val generation = "special"
+        val normalized = item.copy(generationId = generation)
+        dao.insertItems(listOf(normalized))
+        dao.activateGeneration(item.sourceId, generation, 1)
+    }
+
+    suspend fun isReady(): Boolean = dao.coreSourcesReady() >= 2
+    suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", limit: Int = 100, offset: Int = 0) =
+        dao.page(kind, country, language, category, region, city, search, limit.coerceIn(1, 500), offset.coerceAtLeast(0))
+
+    private fun stableId(value: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(value.trim().toByteArray()).joinToString("") { "%02x".format(it) }
+}
