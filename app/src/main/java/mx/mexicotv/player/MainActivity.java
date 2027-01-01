@@ -219,7 +219,7 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   dialog.setOnDismissListener(d->{if(searchUpdateTask!=null)searchHandler.removeCallbacks(searchUpdateTask);if(!accepted[0]){search.setText(originalQuery);refreshCategories();render();}});dialog.show();
  }
  boolean hasVod(String kind){String scope=xtActive==null?"":xtActive.id;return catalogDb().countScopedQuery(kind,scope,"","Todos","Todos","Todos","Todos",false,false,false)>0;}
- void chooseCountry(){if(section.equals("Radio")){ArrayList<String> codes=radioCountryOptions();ArrayList<String> labels=new ArrayList<>();labels.add("Todos los países");for(String code:codes)labels.add(countryLabel(code));String[] options=labels.toArray(new String[0]);int checked=country.equals("Todos")?0:Math.max(0,codes.indexOf(country)+1);sortedChoice(new AlertDialog.Builder(this).setTitle("País de las estaciones"),options,checked,(d,i)->{country=i==0?"Todos":codes.get(i-1);selectedCity="Todos";selectedState="Todos";limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();return;}sortedChoice(new AlertDialog.Builder(this).setTitle("País"),countryLabels,Math.max(0,Arrays.asList(countryCodes).indexOf(country)),(d,i)->{country=countryCodes[i];limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();}
+ void chooseCountry(){if(section.equals("Radio")){ArrayList<String> codes=radioCountryOptions();ArrayList<String> labels=new ArrayList<>();labels.add("Todos los países");for(String code:codes)labels.add(countryLabel(code));String[] options=labels.toArray(new String[0]);int checked=country.equals("Todos")?0:Math.max(0,codes.indexOf(country)+1);sortedChoice(new AlertDialog.Builder(this).setTitle("País de las estaciones"),options,checked,(d,i)->{country=i==0?"Todos":codes.get(i-1);selectedCity="Todos";selectedState="Todos";limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();return;}ArrayList<String> codes=new ArrayList<>();codes.add("Todos");codes.addAll(catalogDb().distinctValues("live","", "country","Todos","Todos","Todos","Todos"));codes.remove("Todos");codes.sort((a,b)->compareSpanish(countryLabel(a),countryLabel(b)));ArrayList<String> labels=new ArrayList<>();labels.add("Todos los países");for(String code:codes)labels.add(countryLabel(code));int checked=country.equals("Todos")?0:Math.max(0,codes.indexOf(country)+1);sortedChoice(new AlertDialog.Builder(this).setTitle("País"),labels.toArray(new String[0]),checked,(d,i)->{country=i==0?"Todos":codes.get(i-1);limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();}
  ArrayList<String> radioCountryOptions(){TreeSet<String> codes=new TreeSet<>((a,b)->compareSpanish(countryLabel(a),countryLabel(b)));codes.addAll(catalogDb().distinctValues("radio","", "country","Todos",category,selectedState,selectedCity));return new ArrayList<>(codes);}
  ArrayList<String> radioCityOptions(){TreeSet<String> cities=new TreeSet<>((a,b)->compareSpanish(a,b));cities.addAll(catalogDb().distinctValues("radio","", "city",country,category,selectedState,"Todos"));return new ArrayList<>(cities);}
  ArrayList<String> radioStateOptions(){TreeSet<String> states=new TreeSet<>((a,b)->compareSpanish(a,b));if(!country.equals("Todos")&&!country.equalsIgnoreCase("mx"))return new ArrayList<>(states);states.addAll(catalogDb().distinctValues("radio","", "state","mx",category,"Todos",selectedCity));return new ArrayList<>(states);}
@@ -601,7 +601,7 @@ String groupName(String raw){
  String attribute(String line,String key){java.util.regex.Matcher m=java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(key)+"=\"([^\"]*)\"").matcher(line);return m.find()?m.group(1):"";}
  static class Entry {String id,name,url,group;Entry(String i,String n,String u,String g){id=i;name=n;url=u;group=g;}}
  ArrayList<Entry> readPlaylist(String source)throws Exception{return readPlaylist(source,70000);}
- String originCode(String id){int dot=id.lastIndexOf('.');if(dot>=0&&id.length()==dot+3){String co=id.substring(dot+1).toLowerCase(Locale.ROOT);if(Arrays.asList(countryCodes).contains(co))return co;}return "Otros";}
+ String originCode(String id){if(id==null)return "Otros";int dot=id.lastIndexOf('.');if(dot>=0&&id.length()==dot+3){String co=id.substring(dot+1).toLowerCase(Locale.ROOT);if(co.matches("[a-z]{2}"))return co;}return "Otros";}
  HashMap<String,String> categoryMetadata(){
   long now=System.currentTimeMillis();HashMap<String,String> result=new HashMap<>();
   try{long cachedAt=getPreferences(0).getLong("iptv_channel_meta_updated",0L);String cached=getPreferences(0).getString("iptv_channel_meta_cache","");if(cachedAt>0&&now-cachedAt<24L*60L*60L*1000L&&!cached.isEmpty()){org.json.JSONObject data=new org.json.JSONObject(cached);Iterator<String> keys=data.keys();while(keys.hasNext()){String key=keys.next();result.put(key,data.optString(key,""));}if(!result.isEmpty())return result;}}catch(Exception ignored){}
@@ -687,34 +687,29 @@ String groupName(String raw){
   }catch(Exception ignored){return false;}
  }
  boolean loadInternational(){
-  HashMap<String,String> meta=categoryMetadata();long now=System.currentTimeMillis();boolean complete=true;
+  HashMap<String,String> meta=categoryMetadata();boolean complete=true;
+  // Mantener la lista en español como fuente complementaria.
   try{
    int spanishSaved=streamPublicM3uToSqlite("https://iptv-org.github.io/iptv/languages/spa.m3u","IPTV-org · Canales en español · Catálogo gratuito",70000,12000,30000,(e,index)->{
     if("!".equals(meta.get(e.id)))return null;String co=originCode(e.id);
     return new Channel(e.name,e.url,channelGroup(e,meta),co,"live","es","IPTV-org · Canales en español · Catálogo gratuito","");
    });
    if(spanishSaved<=0)complete=false;
-   updateCatalogPreparation(91,"Canales en español",Math.max(0,spanishSaved)+" señales disponibles");
-  }catch(Exception error){complete=false;}
-  ArrayList<String> completed=new ArrayList<>();int processed=0;
-  String spanishCountryCodes=" mx ar bo cl co cr cu do ec sv es gt hn ni pa py pe pr uy ve gq ";
-  ArrayList<String> prioritized=new ArrayList<>(Arrays.asList(countryCodes));prioritized.remove("mx");prioritized.add(0,"mx");
-  for(String co:prioritized){
-   if(closing||Thread.currentThread().isInterrupted())return false;if(!foreground){complete=false;break;}if(co.length()!=2||co.equals("mx"))continue;
-   String key="iptv_country_updated_"+co;long last=getPreferences(0).getLong(key,0L);
-   if(!forceCatalogRefresh&&last>0&&now-last<24L*60L*60L*1000L)continue;
-   final String country=co,target="IPTV-org · "+co.toUpperCase(Locale.ROOT)+" · Catálogo gratuito";
-   try{
-    int saved=streamPublicM3uToSqlite("https://iptv-org.github.io/iptv/countries/"+co+".m3u",target,12000,4000,6000,(e,index)->{
-     if("!".equals(meta.get(e.id)))return null;
-     String language=spanishCountryCodes.contains(" "+country+" ")?"es":"other";
-     return new Channel(e.name,e.url,channelGroup(e,meta),country,"live",language,target,"");
-    });
-    if(saved>0)completed.add(key);
-   }catch(Exception ignored){complete=false;}
-   processed++;if(processed%4==0)updateCatalogPreparation(91+Math.min(7,processed*7/Math.max(1,prioritized.size()-1)),"Catálogo internacional",processed+" países revisados · contenido organizado");
-  }
-  if(!completed.isEmpty()){android.content.SharedPreferences.Editor stamp=getPreferences(0).edit();for(String key:completed)stamp.putLong(key,System.currentTimeMillis());stamp.apply();}
+   updateCatalogPreparation(72,"Canales en español",Math.max(0,spanishSaved)+" señales disponibles");
+  }catch(Exception error){complete=false;android.util.Log.w("MexicoTV.Catalog","Spanish IPTV source failed",error);}
+  // Índice oficial agrupado por país: cubre todos los códigos publicados por IPTV-org,
+  // no solamente la lista histórica y limitada de países que tenía la aplicación.
+  try{
+   int countrySaved=streamPublicM3uToSqlite("https://iptv-org.github.io/iptv/index.country.m3u","IPTV-org · Canales por país · Catálogo gratuito",70000,12000,30000,(e,index)->{
+    if("!".equals(meta.get(e.id)))return null;String co=originCode(e.id);
+    if(co.equals("Otros"))return null;
+    String language=(" mx ar bo cl co cr cu do ec sv es gt hn ni pa py pe pr uy ve gq ").contains(" "+co+" ")?"es":"other";
+    return new Channel(e.name,e.url,channelGroup(e,meta),co,"live",language,"IPTV-org · Canales por país · Catálogo gratuito","");
+   });
+   if(countrySaved<=0)complete=false;
+   else getPreferences(0).edit().putLong("iptv_country_index_updated",System.currentTimeMillis()).putInt("iptv_country_index_schema",2).apply();
+   updateCatalogPreparation(75,"Canales internacionales",Math.max(0,countrySaved)+" señales organizadas por país");
+  }catch(Exception error){complete=false;android.util.Log.w("MexicoTV.Catalog","Country index failed",error);}
   return complete;
  }
  final ArrayList<Channel> officialChannels=new ArrayList<>();
@@ -1362,7 +1357,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
  void styleChannel(View tile,String url,boolean focus){boolean active=selected!=null&&selected.url.equals(url);android.graphics.drawable.GradientDrawable d=panel(active||focus?accent():surface(),active||focus?surface():bg(),12);d.setStroke(dp(focus?3:1),focus?0xfff0dcff:active?accent():0x445e6580);tile.setBackground(d);TextView title=tile.findViewWithTag("title"),art=tile.findViewWithTag("art");if(title!=null)title.setTextColor(active?0xff58dba2:0xffe1e9f5);if(art!=null){art.setText(active||"Película o serie".contentEquals(art.getContentDescription())?"▶":"▣");art.setTextColor(active?0xff58dba2:0xffe1e9f5);}}
  void showChannelTitle(){if(playingTitleOverlay==null||selected==null||homeVisible||inPip()||maussanWeb!=null)return;if(titleHideTask!=null)catalogHandler.removeCallbacks(titleHideTask);playingTitleOverlay.setText(selected.name);playingTitleOverlay.setVisibility(View.VISIBLE);titleHideTask=()->{if(playingTitleOverlay!=null)playingTitleOverlay.setVisibility(View.GONE);};catalogHandler.postDelayed(titleHideTask,3000);}
  void refreshSelected(){for(Map.Entry<String,View> e:tiles.entrySet())styleChannel(e.getValue(),e.getKey(),e.getValue().hasFocus());if(radioStopButton!=null)radioStopButton.setVisibility(selected!=null&&selected.kind.equals("radio")&&getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false)&&!homeVisible&&!inPip()?View.VISIBLE:View.GONE);if(playingTitleOverlay!=null){playingTitleOverlay.setText(selected==null?"":selected.name);if(selected==null||homeVisible||inPip()){if(titleHideTask!=null)catalogHandler.removeCallbacks(titleHideTask);playingTitleOverlay.setVisibility(View.GONE);}}if(barFavorite!=null){barFavorite.setText(isFavorite(selected)?"★":"☆");barFavorite.setEnabled(selected!=null);}if(previewTitle!=null){previewTitle.setText(selected==null?"Selecciona un canal":selected.name);previewInfo.setText(selected==null?"Elige una señal de tu catálogo.":selected.category+" · "+(Xtream.isRef(selected.url)?"Lista privada":countryLabel(selected.country))+(selected.description.isEmpty()?"":"\n"+selected.description));previewFavorite.setText(selected==null?"☆ Favorito":favoriteLabel(selected));previewFavorite.setEnabled(selected!=null);}}
- String countryLabel(String code){for(int i=0;i<countryCodes.length;i++)if(countryCodes[i].equals(code))return countryLabels[i];return code.toUpperCase(Locale.ROOT);}
+ String countryLabel(String code){for(int i=0;i<countryCodes.length;i++)if(countryCodes[i].equalsIgnoreCase(code))return countryLabels[i];try{String name=new Locale("",code.toUpperCase(Locale.ROOT)).getDisplayCountry(new Locale("es","MX"));if(name!=null&&!name.trim().isEmpty())return name;}catch(Exception ignored){}return code.toUpperCase(Locale.ROOT);}
  boolean directAudio(String url){try{android.net.Uri u=android.net.Uri.parse(url);String p=u.getPath()==null?"":u.getPath().toLowerCase(Locale.ROOT);return ("http".equals(u.getScheme())||"https".equals(u.getScheme()))&&u.getHost()!=null&&u.getUserInfo()==null&&(p.endsWith(".mp3")||p.endsWith(".aac")||p.endsWith(".aacp")||p.endsWith(".m4a")||p.endsWith(".ogg")||p.endsWith(".opus")||p.endsWith(".flac")||p.endsWith(".wav")||p.endsWith(".aif")||p.endsWith(".aiff")||p.endsWith(".m3u8")||p.endsWith(".m3u")||p.endsWith(".pls")||p.endsWith(".mpd"));}catch(Exception e){return false;}}
  boolean famelackAudioUrl(String url){try{android.net.Uri u=android.net.Uri.parse(url);String scheme=u.getScheme(),host=u.getHost(),path=u.getPath()==null?"":u.getPath().toLowerCase(Locale.ROOT);return ("https".equals(scheme)||"http".equals(scheme))&&host!=null&&u.getUserInfo()==null&&!host.toLowerCase(Locale.ROOT).contains("youtube")&&!path.matches(".*\\.(jpg|jpeg|png|gif|svg|html|htm|pdf|txt|xml|json)$");}catch(Exception e){return false;}}
  boolean isPlayableAudio(Channel c){return c!=null&&(directAudio(c.url)||(c.description.startsWith("Famelack ·")||c.description.startsWith("México TV · Catálogo gratuito de radio"))&&famelackAudioUrl(c.url));}
