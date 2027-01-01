@@ -305,6 +305,11 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         java.util.HashMap<String,String> out=new java.util.HashMap<>();if(scope==null||scope.isEmpty())return out;
         try(Cursor c=getReadableDatabase().rawQuery("SELECT ref_url,media_url FROM private_media WHERE scope=?",new String[]{scope})){while(c.moveToNext())out.put(c.getString(0),c.getString(1));}catch(RuntimeException ignored){out.clear();}return out;
     }
+    synchronized void updateScopedPoster(String kind,String scope,String url,String poster) {
+        if(!validKind(kind)||scope==null||url==null||url.isEmpty()||poster==null||poster.isEmpty())return;
+        try{ContentValues values=new ContentValues();values.put("poster",poster);getWritableDatabase().update("catalog_items",values,"kind=? AND scope=? AND url=?",new String[]{kind,scope,url});}catch(RuntimeException ignored){}
+    }
+
     synchronized int countAllCatalogItems() {
         try (Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM catalog_items",null)) {
             return c.moveToFirst()?c.getInt(0):0;
