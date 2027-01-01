@@ -39,7 +39,7 @@ class CatalogRepository(context: Context) {
                         line.isNotBlank() && !line.startsWith("#") -> {
                             try {
                                 val url = line.trim()
-                                val entryType = if (sourceId.startsWith("super-latino-")) classifyXtreamEntry(group) else kind
+                                val entryType = if (sourceId.startsWith("super-latino-") || sourceId.startsWith("account-")) classifyXtreamEntry(group) else kind
                                 batch.add(CatalogItemEntity(
                                     sourceId, generation, stableId(url), title.ifBlank { url }, url, entryType,
                                     country, language, CatalogTaxonomy.normalize(group, entryType, country),
