@@ -16,7 +16,7 @@ import java.util.Locale;
  */
 @androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
-    private static final String DB_NAME = "mexicotv_catalog.db";
+    private static final String DB_NAME = "mexicogold_catalog.db";
     private static final int DB_VERSION = 6;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
