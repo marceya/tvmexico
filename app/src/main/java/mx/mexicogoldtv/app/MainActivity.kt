@@ -79,8 +79,11 @@ class MainActivity : FragmentActivity() {
     private fun lifecycleScopeLaunch() {
         lifecycleScope.launch {
             runCatching { AccountRepository(applicationContext).ensureBundledSuperLatino() }
-            val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
-            WorkManager.getInstance(applicationContext).enqueueUniqueWork("gold-initial-catalog", ExistingWorkPolicy.KEEP, request)
+            val repository = CatalogRepository(applicationContext)
+            if (!repository.isReady()) {
+                val request = OneTimeWorkRequestBuilder<CatalogSyncWorker>().build()
+                WorkManager.getInstance(applicationContext).enqueueUniqueWork("gold-initial-catalog", ExistingWorkPolicy.KEEP, request)
+            }
             val periodic = PeriodicWorkRequestBuilder<CatalogSyncWorker>(12, TimeUnit.HOURS).build()
             WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork("gold-smart-refresh", ExistingPeriodicWorkPolicy.KEEP, periodic)
         }
@@ -274,15 +277,20 @@ class MainActivity : FragmentActivity() {
     var entries by remember(section) { mutableStateOf<List<CatalogItemEntity>>(emptyList()) }
     var search by remember(section) { mutableStateOf("") }
     var loading by remember(section) { mutableStateOf(true) }
-    LaunchedEffect(section, search) {
+    var catalogSource by remember(section) { mutableStateOf("free") }
+    var selectedCategory by remember(section) { mutableStateOf("Todas") }
+    LaunchedEffect(section, search, catalogSource) {
         loading = true
-        entries = runCatching { repository.page(kind, search = search, sourceFilter = "", limit = 250) }.getOrDefault(emptyList())
-        if (section == "TV") {
-            val special = repository.page("tv-external", sourceFilter = "", limit = 20)
-            entries = (entries + special).distinctBy { it.id }
+        selectedCategory = "Todas"
+        entries = runCatching { repository.page(kind, search = search, sourceFilter = catalogSource, limit = 500) }.getOrDefault(emptyList())
+        if (section == "TV" && catalogSource == "free") {
+            val special = repository.page("tv-external", sourceFilter = "free", limit = 20)
+            entries = (entries + special).distinctBy { it.sourceId + it.id }
         }
         loading = false
     }
+    val categories = listOf("Todas") + entries.map { it.category.ifBlank { "Otros" } }.distinct().sorted()
+    val visibleEntries = if (selectedCategory == "Todas") entries else entries.filter { it.category == selectedCategory }
     var selectedItem by remember(section) { mutableStateOf<CatalogItemEntity?>(null) }
     Column(Modifier.fillMaxSize()) {
         if (section == "Inicio") {
@@ -317,11 +325,34 @@ class MainActivity : FragmentActivity() {
                 cursorColor = Gold
             )
         )
+        Spacer(Modifier.height(8.dp))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf("Gratis" to "free", "Súper Latino" to "super-latino-", "Otras cuentas" to "account-").forEachIndexed { index, pair ->
+                SegmentedButton(
+                    selected = catalogSource == pair.second,
+                    onClick = { catalogSource = pair.second },
+                    shape = SegmentedButtonDefaults.itemShape(index, 3)
+                ) { Text(pair.first, fontSize = 10.sp, maxLines = 1) }
+            }
+        }
+        if (categories.size > 1) {
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                categories.forEach { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { selectedCategory = category },
+                        label = { Text(category, fontSize = 11.sp) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Gold.copy(alpha = .2f), selectedLabelColor = Gold)
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(10.dp))
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
         else if (entries.isEmpty()) Text("Todavía no hay elementos disponibles en esta sección. Revisa tu conexión y vuelve a actualizar.", color = Muted, modifier = Modifier.padding(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(entries, key = { it.sourceId + it.id }) { item ->
+            items(visibleEntries, key = { it.sourceId + it.id }) { item ->
                 Surface(onClick = { selectedItem = item }, color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = Gold.copy(alpha = .12f), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(48.dp)) {
@@ -385,13 +416,16 @@ class MainActivity : FragmentActivity() {
             WebView(viewContext).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                settings.useWideViewPort = true
+                settings.loadWithOverviewMode = true
                 settings.mediaPlaybackRequiresUserGesture = false
                 webChromeClient = WebChromeClient()
                 webViewClient = WebViewClient()
+                setBackgroundColor(android.graphics.Color.BLACK)
                 loadUrl(url)
             }
         },
-        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+        modifier = Modifier.fillMaxWidth().weight(1f)
     )
 }
 
