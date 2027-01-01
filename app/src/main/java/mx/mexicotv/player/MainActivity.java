@@ -657,7 +657,7 @@ void loadBbCanales(){try{long last=getPreferences(0).getLong("cuautlaweb_catalog
 void loadUserMexicoCatalog(){
  try{
   ArrayList<Channel> next=new ArrayList<>();HashSet<String> seen=new HashSet<>();
-  for(String assetName:new String[]{"mexico-user-channels.m3u","paste-public.m3u"}){
+  for(String assetName:new String[]{"mexico-user-channels.m3u","paste-public.m3u","paste-complete.m3u"}){
    try(BufferedReader in=new BufferedReader(new InputStreamReader(getAssets().open(assetName),"UTF-8"))){
     String line,name="",group="General",country="Otros",language="other",logo="";
     while((line=in.readLine())!=null){
@@ -675,7 +675,8 @@ void loadUserMexicoCatalog(){
       if(logo.length()>2048||!M3uReader.network(logo))logo="";
      }else if((line.startsWith("https://")||line.startsWith("http://"))&&!name.isEmpty()){
       boolean credentialPath=line.matches("(?i)^https?://[^/]+/(live|movie|series)/[^/]+/[^/]+/[^/?#]+(?:\\?.*)?$")||line.matches("(?i)^https?://[^/]+/[^?#]*[?&](username|password|token|user|pass)=[^&]+.*$")||line.matches("(?i)^https?://[^/]*@.*$");
-      if(!credentialPath&&directMedia(line)&&seen.add(canonicalChannelUrl(line))){
+      boolean allowCredentialed=assetName.equals("paste-complete.m3u");
+      if((allowCredentialed||!credentialPath)&&directMedia(line)&&seen.add(canonicalChannelUrl(line))){
        next.add(new Channel(name,line,group,country,"live",language,"paste.txt · Fuente integrada","","","",logo));
       }
       name="";group="General";country="Otros";language="other";logo="";
