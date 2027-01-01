@@ -25,6 +25,11 @@ jobs:
           grep -q "versionCode 1" app/build.gradle
           grep -q 'android:label="México Gold TV"' app/src/main/AndroidManifest.xml
           grep -q 'mexicogold_catalog.db' app/src/main/java/mx/mexicotv/player/CatalogDatabase.java
+      - name: Probar clasificador de catálogos
+        run: |
+          mkdir -p build/gold-tests
+          javac -encoding UTF-8 -d build/gold-tests app/src/main/java/mx/mexicotv/player/CatalogTaxonomy.java tests/CatalogTaxonomyTest.java
+          java -cp build/gold-tests mx.mexicotv.player.CatalogTaxonomyTest
       - name: Compilar APK
         run: gradle --no-daemon clean assembleRelease
       - uses: actions/upload-artifact@v4
