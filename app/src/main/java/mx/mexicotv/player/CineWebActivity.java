@@ -154,6 +154,6 @@ try{
  @Override protected void onPause(){super.onPause();}
  @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();web.post(()->{if(pointerEnabled)web.requestFocus();updatePointer();});}}
  @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);out.putInt("platform",platform);super.onSaveInstanceState(out);}
- @Override protected void onStop(){super.onStop();}
+ @Override protected void onStop(){super.onStop();if(!closing){closeWeb();stopService(new android.content.Intent(this,RadioPlaybackService.class));getSharedPreferences("radio_playback",MODE_PRIVATE).edit().clear().apply();finish();}}
  @Override protected void onDestroy(){closing=true;closeWeb();super.onDestroy();}
 }
