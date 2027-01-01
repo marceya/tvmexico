@@ -109,7 +109,7 @@ final class Xtream {
   rows(p,action,new HashSet<>(Arrays.asList(field,"name","title","category_id","container_extension","stream_icon","cover","cover_big")),o->{if(out.size()-start>=MAX_ITEMS){result.truncated=true;return;}String id=value(o,field,"").replaceFirst("\\.0+$",""),name=value(o,"name",value(o,"title","")).trim();if(!numericId(id)||name.isEmpty())return;if(!seen.add(id))return;
    String category=groups.get(value(o,"category_id",""));if(category==null||category.trim().isEmpty())category="General";
    String ext=kind.equals("live")?liveFormat:kind.equals("series")?"list":extension(value(o,"container_extension",""),"mp4");String route=kind.equals("series")?"show":kind;
-   String poster=value(o,"cover_big",value(o,"cover",value(o,"stream_icon","")));if(poster.length()>2048||!Playlist.network(poster))poster="";out.add(new MainActivity.Channel(name,ref(p,route,id,ext),category,"Otros",kind,"other","Xtream · "+p.name,"","",poster));int count=out.size()-start;long now=android.os.SystemClock.elapsedRealtime();if(progress!=null&&kind.equals("live")&&(count==1000||count-published[0]>=2000&&now-last[0]>=1200)){Result partial=copy(result);partial.liveOk=true;partial.incomplete=true;published[0]=count;last[0]=now;progress.update(partial,"Canales disponibles: "+count+" · Preparando más contenido…");}});
+   String poster=value(o,"cover_big",value(o,"cover",value(o,"stream_icon","")));if(poster.length()>2048||!Playlist.network(poster))poster="";out.add(new MainActivity.Channel(name,ref(p,route,id,ext),category,"Otros",kind,"other","Xtream · "+p.name,"","",poster));int count=out.size()-start;long now=android.os.SystemClock.elapsedRealtime();if(progress!=null&&kind.equals("live")&&(count==1000||count-published[0]>=2000&&now-last[0]>=1200)){published[0]=count;last[0]=now;progress.update(new Result(),"Canales disponibles: "+count+" · Preparando más contenido…");}});
  }
  static boolean numericId(String id){if(id.isEmpty())return false;for(int i=0;i<id.length();i++)if(id.charAt(i)<'0'||id.charAt(i)>'9')return false;return true;}
  static String issue(String stage,Exception e){return stage+": "+PrivateHttp.safeError(e);}
@@ -119,12 +119,12 @@ final class Xtream {
   Result r=new Result();r.allowHls=allowHls;r.allowTs=allowTs;String tvError="";
   try{collect(p,"live","get_live_streams","stream_id","live",r.live,format,r,progress);r.liveOk=true;}catch(Exception e){r.failed++;tvError=issue("TV",e);r.diagnostic=tvError;if(!r.live.isEmpty()){r.liveOk=true;r.incomplete=true;}}
   if(r.live.isEmpty()&&!Thread.currentThread().isInterrupted()&&!tvError.contains("HTTP 401")&&!tvError.contains("HTTP 403")&&!tvError.contains("HTTP 429")&&!tvError.contains("Redirección")){
-   if(progress!=null)progress.update(copy(r),"API sin canales; consultando M3U Plus…");
+   if(progress!=null)progress.update(new Result(),"No se recibieron canales; consultando otra fuente…");
    try{String url=p.server+"/get.php?username="+PrivateHttp.encode(p.user)+"&password="+PrivateHttp.encode(p.password)+"&type=m3u_plus&output="+format;Result m=Playlist.load(context,p,url,null);if(!m.live.isEmpty()){r.live.addAll(m.live);for(MainActivity.Channel ch:m.live)r.media.put(ch.url,m.media.get(ch.url));r.liveOk=true;r.incomplete|=m.incomplete;r.diagnostic+=" TV recuperada mediante M3U Plus.";}}catch(Exception e){r.liveOk=false;r.failed++;r.diagnostic+=" | "+issue("M3U Plus",e);}
   }
-  if(progress!=null)progress.update(copy(r),"Consultando películas…");if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+  if(progress!=null)progress.update(new Result(),"Consultando películas…");if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
   try{collect(p,"vod","get_vod_streams","stream_id","movie",r.vod,format,r,null);r.movieOk=true;}catch(Exception e){r.failed++;r.diagnostic+=" | "+issue("Películas",e);}
-  if(progress!=null)progress.update(copy(r),"Consultando series…");if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+  if(progress!=null)progress.update(new Result(),"Consultando series…");if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
   try{collect(p,"series","get_series","series_id","series",r.vod,format,r,null);r.seriesOk=true;}catch(Exception e){r.failed++;r.diagnostic+=" | "+issue("Series",e);}
   if(r.live.isEmpty()&&r.vod.isEmpty())throw new PrivateHttp.Failure("Cuenta aceptada, pero no se recibieron canales ni contenido. "+r.diagnostic);
   if(r.truncated){r.failed++;r.diagnostic+=" Límite de "+MAX_ITEMS+" elementos por tipo alcanzado.";}return r;
