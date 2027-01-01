@@ -42,7 +42,7 @@ interface CatalogDao {
         AND (:region='' OR c.region=:region)
         AND (:city='' OR c.city=:city)
         AND (:search='' OR c.title LIKE '%' || :search || '%' OR c.category LIKE '%' || :search || '%')
-        AND (:sourceFilter='' OR (:sourceFilter='free' AND c.sourceId NOT LIKE 'super-latino-%') OR c.sourceId=:sourceFilter OR c.sourceId LIKE :sourceFilter || ':%')
+        AND (:sourceFilter='' OR (:sourceFilter='free' AND c.sourceId NOT LIKE 'super-latino-%' AND c.sourceId NOT LIKE 'account-%') OR c.sourceId=:sourceFilter OR c.sourceId LIKE :sourceFilter || '%')
         ORDER BY c.title COLLATE NOCASE
         LIMIT :limit OFFSET :offset
     """)
@@ -78,4 +78,13 @@ interface CatalogDao {
 
     @Query("SELECT * FROM accounts WHERE enabled=1 ORDER BY name")
     suspend fun accounts(): List<AccountEntity>
+
+    @Query("DELETE FROM catalog_items WHERE sourceId=:sourceId OR sourceId LIKE :sourcePrefix")
+    suspend fun deleteAccountCatalog(sourceId: String, sourcePrefix: String)
+
+    @Query("DELETE FROM source_state WHERE sourceId=:sourceId OR sourceId LIKE :sourcePrefix")
+    suspend fun deleteAccountSourceStates(sourceId: String, sourcePrefix: String)
+
+    @Query("UPDATE accounts SET enabled=0 WHERE accountId=:accountId")
+    suspend fun disableAccount(accountId: String)
 }
