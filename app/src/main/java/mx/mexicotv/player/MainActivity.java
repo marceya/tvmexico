@@ -443,7 +443,7 @@ String groupName(String raw){
    runOnUiThread(()->{
     if(closing||token!=xtGeneration)return;
     xtBusy=false;xtLive.clear();xtVod.clear();xtPlaylistMedia.clear();
-    xtLiveCount=l;xtMovieCount=m;xtSeriesCount=se;xtLast=l+m+se>0?(restoredAt>0?restoredAt:System.currentTimeMillis()):0;
+    xtLiveCount=l;xtMovieCount=m;xtSeriesCount=se;xtLast=l+m+se>0?restoredAt:0;
     refreshCategories();render();
     if(xtLast==0||System.currentTimeMillis()-xtLast>=REFRESH_MS)refreshXtream(false);
    });
