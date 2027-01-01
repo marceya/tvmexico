@@ -39,7 +39,7 @@ data class SourceStateEntity(
     val lastSuccessAt: Long
 )
 
-@Entity(tableName = "import_runs", indices = [Index("sourceId"), Index("startedAt")])
+@Entity(tableName = "import_runs", indices = [Index(value = ["sourceId"]), Index(value = ["startedAt"])])
 data class ImportRunEntity(
     @PrimaryKey val runId: String,
     val sourceId: String,
