@@ -18,7 +18,7 @@ import org.json.*;
 @androidx.media3.common.util.UnstableApi
 final class Xtream {
  static final String ALIAS="MexicoTV_Xtream_v1", PREF="xtream_encrypted";
- static final int MAX_ITEMS=8000, MAX_BYTES=12*1024*1024;
+ static final int MAX_ITEMS=35000, MAX_BYTES=12*1024*1024;
  static final class Profile {
   final String id,name,server,user,password,format;
   Profile(String id,String name,String server,String user,String password,String format){this.id=id;this.name=name;this.server=server;this.user=user;this.password=password;this.format=format;}
@@ -109,7 +109,7 @@ final class Xtream {
   rows(p,action,new HashSet<>(Arrays.asList(field,"name","title","category_id","container_extension","stream_icon","cover","cover_big")),o->{if(out.size()-start>=MAX_ITEMS){result.truncated=true;return;}String id=value(o,field,"").replaceFirst("\\.0+$",""),name=value(o,"name",value(o,"title","")).trim();if(!numericId(id)||name.isEmpty())return;if(!seen.add(id))return;
    String category=groups.get(value(o,"category_id",""));if(category==null||category.trim().isEmpty())category="General";
    String ext=kind.equals("live")?liveFormat:kind.equals("series")?"list":extension(value(o,"container_extension",""),"mp4");String route=kind.equals("series")?"show":kind;
-   String poster=value(o,"cover_big",value(o,"cover",value(o,"stream_icon","")));if(poster.length()>2048||!Playlist.network(poster))poster="";out.add(new MainActivity.Channel(name,ref(p,route,id,ext),category,"Otros",kind,"other","Xtream · "+p.name,"","",poster));int count=out.size()-start;long now=android.os.SystemClock.elapsedRealtime();if(progress!=null&&kind.equals("live")&&(count==500||count-published[0]>=500&&now-last[0]>=900)){Result partial=copy(result);partial.liveOk=true;partial.incomplete=true;published[0]=count;last[0]=now;progress.update(partial,"TV disponible: "+count+" · Cargando más canales…");}});
+   String poster=value(o,"cover_big",value(o,"cover",value(o,"stream_icon","")));if(poster.length()>2048||!Playlist.network(poster))poster="";out.add(new MainActivity.Channel(name,ref(p,route,id,ext),category,"Otros",kind,"other","Xtream · "+p.name,"","",poster));int count=out.size()-start;long now=android.os.SystemClock.elapsedRealtime();if(progress!=null&&kind.equals("live")&&(count==1000||count-published[0]>=2000&&now-last[0]>=1200)){Result partial=copy(result);partial.liveOk=true;partial.incomplete=true;published[0]=count;last[0]=now;progress.update(partial,"Canales disponibles: "+count+" · Preparando más contenido…");}});
  }
  static boolean numericId(String id){if(id.isEmpty())return false;for(int i=0;i<id.length();i++)if(id.charAt(i)<'0'||id.charAt(i)>'9')return false;return true;}
  static String issue(String stage,Exception e){return stage+": "+PrivateHttp.safeError(e);}
