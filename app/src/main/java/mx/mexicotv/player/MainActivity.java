@@ -296,7 +296,6 @@ String groupName(String raw){
   addXtreamMenuButton(panel,"＋ Agregar lista Xtream",()->editXtream(null),holder);
   addXtreamMenuButton(panel,"Catálogo gratuito integrado",()->switchXtream(null),holder);
   addXtreamMenuButton(panel,"＋ Agregar M3U / M3U Plus por URL",()->editPlaylist(null,""),holder);
-  addXtreamMenuButton(panel,"＋ Agregar Súper Latino (lista privada)",()->editPlaylist(null,"","Súper Latino"),holder);
   addXtreamMenuButton(panel,"Importar archivo M3U",()->pickPlaylist(),holder);
   addXtreamMenuButton(panel,"Importar cuentas privadas (archivo)",()->pickPrivateAccounts(),holder);
   addXtreamMenuButton(panel,"Exportar mis cuentas · sin contraseña",()->backupAccountsDialog(),holder);
@@ -490,11 +489,11 @@ String groupName(String raw){
   });
  }
  void showEpisodes(Channel show){Xtream.Profile p=xtActive;if(p==null)return;int token=xtGeneration;Toast.makeText(this,"Consultando episodios",Toast.LENGTH_SHORT).show();xtLoader.submit(()->{try{ArrayList<Channel> eps=Xtream.episodes(p,show);runOnUiThread(()->{if(closing||token!=xtGeneration)return;if(eps.isEmpty()){Toast.makeText(this,"No hay episodios disponibles",Toast.LENGTH_SHORT).show();return;}eps.sort((a,b)->compareSpanish(a.name,b.name));String[] labels=new String[eps.size()];for(int i=0;i<eps.size();i++)labels[i]=eps.get(i).name;new AlertDialog.Builder(this).setTitle(show.name).setItems(labels,(d,i)->play(eps.get(i))).setNegativeButton("Cerrar",null).show();});}catch(Exception e){runOnUiThread(()->{if(!closing&&token==xtGeneration)Toast.makeText(this,"Episodios no disponibles",Toast.LENGTH_SHORT).show();});}});}
- void restoreUnifiedPublicSources(){android.content.SharedPreferences p=getPreferences(0);if(p.getBoolean("unified_catalog_313",false))return;String[] keys={"tv_nexonic","tv_legalfree","tv_nexus","tv_freetv","tv_documentary","tv_news","tv_music","tv_kids","tv_animation","tv_tdt","movie_nexonic","movie_legalfree","movie_nexus","movie_publicdomain","movie_iptvorg","series_nexonic","series_legalfree","series_nexus","series_publicdomain","series_iptvorg"};android.content.SharedPreferences.Editor e=p.edit();for(String key:keys)e.putBoolean("free_source_"+key,true);e.putBoolean("unified_catalog_313",true).apply();}
+ void restoreUnifiedPublicSources(){android.content.SharedPreferences p=getPreferences(0);if(p.getBoolean("unified_catalog_313",false))return;String[] keys={"tv_nexonic","tv_legalfree","tv_nexus","tv_freetv","tv_documentary","tv_news","tv_sports","tv_science","tv_culture","tv_education","tv_entertainment","tv_travel","tv_weather","tv_cooking","tv_business","tv_lifestyle","tv_religious","tv_music","tv_kids","tv_animation","tv_tdt","movie_nexonic","movie_legalfree","movie_nexus","movie_publicdomain","movie_iptvorg","series_nexonic","series_legalfree","series_nexus","series_publicdomain","series_iptvorg"};android.content.SharedPreferences.Editor e=p.edit();for(String key:keys)e.putBoolean("free_source_"+key,true);e.putBoolean("unified_catalog_313",true).apply();}
  boolean freeSourceEnabled(String key){return getPreferences(0).getBoolean("free_source_"+key,true);}
  void freeCatalogSourcesDialog(){
-  String[] labels={"SUPER LATINO · TV independiente","SUPER LATINO · Películas independiente","SUPER LATINO · Series independiente","TV · Nexonic IPTV","TV · LegalFree IPTV","TV · IPTV Nexus México","TV · Free-TV Global","TV · IPTV-org Documentales","TV · IPTV-org Noticias","TV · IPTV-org Música","TV · IPTV-org Infantil","TV · IPTV-org Animación","TV · TDTChannels","Películas · Nexonic IPTV","Películas · LegalFree IPTV","Películas · IPTV Nexus","Películas · PublicDomainM3U","Películas · IPTV-org","Series · Nexonic IPTV","Series · LegalFree IPTV","Series · IPTV Nexus","Series · PublicDomainM3U","Series · IPTV-org"};
-  String[] keys={"super_latino_tv","super_latino_movies","super_latino_series","tv_nexonic","tv_legalfree","tv_nexus","tv_freetv","tv_documentary","tv_news","tv_music","tv_kids","tv_animation","tv_tdt","movie_nexonic","movie_legalfree","movie_nexus","movie_publicdomain","movie_iptvorg","series_nexonic","series_legalfree","series_nexus","series_publicdomain","series_iptvorg"};  boolean[] checked=new boolean[keys.length];for(int i=0;i<keys.length;i++)checked[i]=freeSourceEnabled(keys[i]);
+  String[] labels={"SUPER LATINO · TV independiente","SUPER LATINO · Películas independiente","SUPER LATINO · Series independiente","TV · Nexonic IPTV","TV · LegalFree IPTV","TV · IPTV Nexus México","TV · Free-TV Global","TV · IPTV-org Documentales","TV · IPTV-org Noticias","TV · IPTV-org Deportes","TV · IPTV-org Ciencia","TV · IPTV-org Cultura","TV · IPTV-org Educación","TV · IPTV-org Entretenimiento","TV · IPTV-org Viajes","TV · IPTV-org Clima","TV · IPTV-org Cocina","TV · IPTV-org Negocios","TV · IPTV-org Estilo de vida","TV · IPTV-org Religión","TV · IPTV-org Música","TV · IPTV-org Infantil","TV · IPTV-org Animación","TV · TDTChannels","Películas · Nexonic IPTV","Películas · LegalFree IPTV","Películas · IPTV Nexus","Películas · PublicDomainM3U","Películas · IPTV-org","Series · Nexonic IPTV","Series · LegalFree IPTV","Series · IPTV Nexus","Series · PublicDomainM3U","Series · IPTV-org"};
+  String[] keys={"super_latino_tv","super_latino_movies","super_latino_series","tv_nexonic","tv_legalfree","tv_nexus","tv_freetv","tv_documentary","tv_news","tv_sports","tv_science","tv_culture","tv_education","tv_entertainment","tv_travel","tv_weather","tv_cooking","tv_business","tv_lifestyle","tv_religious","tv_music","tv_kids","tv_animation","tv_tdt","movie_nexonic","movie_legalfree","movie_nexus","movie_publicdomain","movie_iptvorg","series_nexonic","series_legalfree","series_nexus","series_publicdomain","series_iptvorg"};  boolean[] checked=new boolean[keys.length];for(int i=0;i<keys.length;i++)checked[i]=freeSourceEnabled(keys[i]);
   new AlertDialog.Builder(this).setTitle("Catálogos gratuitos · Fuentes").setMultiChoiceItems(labels,checked,(d,which,isChecked)->checked[which]=isChecked).setPositiveButton("Guardar y actualizar",(d,w)->{android.content.SharedPreferences.Editor edit=getPreferences(0).edit();for(int i=0;i<keys.length;i++)edit.putBoolean("free_source_"+keys[i],checked[i]);edit.remove("open_live_catalog").remove("open_live_updated").remove("open_vod_catalog").remove("open_vod_updated");edit.apply();if(!freeSourceEnabled("super_latino_tv")){openLiveChannels.removeIf(c->c.description!=null&&c.description.startsWith("SUPER LATINO · Catálogo gratuito"));try{catalogDb().deleteScopedKind("live","","SUPER LATINO · Catálogo gratuito");}catch(RuntimeException ignored){}}if(!freeSourceEnabled("super_latino_movies")){vod.removeIf(c->"movie".equals(c.kind)&&c.description!=null&&c.description.startsWith("SUPER LATINO · Catálogo gratuito"));try{catalogDb().deleteScopedKind("movie","","SUPER LATINO · Catálogo gratuito");}catch(RuntimeException ignored){}}if(!freeSourceEnabled("super_latino_series")){vod.removeIf(c->"series".equals(c.kind)&&c.description!=null&&c.description.startsWith("SUPER LATINO · Catálogo gratuito"));try{catalogDb().deleteScopedKind("series","","SUPER LATINO · Catálogo gratuito");}catch(RuntimeException ignored){}}openLiveChannels.removeIf(c->c.description!=null&&c.description.startsWith("VOD gratuito"));for(int i=vod.size()-1;i>=0;i--)if(vod.get(i).description.contains("VOD gratuito"))vod.remove(i);refreshCatalog(true);Toast.makeText(this,"Fuentes guardadas. Actualizando catálogos seleccionados…",Toast.LENGTH_LONG).show();}).setNegativeButton("Cancelar",null).show();
  }
  void pauseCatalogWorkForRadio(){
@@ -538,6 +537,13 @@ String groupName(String raw){
   boolean radioPlaying=getSharedPreferences("radio_playback",MODE_PRIVATE).getBoolean("playing",false);if(radioPlaying&&!force)return;
   if(cacheLoading){if(force)pendingCatalogRefresh=true;return;}
   if(xtActive!=null&&!force){refreshXtream(false);return;}
+  if(!force&&"1".equals(catalogDb().getSetting("free_catalog_ready","0"))
+      &&catalogDb().countKind("live")>0
+      &&(catalogDb().countKind("movie")>0||catalogDb().countKind("series")>0)){
+   // El catálogo persistido es la fuente de verdad: al volver a abrir no reconstruirlo.
+   updateInfo.setText("Catálogo guardado · listo para explorar");
+   refreshCategories();render();refreshHome();return;
+  }
   if(loading){if(force)pendingCatalogRefresh=true;return;}
   forceCatalogRefresh=force;loading=true;freeRefreshStarted=System.currentTimeMillis();updateInfo.setText(force?"Reconstruyendo catálogos desde las fuentes…":"Actualizando catálogo…");
   boolean firstPreparation=!"1".equals(catalogDb().getSetting("free_catalog_ready","0"));if(firstPreparation)showCatalogPreparation();
@@ -798,6 +804,17 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    {FREE_TV_GLOBAL,"Free-TV","other","","","tv_freetv"},
    {"https://iptv-org.github.io/iptv/categories/documentary.m3u","IPTV-org · Documentales","other","","Documentales","tv_documentary"},
    {"https://iptv-org.github.io/iptv/categories/news.m3u","IPTV-org · Noticias","other","","Noticias","tv_news"},
+   {"https://iptv-org.github.io/iptv/categories/sports.m3u","IPTV-org · Deportes","other","","Deportes","tv_sports"},
+   {"https://iptv-org.github.io/iptv/categories/science.m3u","IPTV-org · Ciencia","other","","Ciencia","tv_science"},
+   {"https://iptv-org.github.io/iptv/categories/culture.m3u","IPTV-org · Cultura","other","","Cultura","tv_culture"},
+   {"https://iptv-org.github.io/iptv/categories/education.m3u","IPTV-org · Educación","other","","Educación","tv_education"},
+   {"https://iptv-org.github.io/iptv/categories/entertainment.m3u","IPTV-org · Entretenimiento","other","","Entretenimiento","tv_entertainment"},
+   {"https://iptv-org.github.io/iptv/categories/travel.m3u","IPTV-org · Viajes","other","","Viajes","tv_travel"},
+   {"https://iptv-org.github.io/iptv/categories/weather.m3u","IPTV-org · Clima","other","","Clima","tv_weather"},
+   {"https://iptv-org.github.io/iptv/categories/cooking.m3u","IPTV-org · Cocina","other","","Cocina","tv_cooking"},
+   {"https://iptv-org.github.io/iptv/categories/business.m3u","IPTV-org · Negocios","other","","Negocios","tv_business"},
+   {"https://iptv-org.github.io/iptv/categories/lifestyle.m3u","IPTV-org · Estilo de vida","other","","Estilo de vida","tv_lifestyle"},
+   {"https://iptv-org.github.io/iptv/categories/religious.m3u","IPTV-org · Religión","other","","Religión","tv_religious"},
    {"https://iptv-org.github.io/iptv/categories/music.m3u","IPTV-org · Música","other","","Música","tv_music"},
    {"https://iptv-org.github.io/iptv/categories/kids.m3u","IPTV-org · Infantil","other","","Infantil","tv_kids"},
    {"https://iptv-org.github.io/iptv/categories/animation.m3u","IPTV-org · Animación","other","","Animación","tv_animation"},
@@ -916,16 +933,18 @@ static final String NEXONIC_VERIFIED="https://nexonic-technologies.github.io/nex
    try(BufferedReader r=new BufferedReader(new InputStreamReader(conn.getInputStream(),"UTF-8"),32768)){
     String line,title="",group="",countryName="",stateName="",cityName="";boolean valid=false;long chars=0;
     while(!closing&&!Thread.currentThread().isInterrupted()&&(line=r.readLine())!=null&&saved<6000){
-     chars+=line.length();if(line.length()>16384||chars>12L*1024L*1024L)throw new IOException("Radio M3U excede límites seguros");
+     chars+=line.length();if(line.length()>1024*1024||chars>12L*1024L*1024L)throw new IOException("Radio M3U excede límites seguros");
      line=line.trim();if(line.equalsIgnoreCase("#EXTM3U")){valid=true;continue;}
      if(line.startsWith("#EXTINF:")){valid=true;int comma=line.lastIndexOf(',');title=comma>=0?line.substring(comma+1).trim():playlistMeta(line,"tvg-name");group=playlistMeta(line,"group-title");countryName=playlistMeta(line,"tvg-country");stateName=playlistMeta(line,"tvg-state");cityName=playlistMeta(line,"tvg-city");}
      else if(!title.isEmpty()&&(line.startsWith("https://")||line.startsWith("http://"))){
       android.net.Uri uri=android.net.Uri.parse(line);
       if(uri.getHost()!=null&&uri.getUserInfo()==null){
        String[] groupParts=group.split("\\|",-1);String genre=groupParts.length>0?groupParts[0].trim():group.trim();if(genre.isEmpty())genre="Música Variada";
-       String state=stateName,city=cityName;if(state.trim().isEmpty()&&groupParts.length>2)state=groupParts[2].trim();
+       String state=stateName,city=cityName;
+       // group-title uses: género | país | ciudad[, estado], or género | país | estado | ciudad.
+       if(groupParts.length>=4){if(state.trim().isEmpty())state=groupParts[2].trim();if(city.trim().isEmpty())city=groupParts[3].trim();}
+       else if(groupParts.length>=3&&city.trim().isEmpty())city=groupParts[2].trim();
        if(state.trim().isEmpty()&&!city.trim().isEmpty()){String[] loc=city.split("\\s*,\\s*");if(loc.length>1){state=loc[loc.length-1].trim();city=String.join(", ",Arrays.copyOf(loc,loc.length-1));}}
-       if(city.trim().isEmpty()&&groupParts.length>3)city=groupParts[3].trim();
        String code=radioCountryCode(countryName);if(countryName.trim().isEmpty()&&genre.equals("Regional Mexicano"))code="mx";
        String lang=(code.equals("mx")||genre.equals("Cumbia")||genre.equals("Regional Mexicano"))?"es":"other";
        batch.add(new Channel(title,line,genre,code,"radio",lang,"México TV · Catálogo gratuito de radio verificado","",state,city,""));saved++;
