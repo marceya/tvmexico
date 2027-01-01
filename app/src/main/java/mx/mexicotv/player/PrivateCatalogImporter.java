@@ -164,7 +164,7 @@ final class PrivateCatalogImporter {
         }
         String tvError="";
         try { readXtreamKind("live","get_live_streams","stream_id","live",format);outcome.liveOk=true; }
-        catch(Exception e){outcome.failed++;tvError=Xtream.issue("TV",e);outcome.diagnostic=tvError;if(outcome.liveCount>0){outcome.liveOk=true;outcome.incomplete=true;}}
+        catch(Exception e){outcome.failed++;tvError=Xtream.issue("TV",e);outcome.diagnostic=tvError;if(outcome.liveCount>0)outcome.incomplete=true;}
         if(outcome.liveCount==0&&!Thread.currentThread().isInterrupted()
                 &&!tvError.contains("HTTP 401")&&!tvError.contains("HTTP 403")
                 &&!tvError.contains("HTTP 429")&&!tvError.contains("Redirección")) {
@@ -179,11 +179,11 @@ final class PrivateCatalogImporter {
         publish("Consultando películas…",committed,"movie");
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         try{readXtreamKind("vod","get_vod_streams","stream_id","movie",format);outcome.movieOk=true;}
-        catch(Exception e){outcome.failed++;outcome.diagnostic+=" | "+Xtream.issue("Películas",e);if(outcome.movieCount>0){outcome.movieOk=true;outcome.incomplete=true;}}
+        catch(Exception e){outcome.failed++;outcome.diagnostic+=" | "+Xtream.issue("Películas",e);if(outcome.movieCount>0)outcome.incomplete=true;}
         publish("Consultando series…",committed,"series");
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
         try{readXtreamKind("series","get_series","series_id","series",format);outcome.seriesOk=true;}
-        catch(Exception e){outcome.failed++;outcome.diagnostic+=" | "+Xtream.issue("Series",e);if(outcome.seriesCount>0){outcome.seriesOk=true;outcome.incomplete=true;}}
+        catch(Exception e){outcome.failed++;outcome.diagnostic+=" | "+Xtream.issue("Series",e);if(outcome.seriesCount>0)outcome.incomplete=true;}
         if(outcome.liveCount+outcome.movieCount+outcome.seriesCount==0)
             throw new PrivateHttp.Failure("La cuenta respondió, pero no entregó contenido. "+outcome.diagnostic);
         flushAll();
