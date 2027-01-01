@@ -206,6 +206,11 @@ jobs:
               assert f"categories/{category}.m3u" in main, f"Falta categoría IPTV-org: {category}"
           assert "inferMexicanState(city)" in main and "isMexicanStateName(city)" in main and "canonicalMexicanState" in main
           assert "freeCatalogSchema>=4" in main and 'putInt("free_catalog_schema_v",4)' in main
+          assert "ArrayBlockingQueue<Runnable>(256)" in main
+          assert "loadVisibleArtwork()" in main and "scheduleArtworkForTile" in main
+          assert 'new File(getCacheDir(),"vod-artwork")' in main and "64L*1024L*1024L" in main
+          assert 'android.R.id.custom' in main and 'android.R.id.icon' in main
+          assert 'scroll.setOnScrollChangeListener' in main and 'loadVisibleArtwork();' in main
           assert "maybeRefreshOpenLiveCatalog()" in main and "open_live_schema" in main and "openLiveCatalogLoading" in main
           private_importer = Path("app/src/main/java/mx/mexicotv/player/PrivateCatalogImporter.java").read_text()
           assert "BATCH_SIZE = 250" in private_importer and "appendImportBatch(kind,profile.id,stage,batch)" in private_importer
