@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -286,7 +287,7 @@ class MainActivity : FragmentActivity() {
             }
             when {
                 streamUrl != null && item.kind == "tv-external" -> GoldWebPlayer(streamUrl!!)
-                streamUrl != null -> GoldMediaPlayer(streamUrl!!, item.kind == "radio")
+                streamUrl != null -> GoldMediaPlayer(streamUrl!!, item.kind == "radio", item.title)
                 error != null -> Text(error!!, color = Color(0xFFFFB4AB), modifier = Modifier.padding(18.dp))
                 else -> Row(Modifier.fillMaxWidth().padding(30.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(color = Gold)
@@ -316,7 +317,7 @@ class MainActivity : FragmentActivity() {
 }
 
 @OptIn(UnstableApi::class)
-@Composable private fun GoldMediaPlayer(url: String, audioOnly: Boolean) {
+@Composable private fun GoldMediaPlayer(url: String, audioOnly: Boolean, title: String) {
     val context = LocalContext.current
     var playbackError by remember(url) { mutableStateOf<String?>(null) }
     var muted by remember(url) { mutableStateOf(false) }
@@ -337,7 +338,8 @@ class MainActivity : FragmentActivity() {
             lower.endsWith(".mp3") -> MimeTypes.AUDIO_MPEG
             else -> null
         }
-        val mediaItem = MediaItem.Builder().setUri(url).apply {
+        val metadata = MediaMetadata.Builder().setTitle(title).build()
+        val mediaItem = MediaItem.Builder().setUri(url).setMediaMetadata(metadata).apply {
             if (mime != null) setMimeType(mime)
         }.build()
         castPlayer.setMediaItem(mediaItem)
