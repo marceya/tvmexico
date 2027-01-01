@@ -17,7 +17,7 @@ import java.util.Locale;
 @androidx.media3.common.util.UnstableApi
 final class CatalogDatabase extends SQLiteOpenHelper {
     private static final String DB_NAME = "mexicotv_catalog.db";
-    private static final int DB_VERSION = 5;
+    private static final int DB_VERSION = 6;
     private static final int MAX_LIVE = 70000;
     private static final int MAX_VOD = 35000;
 
@@ -51,6 +51,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX idx_favorites_url ON app_favorites(url)");
         db.execSQL("CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE private_media (scope TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,ref_url))");
+        db.execSQL("CREATE TABLE private_media_staging (scope TEXT NOT NULL,stage TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,stage,ref_url))");
         db.execSQL("CREATE TABLE catalog_meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
         db.execSQL("INSERT INTO catalog_meta(key,value) VALUES('catalog_schema','4')");
     }
@@ -74,6 +75,9 @@ final class CatalogDatabase extends SQLiteOpenHelper {
         if (oldVersion < 4 && newVersion >= 4) {
             db.execSQL("CREATE TABLE IF NOT EXISTS private_media (scope TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,ref_url))");
             db.execSQL("INSERT OR REPLACE INTO catalog_meta(key,value) VALUES('catalog_schema','4')");
+        }
+        if (oldVersion < 6 && newVersion >= 6) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS private_media_staging (scope TEXT NOT NULL,stage TEXT NOT NULL,ref_url TEXT NOT NULL,media_url TEXT NOT NULL,PRIMARY KEY(scope,stage,ref_url))");
         }
         if (oldVersion < 5 && newVersion >= 5) {
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_favorites_url ON app_favorites(url)");
@@ -223,6 +227,14 @@ final class CatalogDatabase extends SQLiteOpenHelper {
                 db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kind,scope,stage});active++;
             }
             if(active==0)return false;
+            String mediaStage=stagingSources[0];
+            try(Cursor mediaCount=db.rawQuery("SELECT COUNT(*) FROM private_media_staging WHERE scope=? AND stage=?",new String[]{scope,mediaStage})) {
+                if(mediaCount.moveToFirst()&&mediaCount.getInt(0)>0) {
+                    db.delete("private_media","scope=?",new String[]{scope});
+                    db.execSQL("INSERT INTO private_media(scope,ref_url,media_url) SELECT scope,ref_url,media_url FROM private_media_staging WHERE scope=? AND stage=?",new Object[]{scope,mediaStage});
+                }
+            }
+            db.delete("private_media_staging","scope=? AND stage=?",new String[]{scope,mediaStage});
             db.setTransactionSuccessful();return true;
         }catch(RuntimeException e){return false;}finally{db.endTransaction();}
     }
@@ -230,7 +242,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
     synchronized void discardCatalogImport(String scope,String[] kinds,String[] stagingSources) {
         if(scope==null||kinds==null||stagingSources==null||kinds.length!=stagingSources.length)return;
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
-        try{for(int i=0;i<kinds.length;i++)if(validKind(kinds[i])&&stagingSources[i]!=null)db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kinds[i],scope,stagingSources[i]});db.setTransactionSuccessful();}finally{db.endTransaction();}
+        try{for(int i=0;i<kinds.length;i++)if(validKind(kinds[i])&&stagingSources[i]!=null)db.delete("catalog_items","kind=? AND scope=? AND source=?",new String[]{kinds[i],scope,stagingSources[i]});if(stagingSources.length>0&&stagingSources[0]!=null)db.delete("private_media_staging","scope=? AND stage=?",new String[]{scope,stagingSources[0]});db.setTransactionSuccessful();}finally{db.endTransaction();}
     }
 
     synchronized boolean replaceScopedKind(String kind,String scope,String source,ArrayList<MainActivity.Channel> items) {
@@ -243,6 +255,33 @@ final class CatalogDatabase extends SQLiteOpenHelper {
             if(inserted==0)return false;try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM catalog_items WHERE kind=? AND scope=? AND source=?",new String[]{kind,scope,source==null?"":source})){if(!c.moveToFirst()||c.getInt(0)!=inserted)return false;}
             db.setTransactionSuccessful();return true;
         }catch(RuntimeException e){return false;}finally{db.endTransaction();}
+    }
+
+    /** Persist M3U playback references in bounded batches during private catalog imports. */
+    synchronized boolean appendImportMediaBatch(String scope,String stage,java.util.Map<String,String> media) {
+        if(scope==null||scope.isEmpty()||stage==null||stage.isEmpty()||media==null||media.isEmpty()||media.size()>250)return false;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try {
+            int written=0;
+            for(java.util.Map.Entry<String,String> e:media.entrySet()) {
+                if(e.getKey()==null||e.getValue()==null||e.getKey().isEmpty()||e.getValue().isEmpty())continue;
+                ContentValues v=new ContentValues();v.put("scope",scope);v.put("stage",stage);v.put("ref_url",e.getKey());v.put("media_url",e.getValue());
+                db.insertWithOnConflict("private_media_staging",null,v,SQLiteDatabase.CONFLICT_REPLACE);written++;
+            }
+            db.setTransactionSuccessful();return written>0;
+        }catch(RuntimeException e){return false;}finally{db.endTransaction();}
+    }
+
+    synchronized String readScopedMediaUrl(String scope,String ref) {
+        if(scope==null||scope.isEmpty()||ref==null||ref.isEmpty())return null;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT media_url FROM private_media WHERE scope=? AND ref_url=? LIMIT 1",new String[]{scope,ref})){
+            return c.moveToFirst()?c.getString(0):null;
+        }catch(RuntimeException ignored){return null;}
+    }
+
+    synchronized void discardImportMedia(String scope,String stage) {
+        if(scope==null||stage==null)return;
+        getWritableDatabase().delete("private_media_staging","scope=? AND stage=?",new String[]{scope,stage});
     }
 
     synchronized void replaceScopedMedia(String scope,java.util.Map<String,String> media) {
@@ -270,7 +309,7 @@ final class CatalogDatabase extends SQLiteOpenHelper {
 
     synchronized void deleteScoped(String scope) {
         if(scope==null||scope.isEmpty())return;SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
-        try{db.delete("catalog_items","scope=?",new String[]{scope});db.delete("private_media","scope=?",new String[]{scope});db.setTransactionSuccessful();}finally{db.endTransaction();}
+        try{db.delete("catalog_items","scope=?",new String[]{scope});db.delete("private_media","scope=?",new String[]{scope});db.delete("private_media_staging","scope=?",new String[]{scope});db.setTransactionSuccessful();}finally{db.endTransaction();}
     }
 
     synchronized ArrayList<MainActivity.Channel> readScopedKind(String kind,String scope,int limit) {
