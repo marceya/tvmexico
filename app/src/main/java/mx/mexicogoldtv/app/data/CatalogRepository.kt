@@ -135,8 +135,8 @@ class CatalogRepository(context: Context) {
     }
 
     suspend fun isReady(): Boolean = dao.coreSourcesReady() >= 2
-    suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", limit: Int = 100, offset: Int = 0) =
-        dao.page(kind, country, language, category, region, city, search, limit.coerceIn(1, 500), offset)
+    suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", sourceFilter: String = "", limit: Int = 100, offset: Int = 0) =
+        dao.page(kind, country, language, category, region, city, search, sourceFilter, limit.coerceIn(1, 500), offset.coerceAtLeast(0))
 
     private fun classifyXtreamEntry(group: String): String {
         val value = group.lowercase()
