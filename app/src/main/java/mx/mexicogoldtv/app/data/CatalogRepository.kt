@@ -15,8 +15,7 @@ class CatalogRepository(context: Context) {
     suspend fun importM3u(sourceId: String, kind: String, stream: InputStream): ImportResult {
         val generation = UUID.randomUUID().toString()
         val runId = UUID.randomUUID().toString()
-        val started = System.currentTimeMillis()
-        dao.insertRun(ImportRunEntity(runId, sourceId, generation, started))
+        dao.insertRun(ImportRunEntity(runId, sourceId, generation, System.currentTimeMillis()))
         var count = 0
         var errors = 0
         var title = ""
@@ -27,7 +26,8 @@ class CatalogRepository(context: Context) {
         val batch = ArrayList<CatalogItemEntity>(500)
         try {
             BufferedReader(InputStreamReader(stream, Charsets.UTF_8), 64 * 1024).use { reader ->
-                reader.forEachLine { line ->
+                while (true) {
+                    val line = reader.readLine() ?: break
                     when {
                         line.startsWith("#EXTINF", true) -> {
                             title = line.substringAfterLast(',').trim()
@@ -55,7 +55,7 @@ class CatalogRepository(context: Context) {
                     }
                 }
             }
-            if (batch.isNotEmpty()) dao.insertItems(batch)
+            if (batch.isNotEmpty()) dao.insertItems(batch.toList())
             if (count == 0) {
                 dao.deleteGeneration(sourceId, generation)
                 dao.finishRun(runId, System.currentTimeMillis(), count, errors, "FAILED", "La fuente no devolvió registros.")
@@ -90,7 +90,7 @@ class CatalogRepository(context: Context) {
                         ?: node.get("url")?.asString.orEmpty()
                     if (url.isNotBlank()) {
                         val tags = node.get("tags")?.asString.orEmpty()
-                        val item = CatalogItemEntity(
+                        batch.add(CatalogItemEntity(
                             sourceId, generation, stableId(url),
                             node.get("name")?.asString.orEmpty().ifBlank { "Estación sin nombre" },
                             url, "radio",
@@ -100,8 +100,7 @@ class CatalogRepository(context: Context) {
                             node.get("state")?.asString.orEmpty(),
                             node.get("city")?.asString.orEmpty(),
                             node.get("favicon")?.asString.orEmpty()
-                        )
-                        batch.add(item)
+                        ))
                         count++
                         if (batch.size >= 500) {
                             dao.insertItems(batch.toList())
@@ -112,7 +111,7 @@ class CatalogRepository(context: Context) {
             }
             reader.endArray()
             reader.close()
-            if (batch.isNotEmpty()) dao.insertItems(batch)
+            if (batch.isNotEmpty()) dao.insertItems(batch.toList())
             if (count == 0) {
                 dao.deleteGeneration(sourceId, generation)
                 dao.finishRun(runId, System.currentTimeMillis(), 0, errors, "FAILED", "Radio-Browser no devolvió estaciones.")
@@ -130,14 +129,13 @@ class CatalogRepository(context: Context) {
 
     suspend fun upsertSpecial(item: CatalogItemEntity) {
         val generation = "special"
-        val normalized = item.copy(generationId = generation)
-        dao.insertItems(listOf(normalized))
+        dao.insertItems(listOf(item.copy(generationId = generation)))
         dao.activateGeneration(item.sourceId, generation, 1)
     }
 
     suspend fun isReady(): Boolean = dao.coreSourcesReady() >= 2
     suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", limit: Int = 100, offset: Int = 0) =
-        dao.page(kind, country, language, category, region, city, search, limit.coerceIn(1, 500), offset.coerceAtLeast(0))
+        dao.page(kind, country, language, category, region, city, search, limit.coerceIn(1, 500), offset)
 
     private fun stableId(value: String): String = java.security.MessageDigest.getInstance("SHA-256")
         .digest(value.trim().toByteArray()).joinToString("") { "%02x".format(it) }
