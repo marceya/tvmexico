@@ -128,7 +128,9 @@ jobs:
           assert "void stopRadioFromControls()" in main and "setAction(RadioPlaybackService.ACTION_STOP)" in main and "remove(\"resume_playback\")" in main
           assert "estimate>MAX/2" in private_catalog and "Catálogo excede los límites seguros" in private_catalog
           assert "saveProfileMetadataOnly" in main and "old.password.equals(p.password)" in main
-          assert "ArrayBlockingQueue<Runnable>(96)" in main and "LruCache<String,android.graphics.Bitmap>(12*1024*1024)" in main
+          assert "ArrayBlockingQueue<Runnable>(24)" in main and "LruCache<String,android.graphics.Bitmap>(8*1024*1024)" in main
+          assert "requestVisibleArtwork" in main and "pauseArtworkLoading()" in main and "artworkRetryAfter" in main
+          assert "total<=64L*1024L*1024L" in main and "total<=56L*1024L*1024L" in main
           assert "artworkCacheDir()" in main and "writeArtworkFile(diskFile,bytes)" in main and "trimArtworkCache()" in main
           assert "lastMatchCount>limit" in main and "tabsScroll" in main and "Cargando entorno de diversión" in main
           assert "boolean intentionalRadio=getSharedPreferences" in main and "if(!foreground||closing)return" in main
