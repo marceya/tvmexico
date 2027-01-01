@@ -114,7 +114,14 @@ final class PrivateCatalogImporter {
         int count=kind.equals("live")?outcome.liveCount:kind.equals("movie")?outcome.movieCount:outcome.seriesCount;
         if(count>=Xtream.MAX_ITEMS){outcome.truncated=true;return;}
         batch.add(channel);
-        if(mediaUrl!=null&&!mediaUrl.isEmpty())mediaBatch.put(channel.url,mediaUrl);
+        if(mediaUrl!=null&&!mediaUrl.isEmpty()){
+            mediaBatch.put(channel.url,mediaUrl);
+            if(mediaBatch.size()>=BATCH_SIZE){
+                if(!db.appendImportMediaBatch(profile.id,stage,mediaBatch))
+                    throw new IllegalStateException("No se pudieron guardar referencias multimedia.");
+                mediaBatch.clear();
+            }
+        }
         if(kind.equals("live"))outcome.liveCount++;
         else if(kind.equals("movie"))outcome.movieCount++;
         else outcome.seriesCount++;
