@@ -149,7 +149,7 @@ jobs:
           assert "distinctValues(" in catalog_db and "catalogDb().distinctValues(" in main
           assert 'getSetting("xtream_profiles_encrypted"' in xtream.read_text() and 'putSetting("xtream_profiles_encrypted"' in xtream.read_text()
           assert "removeSetting(" in main and "void removeSetting" in catalog_db
-          assert "CREATE INDEX idx_favorites_url" in catalog_db and "DB_VERSION = 5" in catalog_db
+          assert "CREATE INDEX idx_favorites_url" in catalog_db and "DB_VERSION = 6" in catalog_db
           assert 'catalogDb().mergeKind("radio",snapshot)' in main and 'catalogDb().readKind("radio",500)' in main
           assert "stream_icon" in xtream.read_text() and "cover_big" in xtream.read_text() and "tvg-logo" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert 'put("p",c.poster)' in private_catalog and 'x.optString("p","")' in private_catalog
@@ -181,6 +181,14 @@ jobs:
           assert "legacyStage=\"Migración local · live_catalog_v21#stage:\"" in main and "legacyBatch.size()==250" in main and "appendImportBatch(\"live\",\"\",legacyStage,legacyBatch)" in main
           assert "versionCode 87" in gradle and "versionName '4.0.9'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
+          private_importer = Path("app/src/main/java/mx/mexicotv/player/PrivateCatalogImporter.java").read_text()
+          assert "BATCH_SIZE = 250" in private_importer and "appendImportBatch(kind,profile.id,stage,batch)" in private_importer
+          assert "appendImportMediaBatch(profile.id,stage,mediaBatch)" in private_importer
+          assert "finishCatalogImports(p.id,kinds,stages,targets" in private_importer and "discardCatalogImport" in private_importer
+          assert "readScopedMediaUrl" in catalog_db and "private_media_staging" in catalog_db
+          assert "PrivateCatalogImporter.run(this,p,auth" in main and "readScopedMediaUrl(xtActive.id,c.url)" in main
+          assert "xtLiveCount" in main and "xtMovieCount" in main and "xtSeriesCount" in main
+          assert "DB_VERSION = 6" in catalog_db
           print("México TV 4.0.9: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
           PY
       - name: Preparar firma privada de publicación
