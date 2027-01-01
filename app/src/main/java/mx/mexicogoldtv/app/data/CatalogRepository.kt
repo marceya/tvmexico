@@ -158,11 +158,14 @@ class CatalogRepository(context: Context) {
                             "movies" -> "xtream://movies/$rawId" + if (extension.isNotBlank()) ".$extension" else ""
                             else -> "xtream://tv/$rawId"
                         }
+                        val contentKind = if (
+                            kind == "tv" && listOf("radio", "audio", "estación", "estacion").any { category.lowercase().contains(it) }
+                        ) "radio" else kind
                         val logo = node.get("stream_icon")?.asString
                             ?: node.get("cover")?.asString
                             ?: node.get("cover_big")?.asString.orEmpty()
                         batch.add(CatalogItemEntity(
-                            sourceId, generation, stableId("$kind:$rawId"), title, playbackRef, kind,
+                            sourceId, generation, stableId("$kind:$rawId"), title, playbackRef, contentKind,
                             "MX", "Español", category, logo = logo
                         ))
                         count++
