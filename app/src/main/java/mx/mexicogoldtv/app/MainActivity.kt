@@ -434,14 +434,17 @@ class MainActivity : FragmentActivity() {
     val context = LocalContext.current
     var playbackError by remember(url) { mutableStateOf<String?>(null) }
     var muted by remember(url) { mutableStateOf(false) }
-    val pair = remember(url) {
+    val playback = remember(url) {
         val httpFactory = DefaultHttpDataSource.Factory()
             .setUserAgent("MexicoGoldTV/1.0 (Android)")
             .setAllowCrossProtocolRedirects(true)
         val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
         val sourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
         val localPlayer = ExoPlayer.Builder(context).setMediaSourceFactory(sourceFactory).build()
-        val castPlayer = CastPlayer.Builder(context).setLocalPlayer(localPlayer).build()
+        val castPlayer = runCatching {
+            CastPlayer.Builder(context).setLocalPlayer(localPlayer).build()
+        }.getOrNull()
+        val activePlayer: Player = castPlayer ?: localPlayer
         val lower = url.substringBefore("?").lowercase()
         val mime = when {
             lower.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
@@ -455,8 +458,8 @@ class MainActivity : FragmentActivity() {
         val mediaItem = MediaItem.Builder().setUri(url).setMediaMetadata(metadata).apply {
             if (mime != null) setMimeType(mime)
         }.build()
-        castPlayer.setMediaItem(mediaItem)
-        castPlayer.addListener(object : Player.Listener {
+        activePlayer.setMediaItem(mediaItem)
+        activePlayer.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 playbackError = when (error.errorCode) {
                     PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "El formato de esta señal no es compatible."
@@ -466,15 +469,15 @@ class MainActivity : FragmentActivity() {
                 }
             }
         })
-        castPlayer.playWhenReady = true
-        castPlayer.prepare()
-        castPlayer to localPlayer
+        activePlayer.playWhenReady = true
+        activePlayer.prepare()
+        Triple(activePlayer, localPlayer, castPlayer != null)
     }
-    val player = pair.first
+    val player = playback.first
     DisposableEffect(player) {
         onDispose {
             player.release()
-            pair.second.release()
+            if (playback.third) playback.second.release()
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -502,22 +505,25 @@ class MainActivity : FragmentActivity() {
             }
             TextButton(onClick = {
                 muted = !muted
-                pair.second.volume = if (muted) 0f else 1f
+                playback.second.volume = if (muted) 0f else 1f
             }) {
                 Icon(if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp, null, tint = Gold)
                 Spacer(Modifier.width(5.dp))
                 Text(if (muted) "Activar sonido" else "Silenciar", color = Gold)
             }
-            AndroidView(
-                factory = { viewContext ->
-                    val castContext = ContextThemeWrapper(viewContext, android.R.style.Theme_Material_Light_NoActionBar)
-                    MediaRouteButton(castContext).apply {
-                        contentDescription = "Enviar a Chromecast"
-                        MediaRouteButtonFactory.setUpMediaRouteButton(castContext, this)
-                    }
-                },
-                modifier = Modifier.size(48.dp)
-            )
+            if (playback.third) {
+                AndroidView(
+                    factory = { viewContext ->
+                        val castContext = ContextThemeWrapper(viewContext, android.R.style.Theme_Material_Light_NoActionBar)
+                        MediaRouteButton(castContext).apply {
+                            contentDescription = "Enviar a Chromecast"
+                            runCatching { MediaRouteButtonFactory.setUpMediaRouteButton(castContext, this) }
+                                .onFailure { visibility = android.view.View.GONE }
+                        }
+                    },
+                    modifier = Modifier.size(48.dp)
+                )
+            }
         }
         if (playbackError != null) Text(playbackError!!, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         Text("Chromecast requiere que el canal o archivo use un formato que el dispositivo receptor pueda reproducir.", color = Muted, fontSize = 10.sp)
