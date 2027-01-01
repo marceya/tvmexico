@@ -179,16 +179,62 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable private fun NavigationMenu(sections: List<String>, selected: String, onSelect: (String) -> Unit, onExit: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.background(Panel).padding(14.dp)) {
-        Text("MÉXICO", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
-        Text("GOLD TV", color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(24.dp))
+    val icons = mapOf(
+        "Inicio" to Icons.Default.Home,
+        "TV" to Icons.Default.Tv,
+        "Películas" to Icons.Default.Movie,
+        "Series" to Icons.Default.VideoLibrary,
+        "Radio" to Icons.Default.Radio,
+        "Cuentas" to Icons.Default.AccountCircle,
+        "Ajustes" to Icons.Default.Settings
+    )
+    Column(
+        modifier.background(
+            Brush.verticalGradient(listOf(Color(0xFF14243A), Color(0xFF080D18)))
+        ).padding(horizontal = 12.dp, vertical = 18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
+            Surface(color = Gold.copy(alpha = .16f), shape = RoundedCornerShape(14.dp), modifier = Modifier.size(44.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Tv, contentDescription = null, tint = Gold, modifier = Modifier.size(26.dp))
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("MÉXICO", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                Text("GOLD TV", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black)
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text("MENÚ PRINCIPAL", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
         sections.forEach { item ->
-            NavigationDrawerItem(label = { Text(item) }, selected = selected == item, onClick = { onSelect(item) }, modifier = Modifier.padding(vertical = 3.dp), colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Gold.copy(alpha = .16f), selectedTextColor = Gold, unselectedTextColor = Color.White))
+            val active = selected == item
+            Surface(
+                onClick = { onSelect(item) },
+                color = if (active) Gold.copy(alpha = .16f) else Color.Transparent,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (active) {
+                        Box(Modifier.width(3.dp).height(22.dp).background(Gold, RoundedCornerShape(4.dp)))
+                        Spacer(Modifier.width(9.dp))
+                    }
+                    Icon(icons[item] ?: Icons.Default.Circle, contentDescription = null, tint = if (active) Gold else Muted, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(item, color = if (active) Color.White else Muted, fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
         }
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.ExitToApp, null, tint = Gold); Spacer(Modifier.width(8.dp)); Text("Salir de la aplicación", color = Gold)
+        HorizontalDivider(color = Color.White.copy(alpha = .08f))
+        TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Icon(Icons.Default.ExitToApp, null, tint = Gold)
+            Spacer(Modifier.width(8.dp))
+            Text("Salir", color = Muted)
         }
     }
 }
