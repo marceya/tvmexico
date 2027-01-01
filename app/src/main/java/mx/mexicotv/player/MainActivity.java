@@ -219,7 +219,17 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
   dialog.setOnDismissListener(d->{if(searchUpdateTask!=null)searchHandler.removeCallbacks(searchUpdateTask);if(!accepted[0]){search.setText(originalQuery);refreshCategories();render();}});dialog.show();
  }
  boolean hasVod(String kind){String scope=xtActive==null?"":xtActive.id;return catalogDb().countScopedQuery(kind,scope,"","Todos","Todos","Todos","Todos",false,false,false)>0;}
- void chooseCountry(){if(section.equals("Radio")){ArrayList<String> codes=radioCountryOptions();ArrayList<String> labels=new ArrayList<>();labels.add("Todos los países");for(String code:codes)labels.add(countryLabel(code));String[] options=labels.toArray(new String[0]);int checked=country.equals("Todos")?0:Math.max(0,codes.indexOf(country)+1);sortedChoice(new AlertDialog.Builder(this).setTitle("País de las estaciones"),options,checked,(d,i)->{country=i==0?"Todos":codes.get(i-1);selectedCity="Todos";selectedState="Todos";limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();return;}ArrayList<String> codes=new ArrayList<>();codes.add("Todos");codes.addAll(catalogDb().distinctValues("live","", "country","Todos","Todos","Todos","Todos"));codes.remove("Todos");codes.sort((a,b)->compareSpanish(countryLabel(a),countryLabel(b)));ArrayList<String> labels=new ArrayList<>();labels.add("Todos los países");for(String code:codes)labels.add(countryLabel(code));int checked=country.equals("Todos")?0:Math.max(0,codes.indexOf(country)+1);sortedChoice(new AlertDialog.Builder(this).setTitle("País"),labels.toArray(new String[0]),checked,(d,i)->{country=i==0?"Todos":codes.get(i-1);limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();}
+ void chooseCountry(){
+  String kind=section.equals("Radio")?"radio":section.equals("Películas")?"movie":section.equals("Series")?"series":"live";
+  String scope=xtActive!=null&&!section.equals("Radio")?xtActive.id:"";
+  ArrayList<String> codes=new ArrayList<>();
+  if(section.equals("Radio"))codes.addAll(radioCountryOptions());
+  else codes.addAll(catalogDb().distinctValues(kind,scope,"country","Todos",category,"Todos","Todos"));
+  codes.remove("Todos");codes.sort((a,b)->compareSpanish(countryLabel(a),countryLabel(b)));
+  ArrayList<String> labels=new ArrayList<>();labels.add("Todos los países");for(String code:codes)labels.add(countryLabel(code));
+  int checked=country.equals("Todos")?0:Math.max(0,codes.indexOf(country)+1);
+  sortedChoice(new AlertDialog.Builder(this).setTitle("País del contenido"),labels.toArray(new String[0]),checked,(d,i)->{country=i==0?"Todos":codes.get(i-1);selectedCity="Todos";selectedState="Todos";limit=60;d.dismiss();refreshCategories();render();}).setNegativeButton("Cancelar",null).show();
+ }
  ArrayList<String> radioCountryOptions(){TreeSet<String> codes=new TreeSet<>((a,b)->compareSpanish(countryLabel(a),countryLabel(b)));codes.addAll(catalogDb().distinctValues("radio","", "country","Todos",category,selectedState,selectedCity));return new ArrayList<>(codes);}
  ArrayList<String> radioCityOptions(){TreeSet<String> cities=new TreeSet<>((a,b)->compareSpanish(a,b));cities.addAll(catalogDb().distinctValues("radio","", "city",country,category,selectedState,"Todos"));return new ArrayList<>(cities);}
  ArrayList<String> radioStateOptions(){TreeSet<String> states=new TreeSet<>((a,b)->compareSpanish(a,b));if(!country.equals("Todos")&&!country.equalsIgnoreCase("mx"))return new ArrayList<>(states);states.addAll(catalogDb().distinctValues("radio","", "state","mx",category,"Todos",selectedCity));return new ArrayList<>(states);}
@@ -230,8 +240,8 @@ public class MainActivity extends androidx.fragment.app.FragmentActivity {
  void chooseCategory(){
   String kind=section.equals("TV en vivo")?"live":section.equals("Radio")?"radio":section.equals("Películas")?"movie":section.equals("Series")?"series":"live";
   String scope=xtActive!=null&&!section.equals("Radio")?xtActive.id:"";
-  String countryFilter=section.equals("Radio")||section.equals("TV en vivo")?country:"Todos";
-  String stateFilter=section.equals("Radio")?selectedState:"Todos",cityFilter=section.equals("Radio")?selectedCity:"Todos";
+  String countryFilter=country;
+  String stateFilter=selectedState,cityFilter=selectedCity;
   boolean spanish=kind.equals("live")&&scope.isEmpty()&&!allLanguages&&!otherLanguages,other=kind.equals("live")&&scope.isEmpty()&&otherLanguages;
   TreeMap<String,Integer> counts=section.equals("Favoritos")?catalogDb().favoriteCategoryCounts(scope,"",countryFilter,cityFilter,stateFilter):catalogDb().categoryCountsScoped(kind,scope,"",countryFilter,stateFilter,cityFilter,only,spanish,other);
   ArrayList<String> labels=new ArrayList<>();labels.add("Todos");for(String name:counts.keySet())if(name!=null&&!name.trim().isEmpty())labels.add(name);
@@ -1368,7 +1378,7 @@ void readOfficialCache(){try{String cached=getPreferences(0).getString("official
   }catch(RuntimeException e){runOnUiThread(()->{if(!closing&&token==viewGeneration)Toast.makeText(this,"No se pudieron consultar los favoritos. Se conserva la información local.",Toast.LENGTH_LONG).show();});}});
  }
  void renderDatabasePage(int token,String q,boolean live,boolean radio,String kind,String selectedCountry,String selectedCategory,String selectedCityFilter,String selectedStateFilter,boolean favoriteOnly,boolean other,String scope){
-  databasePaging=true;databaseFavoritesSection=false;databaseScope=scope==null?"":scope;databasePageLoading=false;databaseOffset=0;databaseKind=live?"live":kind;databaseQuery=q;databaseCountry=live||radio?selectedCountry:"Todos";databaseCategory=selectedCategory;databaseState=radio?selectedStateFilter:"Todos";databaseCity=radio?selectedCityFilter:"Todos";databaseFavorites=favoriteOnly;databaseSpanish=live&&databaseScope.isEmpty()&&!allLanguages&&!other;databaseOther=live&&databaseScope.isEmpty()&&other;pendingDisplayMatches.clear();displayedCount=0;
+  databasePaging=true;databaseFavoritesSection=false;databaseScope=scope==null?"":scope;databasePageLoading=false;databaseOffset=0;databaseKind=live?"live":kind;databaseQuery=q;databaseCountry=selectedCountry;databaseCategory=selectedCategory;databaseState=selectedStateFilter;databaseCity=selectedCityFilter;databaseFavorites=favoriteOnly;databaseSpanish=live&&databaseScope.isEmpty()&&!allLanguages&&!other;databaseOther=live&&databaseScope.isEmpty()&&other;pendingDisplayMatches.clear();displayedCount=0;
   final int batch=live?250:200;pendingBatchSize=batch;
   viewTask=viewLoader.submit(()->{try{
    int total=catalogDb().countScopedQuery(databaseKind,databaseScope,databaseQuery,databaseCountry,databaseCategory,databaseState,databaseCity,databaseFavorites,databaseSpanish,databaseOther);
