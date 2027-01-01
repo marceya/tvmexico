@@ -543,7 +543,7 @@ String groupName(String raw){
   int freeCatalogSchema=catalogPrefs.getInt("free_catalog_schema_v",0);
   // Schema 2 incorpora las nuevas fuentes temáticas. Las instalaciones previas
   // hacen una actualización única; después la marca persistente evita reconstrucciones.
-  if(!force&&freeCatalogReady&&freeCatalogSchema>=2&&catalogDb().countKind("live")>0){
+  if(!force&&freeCatalogReady&&freeCatalogSchema>=3&&catalogDb().countKind("live")>0){
    // La marca persistente se consulta antes de iniciar cualquier descarga. TV se consulta desde SQLite por páginas.
    if(!catalogPrefs.getBoolean("free_catalog_ready_v2",false))catalogPrefs.edit().putBoolean("free_catalog_ready_v2",true).commit();
    updateInfo.setText("Catálogo guardado · listo para explorar");
@@ -569,15 +569,23 @@ String groupName(String raw){
     loadOpenLiveCatalog();updateCatalogPreparation(49,"Televisión internacional","Clasificando canales por país y categoría…");
     loadXtreamFreeCatalog();updateCatalogPreparation(58,"Catálogo complementario","Separando televisión, películas y series…");
     loadFamelackCatalog("tv");loadOfficial();updateCatalogPreparation(66,"Verificando televisión","Guardando y validando las fuentes de TV…");
-    runOnUiThread(()->{if(!closing&&!destroyed){saveLiveCache();refreshCategories();render();refreshHome();updateInfo.setText("Televisión y radio disponibles · Cargando películas y series…");}});
-    loadVod();updateCatalogPreparation(76,"Películas y series","Preparando el catálogo VOD…");
-    loadOpenVodCatalog();updateCatalogPreparation(88,"Catálogo de entretenimiento","Integrando películas y series gratuitas…");
-    complete=loadInternational();updateCatalogPreparation(96,"Últimas verificaciones","Comprobando los catálogos preparados…");
+    runOnUiThread(()->{if(!closing&&!destroyed){saveLiveCache();refreshCategories();render();refreshHome();updateInfo.setText("Televisión disponible · Preparando señales internacionales…");}});
+    // La TV internacional se carga ANTES del VOD. Un error de películas o series
+    // nunca debe impedir que se incorporen países y canales internacionales.
+    boolean internationalComplete=false;
+    try{internationalComplete=loadInternational();}catch(Exception internationalError){android.util.Log.w("MexicoTV.Catalog","International TV phase failed",internationalError);}
+    updateCatalogPreparation(73,"Televisión internacional","Organizando países y señales disponibles…");
+    boolean vodComplete=true;
+    try{loadVod();updateCatalogPreparation(80,"Películas y series","Preparando el catálogo VOD…");}
+    catch(Exception vodError){vodComplete=false;android.util.Log.w("MexicoTV.Catalog","Official VOD phase failed; continuing",vodError);}
+    try{loadOpenVodCatalog();}catch(Exception vodError){vodComplete=false;android.util.Log.w("MexicoTV.Catalog","Public VOD phase failed; continuing",vodError);}
+    updateCatalogPreparation(96,"Últimas verificaciones","Conservando las fuentes disponibles…");
+    complete=internationalComplete&&vodComplete;
    }
    catch(RuntimeException e){failure=e.getClass().getSimpleName();}
    finally{forceCatalogRefresh=false;}
    final boolean done=complete;final String error=failure;
-   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){persistVodCatalog();saveLiveCache(()->{if(closing||destroyed)return;if(done&&foreground)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();HashSet<String> uniqueTv=new HashSet<>();for(Channel c:channels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)uniqueTv.add(canonicalChannelUrl(c.url));String summary=(done?"Actualización terminada":"Actualización parcial")+" · TV "+uniqueTv.size()+" · Radio "+radioChannels.size()+" · VOD "+vod.size();updateInfo.setText(summary+" · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();boolean catalogReady=catalogDb().countKind("live")>0;if(catalogReady){catalogDb().putSetting("free_catalog_ready","1");getPreferences(0).edit().putBoolean("free_catalog_ready_v2",true).putInt("free_catalog_schema_v",2).putLong("free_catalog_generated_at",System.currentTimeMillis()).commit();}finishCatalogPreparation(catalogReady);refreshCategories();render();refreshHome();if(pendingCatalogRefresh){pendingCatalogRefresh=false;catalogHandler.post(()->refreshCatalog(true));}});}});
+   runOnUiThread(()->{loading=false;if(!closing&&!destroyed){persistVodCatalog();saveLiveCache(()->{if(closing||destroyed)return;if(done&&foreground)getPreferences(0).edit().putLong("catalog_updated",System.currentTimeMillis()).apply();HashSet<String> uniqueTv=new HashSet<>();for(Channel c:channels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:officialChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:freeTvChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:bbCanalesChannels)uniqueTv.add(canonicalChannelUrl(c.url));for(Channel c:openLiveChannels)uniqueTv.add(canonicalChannelUrl(c.url));String summary=(done?"Actualización terminada":"Actualización parcial")+" · TV "+uniqueTv.size()+" · Radio "+radioChannels.size()+" · VOD "+vod.size();updateInfo.setText(summary+" · "+java.text.DateFormat.getTimeInstance().format(new Date()));if(!error.isEmpty())Toast.makeText(this,"Actualización parcial; se conserva el catálogo disponible.",Toast.LENGTH_LONG).show();boolean catalogReady=catalogDb().countKind("live")>0;if(catalogReady){catalogDb().putSetting("free_catalog_ready","1");getPreferences(0).edit().putBoolean("free_catalog_ready_v2",true).putInt("free_catalog_schema_v",3).putLong("free_catalog_generated_at",System.currentTimeMillis()).commit();}finishCatalogPreparation(catalogReady);refreshCategories();render();refreshHome();if(pendingCatalogRefresh){pendingCatalogRefresh=false;catalogHandler.post(()->refreshCatalog(true));}});}});
   });}catch(java.util.concurrent.RejectedExecutionException ignored){forceCatalogRefresh=false;loading=false;finishCatalogPreparation(false);}
  }
  static final int MAX_OPEN_LIVE_TOTAL=70000,MAX_OPEN_LIVE_PER_FEED=70000,MAX_OPEN_VOD_TOTAL=35000,MAX_OPEN_VOD_PER_FEED=35000;
