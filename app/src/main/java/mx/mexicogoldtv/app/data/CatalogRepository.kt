@@ -39,8 +39,9 @@ class CatalogRepository(context: Context) {
                         line.isNotBlank() && !line.startsWith("#") -> {
                             try {
                                 val url = line.trim()
+                                val entryType = if (sourceId.startsWith("super-latino-")) classifyXtreamEntry(group) else kind
                                 batch.add(CatalogItemEntity(
-                                    sourceId, generation, stableId(url), title.ifBlank { url }, url, kind,
+                                    sourceId, generation, stableId(url), title.ifBlank { url }, url, entryType,
                                     country, language, CatalogTaxonomy.normalize(group, kind, country),
                                     logo = logo
                                 ))
@@ -136,6 +137,15 @@ class CatalogRepository(context: Context) {
     suspend fun isReady(): Boolean = dao.coreSourcesReady() >= 2
     suspend fun page(kind: String, country: String = "", language: String = "", category: String = "", region: String = "", city: String = "", search: String = "", limit: Int = 100, offset: Int = 0) =
         dao.page(kind, country, language, category, region, city, search, limit.coerceIn(1, 500), offset)
+
+    private fun classifyXtreamEntry(group: String): String {
+        val value = group.lowercase()
+        return when {
+            listOf("series", "serie", "season", "temporada", "episodio").any(value::contains) -> "series"
+            listOf("vod", "movie", "película", "pelicula", "film", "cine").any(value::contains) -> "movies"
+            else -> "tv"
+        }
+    }
 
     private fun stableId(value: String): String = java.security.MessageDigest.getInstance("SHA-256")
         .digest(value.trim().toByteArray()).joinToString("") { "%02x".format(it) }
