@@ -60,6 +60,8 @@ final class PrivateCatalogImporter {
             if(!importer.db.finishCatalogImports(p.id,kinds,stages,targets,new boolean[]{importer.outcome.liveOk,importer.outcome.movieOk,importer.outcome.seriesOk}))
                 throw new PrivateHttp.Failure("No se pudo validar el catálogo recibido.");
             importer.db.putSetting("private_catalog_updated_"+p.id,Long.toString(System.currentTimeMillis()));
+            importer.db.putSetting("private_catalog_allow_hls_"+p.id,Boolean.toString(importer.outcome.allowHls));
+            importer.db.putSetting("private_catalog_allow_ts_"+p.id,Boolean.toString(importer.outcome.allowTs));
             importer.publish("Catálogo guardado",importer.committed,"");
             return importer.outcome;
         } catch(Exception e) {
