@@ -195,7 +195,7 @@ jobs:
           assert "video.setKeepScreenOn(keep)" in main
           assert "void loadOpenVodCatalog()" in main and 'appendImportBatch("movie","",movieStage,movieBatch)' in main
           assert "Leer catálogos persistidos en segundo plano" in main
-          assert "Televisión y radio disponibles · Cargando películas y series" in main
+          assert "Televisión disponible · Preparando señales internacionales" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "isInteractive()" in main and "resumePlaybackIfNeeded()" in main
           assert "legacyStage=\"Migración local · live_catalog_v21#stage:\"" in main and "legacyBatch.size()==250" in main and "appendImportBatch(\"live\",\"\",legacyStage,legacyBatch)" in main
