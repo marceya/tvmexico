@@ -225,7 +225,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoGoldTV-5.0.5-PREMIUM.apk
+          path: dist/MexicoGoldTV-5.0.6-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
