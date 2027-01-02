@@ -40,13 +40,8 @@ public final class RadioPlaybackService extends MediaSessionService {
  public static final String ACTION_STOP="mx.mexicotv.player.action.STOP_RADIO";
  public static final String ACTION_RESUME="mx.mexicotv.player.action.RESUME_RADIO";
  public static final String ACTION_SET_MUTE="mx.mexicotv.player.action.SET_MUTE";
- public static final String ACTION_SET_EQUALIZER="mx.mexicotv.player.action.SET_EQUALIZER";
- public static final String EXTRA_EQ_ENABLED="eq_enabled",EXTRA_EQ_LEVELS="eq_levels";
  public static final String EXTRA_MUTED="muted";
  private float lastAudibleVolume=1f;
- private NativeAudioEqualizer nativeEqualizer;
- private boolean equalizerEnabled=false;
- private int[] equalizerLevels=new int[]{0,0,0,0,0};
  public static final String EXTRA_URL="radio_url";
  public static final String EXTRA_TITLE="radio_title";
  public static final String EXTRA_AUTH_TOKEN="auth_token";
@@ -106,9 +101,8 @@ public final class RadioPlaybackService extends MediaSessionService {
     .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http))
     .build();
   player.setAudioAttributes(audio,true);
-  equalizerEnabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("native_eq_enabled",false);String savedEq=getSharedPreferences(PREFS,MODE_PRIVATE).getString("native_eq_levels","0,0,0,0,0");try{String[] parts=savedEq.split(",");for(int i=0;i<Math.min(5,parts.length);i++)equalizerLevels[i]=Integer.parseInt(parts[i]);}catch(RuntimeException ignored){}
   if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("muted",false))player.setVolume(0f);
-  getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("audio_session_id",player.getAudioSessionId()).apply();applyNativeEqualizer();
+  getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("audio_session_id",player.getAudioSessionId()).apply();
   player.setHandleAudioBecomingNoisy(true);
   player.addListener(new Player.Listener(){
    @Override public void onPlaybackStateChanged(int state){
@@ -180,9 +174,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    return baseResult;
   }
   String action=intent.getAction();
-  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action)||ACTION_RESUME.equals(action)||ACTION_SET_MUTE.equals(action)||ACTION_SET_EQUALIZER.equals(action))&&!authorized(intent))return START_NOT_STICKY;
   if(ACTION_SET_MUTE.equals(action)){boolean muted=intent.getBooleanExtra(EXTRA_MUTED,false);if(player!=null){if(muted){if(player.getVolume()>0.001f)lastAudibleVolume=player.getVolume();player.setVolume(0f);}else player.setVolume(Math.max(0.05f,lastAudibleVolume));}getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("muted",muted).apply();return START_NOT_STICKY;}
-  if(ACTION_SET_EQUALIZER.equals(action)){equalizerEnabled=intent.getBooleanExtra(EXTRA_EQ_ENABLED,false);int[] levels=intent.getIntArrayExtra(EXTRA_EQ_LEVELS);if(levels!=null&&levels.length>=5)equalizerLevels=java.util.Arrays.copyOf(levels,5);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("native_eq_enabled",equalizerEnabled).putString("native_eq_levels",equalizerLevels[0]+","+equalizerLevels[1]+","+equalizerLevels[2]+","+equalizerLevels[3]+","+equalizerLevels[4]).apply();applyNativeEqualizer();return START_NOT_STICKY;}
   if(ACTION_STOP.equals(action)){
    desiredPlaying=false;
    handler.removeCallbacks(watchdog);
@@ -365,10 +357,8 @@ public final class RadioPlaybackService extends MediaSessionService {
  private void clearLastError(){
   getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("last_error").apply();
  }
- private void releaseNativeEqualizer(){if(nativeEqualizer!=null){nativeEqualizer.close();nativeEqualizer=null;}}
- private void applyNativeEqualizer(){releaseNativeEqualizer();if(!equalizerEnabled||player==null)return;try{nativeEqualizer=new NativeAudioEqualizer(player.getAudioSessionId());short count=nativeEqualizer.bands();short[] range=nativeEqualizer.levelRange();for(short i=0;i<count;i++)nativeEqualizer.setBand(i,(short)Math.max(range[0],Math.min(range[1],equalizerLevels[Math.min(4,(int)i)])));nativeEqualizer.setEnabled(true);}catch(RuntimeException error){releaseNativeEqualizer();equalizerEnabled=false;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("native_eq_enabled",false).apply();}}
  @Override public void onDestroy(){
-  releaseNativeEqualizer();
+  
   handler.removeCallbacks(watchdog);
   cancelRetry();
   resolveGeneration++;
