@@ -25,7 +25,7 @@ final class Playlist {
   boolean movieGroup=groupKey.contains("movie")||groupKey.contains("pel")||groupKey.contains("cine")||groupKey.contains("film");
   String kind=path.contains("/series/")||seriesGroup?"series":path.contains("/movie/")||movieGroup||path.matches(".*\\.(mp4|mkv|webm|mov|avi|m4v)$")?"movie":"live";
   // Las listas planas no agrupan temporadas, pero sí conservan las series en su sección.
-  if((kind.equals("live")?r.live.size():r.vod.size())>=Xtream.MAX_ITEMS){r.truncated=true;return;}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
+  if((seen.size()&63)==0&&!Xtream.memoryAvailable()){r.truncated=true;r.incomplete=true;r.diagnostic="Catálogo parcial: carga pausada para proteger la memoria disponible.";throw new IOException("Carga M3U pausada para proteger la memoria del dispositivo");}if(name.isEmpty())name="Señal "+(seen.size());if(group.isEmpty())group="General";
   String ref="xtream://"+p.id+"/playlist/"+token(url)+(hls||path.endsWith(".m3u8")?".m3u8":path.endsWith(".mpd")?".mpd":".media");r.media.put(ref,url);
   String poster=logo;if(poster.length()>2048||!network(poster))poster="";MainActivity.Channel c=new MainActivity.Channel(name,ref,group,"Otros",kind,"other","M3U · "+p.name,"","",poster);
   if(kind.equals("live"))r.live.add(c);else r.vod.add(c);
@@ -38,7 +38,7 @@ final class Playlist {
    if(source.startsWith("content://")){try(InputStream raw=ctx.getContentResolver().openInputStream(Uri.parse(source))){if(raw==null)throw new PrivateHttp.Failure("Archivo no disponible");M3uReader.read(PrivateHttp.bounded(raw,PrivateHttp.CATALOG_MAX),source,p.name,sink);}}
    else{if(!network(source))throw new PrivateHttp.Failure("URL inválida");try(PrivateHttp.Stream response=PrivateHttp.open(source,PrivateHttp.CATALOG_MAX,"*/*")){M3uReader.read(response.input,response.finalUrl,p.name,sink);}}
   }catch(Exception e){if(r.media.isEmpty()||Thread.currentThread().isInterrupted())throw e;r.failed++;r.incomplete=true;r.diagnostic="M3U parcial: "+PrivateHttp.safeError(e);}
-  if(r.media.isEmpty())throw new PrivateHttp.Failure("Lista M3U recibida, pero no contiene señales HTTP/HTTPS compatibles");r.liveOk=true;r.movieOk=true;r.seriesOk=true;if(r.truncated){r.failed++;r.diagnostic+=" Límite de "+Xtream.MAX_ITEMS+" elementos por tipo alcanzado.";}return r;
+  if(r.media.isEmpty())throw new PrivateHttp.Failure("Lista M3U recibida, pero no contiene señales HTTP/HTTPS compatibles");r.liveOk=true;r.movieOk=true;r.seriesOk=true;if(r.truncated){r.failed++;if(r.diagnostic.isEmpty())r.diagnostic="Catálogo parcial por protección dinámica de memoria.";}return r;
  }
  static void verifyPlayableSample(String url)throws Exception{
   if(!media(url))throw new PrivateHttp.Failure("La señal no tiene una URL HTTP/HTTPS compatible");
