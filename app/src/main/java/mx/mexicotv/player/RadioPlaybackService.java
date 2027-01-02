@@ -101,7 +101,9 @@ public final class RadioPlaybackService extends MediaSessionService {
     .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http))
     .build();
   player.setAudioAttributes(audio,true);
+  equalizerEnabled=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("native_eq_enabled",false);String savedEq=getSharedPreferences(PREFS,MODE_PRIVATE).getString("native_eq_levels","0,0,0,0,0");try{String[] parts=savedEq.split(",");for(int i=0;i<Math.min(5,parts.length);i++)equalizerLevels[i]=Integer.parseInt(parts[i]);}catch(RuntimeException ignored){}
   if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("muted",false))player.setVolume(0f);
+  getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("audio_session_id",player.getAudioSessionId()).apply();applyNativeEqualizer();
   player.setHandleAudioBecomingNoisy(true);
   player.addListener(new Player.Listener(){
    @Override public void onPlaybackStateChanged(int state){
@@ -358,7 +360,10 @@ public final class RadioPlaybackService extends MediaSessionService {
  private void clearLastError(){
   getSharedPreferences(PREFS,MODE_PRIVATE).edit().remove("last_error").apply();
  }
+ private void releaseNativeEqualizer(){if(nativeEqualizer!=null){nativeEqualizer.close();nativeEqualizer=null;}}
+ private void applyNativeEqualizer(){releaseNativeEqualizer();if(!equalizerEnabled||player==null)return;try{nativeEqualizer=new NativeAudioEqualizer(player.getAudioSessionId());short count=nativeEqualizer.bands();short[] range=nativeEqualizer.levelRange();for(short i=0;i<count;i++)nativeEqualizer.setBand(i,(short)Math.max(range[0],Math.min(range[1],equalizerLevels[Math.min(4,(int)i)])));nativeEqualizer.setEnabled(true);}catch(RuntimeException error){releaseNativeEqualizer();equalizerEnabled=false;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("native_eq_enabled",false).apply();}}
  @Override public void onDestroy(){
+  releaseNativeEqualizer();
   handler.removeCallbacks(watchdog);
   cancelRetry();
   resolveGeneration++;
