@@ -118,7 +118,7 @@ jobs:
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_state_schema"' in main
           assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
           assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
-          assert "count-published[0]>=1000" in playlist and "versionCode 95" in gradle and "versionName '5.0.4'" in gradle
+          assert "count-published[0]>=1000" in playlist and "versionCode 96" in gradle and "versionName '5.0.5'" in gradle
           assert "poster" in main and "hasArtwork(c)" in main and "Xtream.isRef(c.url)" in main
           assert "stream_icon" in xtream.read_text() and "cover_big" in xtream.read_text() and "tvg-logo" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert 'put("p",c.poster)' in private_catalog and 'x.optString("p","")' in private_catalog
@@ -152,7 +152,7 @@ jobs:
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "void resumePlaybackIfNeeded(){if(!closing&&!destroyed&&player!=null&&wasPlaying)" in main and '@Override protected void onResume(){super.onResume();if(closing||destroyed)return;' in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
-          assert "versionCode 95" in gradle and "versionName '5.0.4'" in gradle and "media3Version = '1.8.0'" in gradle
+          assert "versionCode 96" in gradle and "versionName '5.0.5'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
           print("México TV 4.0.1: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
           PY
@@ -215,9 +215,9 @@ jobs:
               assert not any(x.startswith("lib/") and x.endswith(".so") for x in z.namelist()), "Bibliotecas nativas inesperadas"
               assert "assets/private-accounts.json" not in z.namelist(), "Credenciales privadas prohibidas en artefactos públicos"
               assert not any("whisper" in x.lower() or "mlkit" in x.lower() for x in z.namelist())
-          shutil.copy2(path, "dist/MexicoGoldTV-5.0.4-PREMIUM.apk")
-          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoGoldTV-5.0.4-APK" if expected else "MexicoGoldTV-5.0.4-APK-TEST") + "\n")
-          report = f"México Gold TV 5.0.4 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
+          shutil.copy2(path, "dist/MexicoGoldTV-5.0.5-PREMIUM.apk")
+          with open(os.environ["GITHUB_ENV"], "a") as out: out.write("APK_ARTIFACT=" + ("MexicoGoldTV-5.0.5-APK" if expected else "MexicoGoldTV-5.0.5-APK-TEST") + "\n")
+          report = f"México Gold TV 5.0.5 PREMIUM: {path.stat().st_size/1048576:.2f} MiB ({path.stat().st_size} bytes). Firma verificada; sin bibliotecas nativas."
           pathlib.Path("dist/tamanos.md").write_text(report)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out: out.write(report)
           print(report)
@@ -225,7 +225,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_ARTIFACT }}
-          path: dist/MexicoGoldTV-5.0.4-PREMIUM.apk
+          path: dist/MexicoGoldTV-5.0.5-PREMIUM.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
