@@ -1,4 +1,4 @@
-# Build trigger: México TV 4.0
+# Build trigger: México Gold TV Premium 5.0.4
 name: Compilar APK
 
 on: [workflow_dispatch, push, pull_request]
