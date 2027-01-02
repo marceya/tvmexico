@@ -173,6 +173,7 @@ public final class RadioPlaybackService extends MediaSessionService {
    }
    return baseResult;
   }
+  if(!authorized(intent))return START_NOT_STICKY;
   String action=intent.getAction();
   if(ACTION_SET_MUTE.equals(action)){boolean muted=intent.getBooleanExtra(EXTRA_MUTED,false);if(player!=null){if(muted){if(player.getVolume()>0.001f)lastAudibleVolume=player.getVolume();player.setVolume(0f);}else player.setVolume(Math.max(0.05f,lastAudibleVolume));}getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("muted",muted).apply();return START_NOT_STICKY;}
   if(ACTION_STOP.equals(action)){
