@@ -133,7 +133,7 @@ jobs:
           assert "total<=48L*1024L*1024L" in main and "total<=40L*1024L*1024L" in main
           assert "configureResourceBudget()" in main and "allowCoreThreadTimeOut(true)" in main and "onTrimMemory(int level)" in main
           assert "artworkCacheDir()" in main and "writeArtworkFile(diskFile,bytes)" in main and "trimArtworkCache()" in main
-          assert "lastMatchCount>limit" in main and "tabsScroll" in main and "Cargando entorno de diversión" in main
+          assert "lastMatchCount>limit" in main and "tabsScroll" in main and "Bienvenido a México Gold TV Premium" in main and "Espera mientras se carga el entretenimiento" in main
           assert "boolean intentionalRadio=getSharedPreferences" in main and "if(!foreground||closing)return" in main
           assert '"catalog_engine_version",0)<3' in main and '"catalog_engine_version",3)' in main
           assert "android:icon=\"@mipmap/ic_gold_app\"" in Path("app/src/main/AndroidManifest.xml").read_text()
