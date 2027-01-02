@@ -118,15 +118,15 @@ jobs:
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_state_schema"' in main
           assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
           assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
-          assert "count-published[0]>=1000" in playlist and "versionCode 94" in gradle and "versionName '5.0.3'" in gradle
+          assert "count-published[0]>=1000" in playlist and "versionCode 95" in gradle and "versionName '5.0.4'" in gradle
           assert "poster" in main and "hasArtwork(c)" in main and "Xtream.isRef(c.url)" in main
           assert "stream_icon" in xtream.read_text() and "cover_big" in xtream.read_text() and "tvg-logo" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert 'put("p",c.poster)' in private_catalog and 'x.optString("p","")' in private_catalog
           assert "templateSettings" not in main and "templateFor" not in main and "Plantillas y carátulas" not in main
-          assert "MAX_ITEMS=8000" in xtream.read_text() and "MAX_BYTES=12*1024*1024" in xtream.read_text()
+          assert "MAX_ITEMS=Integer.MAX_VALUE/2" in xtream.read_text() and "memoryAvailable()" in xtream.read_text() and "MAX_BYTES=12*1024*1024" in xtream.read_text()
           assert "getSharedPreferences(\"radio_playback\",MODE_PRIVATE).getBoolean(\"playing\",false)&&!homeVisible&&!inPip()" in main
           assert "void stopRadioFromControls()" in main and "setAction(RadioPlaybackService.ACTION_STOP)" in main and "remove(\"resume_playback\")" in main
-          assert "estimate>MAX/2" in private_catalog and "Catálogo excede los límites seguros" in private_catalog
+          assert "estimate>maxBytes()/2" in private_catalog and "heapRoom(" in private_catalog
           assert "saveProfileMetadataOnly" in main and "old.password.equals(p.password)" in main
           assert "ArrayBlockingQueue<Runnable>(24)" in main and "LruCache<String,android.graphics.Bitmap>(8*1024*1024)" in main
           assert "requestVisibleArtwork" in main and "pauseArtworkLoading()" in main and "artworkRetryAfter" in main
