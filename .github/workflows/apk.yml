@@ -83,7 +83,7 @@ jobs:
           assert 'android:name=".RadioPlaybackService" android:exported="false"' in manifest
           assert "Build.VERSION.SDK_INT>=21" not in main
           assert 'android:stopWithTask="true"' in manifest
-          assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=8000" in main
+          assert "maxOpenLiveTotal=70000" in main and "maxOpenLivePerFeed=8000" in main
           user_catalog = Path("app/src/main/assets/mexico-user-channels.m3u").read_text()
           assert user_catalog.startswith("#EXTM3U") and user_catalog.count("#EXTINF:") >= 200
           paste_catalog = Path("app/src/main/assets/paste-public.m3u").read_text()
@@ -96,13 +96,16 @@ jobs:
           assert len(credential_urls) == 295, f"Se esperaban 295 URLs con credenciales, se encontraron {len(credential_urls)}"
           assert "paste-complete.m3u" in main and "allowCredentialed" in main
           assert not any(credential_pattern.search(line) for line in paste_catalog.splitlines()), "El catálogo público no debe contener URLs con credenciales"
-          assert "MAX_OPEN_VOD_TOTAL=35000" in main and "MAX_OPEN_VOD_PER_FEED=2500" in main
+          assert "maxOpenVodTotal=35000" in main and "maxOpenVodPerFeed=2500" in main
+          open_section = main[main.index("void openSection("):main.index("Button railButton(")]
+          assert "refreshCatalog()" not in open_section and "refreshRadioCatalog(false)" not in open_section
+          assert "maxOpenLiveTotal=12000" in main and "maxOpenVodTotal=4000" in main and "memoryClass<=128" in main
           assert "BB_CANALES_M3U,8000" in main and "loadFamelackCatalog" in main and "IPTV-org México" in main
           assert "movies.length()>24000000" in main and "raw.length()>24000000" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
           assert "iptv_country_updated_" in main and "iptv_channel_meta_cache" in main
           assert "open_live_feed_updated_" in main and "open_vod_feed_updated_" in main
-          assert "edit.remove(key)" in main and "MAX_OPEN_VOD_TOTAL=35000" in main
+          assert "edit.remove(key)" in main and "maxOpenVodTotal=35000" in main
           assert "famelack_tv_updated" in main and "official_catalog_updated" in main and "vod_catalog_updated" in main
           assert "readPlaylist(source,maxEntries,8000,10000)" in main
           assert "readPlaylist(\"https://iptv-org.github.io/iptv/countries/\"+co+\".m3u\",12000,4000,6000)" in main
