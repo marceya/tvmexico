@@ -40,8 +40,13 @@ public final class RadioPlaybackService extends MediaSessionService {
  public static final String ACTION_STOP="mx.mexicotv.player.action.STOP_RADIO";
  public static final String ACTION_RESUME="mx.mexicotv.player.action.RESUME_RADIO";
  public static final String ACTION_SET_MUTE="mx.mexicotv.player.action.SET_MUTE";
+ public static final String ACTION_SET_EQUALIZER="mx.mexicotv.player.action.SET_EQUALIZER";
+ public static final String EXTRA_EQ_ENABLED="eq_enabled",EXTRA_EQ_LEVELS="eq_levels";
  public static final String EXTRA_MUTED="muted";
  private float lastAudibleVolume=1f;
+ private NativeAudioEqualizer nativeEqualizer;
+ private boolean equalizerEnabled=false;
+ private int[] equalizerLevels=new int[]{0,0,0,0,0};
  public static final String EXTRA_URL="radio_url";
  public static final String EXTRA_TITLE="radio_title";
  public static final String EXTRA_AUTH_TOKEN="auth_token";
