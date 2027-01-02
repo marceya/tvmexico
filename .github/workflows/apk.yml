@@ -152,7 +152,7 @@ jobs:
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "void resumePlaybackIfNeeded(){if(!closing&&!destroyed&&player!=null&&wasPlaying)" in main and '@Override protected void onResume(){super.onResume();if(closing||destroyed)return;' in main
           assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
-          assert "versionCode 94" in gradle and "versionName '5.0.3'" in gradle and "media3Version = '1.8.0'" in gradle
+          assert "versionCode 95" in gradle and "versionName '5.0.4'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
           print("México TV 4.0.1: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
           PY
