@@ -135,7 +135,7 @@ jobs:
           assert "artworkCacheDir()" in main and "writeArtworkFile(diskFile,bytes)" in main and "trimArtworkCache()" in main
           assert "lastMatchCount>limit" in main and "tabsScroll" in main and "¡Bienvenidos al programa!" in main and "Preparando el entorno de tu diversión..." in main
           assert "startupGateRequired=!hasPersistedCatalogSnapshot()" in main and "boolean hasPersistedCatalogSnapshot()" in main
-          assert "!cacheLoading&&!loading&&!radioCatalogLoading" in main and "saveLiveCache(()->maybeHideStartupOverlay())" in main
+          assert "!cacheLoading&&!loading&&!radioCatalogLoading" in main and "saveLiveCache(()->{if(!closing&&!destroyed" in main and '"catalog_initialized",true' in main and "items.length()>0" in main
           assert "boolean intentionalRadio=getSharedPreferences" in main and "if(!foreground||closing)return" in main
           assert '"catalog_engine_version",0)<3' in main and '"catalog_engine_version",3)' in main
           assert "android:icon=\"@mipmap/ic_gold_app\"" in Path("app/src/main/AndroidManifest.xml").read_text()
