@@ -83,7 +83,7 @@ jobs:
           assert 'android:name=".RadioPlaybackService" android:exported="false"' in manifest
           assert "Build.VERSION.SDK_INT>=21" not in main
           assert 'android:stopWithTask="true"' in manifest
-          assert "MAX_OPEN_LIVE_TOTAL=70000" in main and "MAX_OPEN_LIVE_PER_FEED=8000" in main
+          assert "void configureResourceBudget()" in main and "maxOpenLiveTotal=12000" in main and "maxOpenLivePerFeed=2000" in main and "maxOpenVodTotal=4000" in main and "maxOpenVodPerFeed=500" in main and "maxOpenLiveTotal=25000" in main and "maxOpenLivePerFeed=4000" in main
           user_catalog = Path("app/src/main/assets/mexico-user-channels.m3u").read_text()
           assert user_catalog.startswith("#EXTM3U") and user_catalog.count("#EXTINF:") >= 200
           paste_catalog = Path("app/src/main/assets/paste-public.m3u").read_text()
@@ -118,7 +118,7 @@ jobs:
           assert '"mexico_radio_catalog"' in main and '"mexico_radio_state_schema"' in main
           assert "readFamelackRadioCache" in main and "famelack_radio_catalog" in main and "tdt_radio_catalog" in main
           assert "privateToolsDialog" not in main and "aboutLogoTapCount" not in main and "HERRAMIENTAS PRIVADAS" not in main
-          assert "count-published[0]>=1000" in playlist and "versionCode 96" in gradle and "versionName '5.0.5'" in gradle
+          assert "count-published[0]>=1000" in playlist
           assert "poster" in main and "hasArtwork(c)" in main and "Xtream.isRef(c.url)" in main
           assert "stream_icon" in xtream.read_text() and "cover_big" in xtream.read_text() and "tvg-logo" in Path("app/src/main/java/mx/mexicotv/player/M3uReader.java").read_text()
           assert 'put("p",c.poster)' in private_catalog and 'x.optString("p","")' in private_catalog
@@ -151,8 +151,8 @@ jobs:
           assert "Televisión y radio disponibles · Cargando películas y series" in main
           assert "restoreSavedPlayback()" in main and "savePlaybackForResume(c)" in main
           assert "void resumePlaybackIfNeeded(){if(!closing&&!destroyed&&player!=null&&wasPlaying)" in main and '@Override protected void onResume(){super.onResume();if(closing||destroyed)return;' in main
-          assert "list.size()<70000" in main and "i<12000" in main and "i<6000" in main
-          assert "versionCode 96" in gradle and "versionName '5.0.5'" in gradle and "media3Version = '1.8.0'" in gradle
+          assert "list.size()<maxOpenLiveTotal" in main and "i<12000" in main and "i<6000" in main
+          assert "versionCode 97" in gradle and "versionName '5.0.6'" in gradle and "media3Version = '1.8.0'" in gradle
           assert "radioStateOptions" in main and "selectedStateFilter" in main and "tvg-state" in main
           print("México TV 4.0.1: radio Media3, filtros por estado/ciudad, catálogo completo, cachés, M3U validado y DLNA seguro: OK")
           PY
