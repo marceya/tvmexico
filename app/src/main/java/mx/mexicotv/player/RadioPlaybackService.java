@@ -39,6 +39,9 @@ public final class RadioPlaybackService extends MediaSessionService {
  public static final String ACTION_PLAY="mx.mexicotv.player.action.PLAY_RADIO";
  public static final String ACTION_STOP="mx.mexicotv.player.action.STOP_RADIO";
  public static final String ACTION_RESUME="mx.mexicotv.player.action.RESUME_RADIO";
+ public static final String ACTION_SET_MUTE="mx.mexicotv.player.action.SET_MUTE";
+ public static final String EXTRA_MUTED="muted";
+ private float lastAudibleVolume=1f;
  public static final String EXTRA_URL="radio_url";
  public static final String EXTRA_TITLE="radio_title";
  public static final String EXTRA_AUTH_TOKEN="auth_token";
@@ -98,6 +101,7 @@ public final class RadioPlaybackService extends MediaSessionService {
     .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http))
     .build();
   player.setAudioAttributes(audio,true);
+  if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("muted",false))player.setVolume(0f);
   player.setHandleAudioBecomingNoisy(true);
   player.addListener(new Player.Listener(){
    @Override public void onPlaybackStateChanged(int state){
@@ -169,7 +173,8 @@ public final class RadioPlaybackService extends MediaSessionService {
    return baseResult;
   }
   String action=intent.getAction();
-  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action)||ACTION_RESUME.equals(action))&&!authorized(intent))return START_NOT_STICKY;
+  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action)||ACTION_RESUME.equals(action)||ACTION_SET_MUTE.equals(action))&&!authorized(intent))return START_NOT_STICKY;
+  if(ACTION_SET_MUTE.equals(action)){boolean muted=intent.getBooleanExtra(EXTRA_MUTED,false);if(player!=null){if(muted){if(player.getVolume()>0.001f)lastAudibleVolume=player.getVolume();player.setVolume(0f);}else player.setVolume(Math.max(0.05f,lastAudibleVolume));}getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("muted",muted).apply();return START_NOT_STICKY;}
   if(ACTION_STOP.equals(action)){
    desiredPlaying=false;
    handler.removeCallbacks(watchdog);
