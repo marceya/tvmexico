@@ -173,8 +173,9 @@ public final class RadioPlaybackService extends MediaSessionService {
    return baseResult;
   }
   String action=intent.getAction();
-  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action)||ACTION_RESUME.equals(action)||ACTION_SET_MUTE.equals(action))&&!authorized(intent))return START_NOT_STICKY;
+  if((ACTION_STOP.equals(action)||ACTION_PLAY.equals(action)||ACTION_RESUME.equals(action)||ACTION_SET_MUTE.equals(action)||ACTION_SET_EQUALIZER.equals(action))&&!authorized(intent))return START_NOT_STICKY;
   if(ACTION_SET_MUTE.equals(action)){boolean muted=intent.getBooleanExtra(EXTRA_MUTED,false);if(player!=null){if(muted){if(player.getVolume()>0.001f)lastAudibleVolume=player.getVolume();player.setVolume(0f);}else player.setVolume(Math.max(0.05f,lastAudibleVolume));}getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("muted",muted).apply();return START_NOT_STICKY;}
+  if(ACTION_SET_EQUALIZER.equals(action)){equalizerEnabled=intent.getBooleanExtra(EXTRA_EQ_ENABLED,false);int[] levels=intent.getIntArrayExtra(EXTRA_EQ_LEVELS);if(levels!=null&&levels.length>=5)equalizerLevels=java.util.Arrays.copyOf(levels,5);getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("native_eq_enabled",equalizerEnabled).putString("native_eq_levels",equalizerLevels[0]+","+equalizerLevels[1]+","+equalizerLevels[2]+","+equalizerLevels[3]+","+equalizerLevels[4]).apply();applyNativeEqualizer();return START_NOT_STICKY;}
   if(ACTION_STOP.equals(action)){
    desiredPlaying=false;
    handler.removeCallbacks(watchdog);
